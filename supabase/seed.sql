@@ -242,3 +242,8 @@ revoke insert, update, delete on
   public.retrieval_index_assignments, public.pack_versions, public.pack_sources,
   public.pack_source_passages
   from service_role;
+
+-- B9 forms. Mirror of the forms migration: no API role writes these tables directly.
+revoke all on public.form_templates, public.form_fields, public.form_field_citations from anon;
+revoke insert, update, delete on public.form_templates, public.form_fields, public.form_field_citations from authenticated;
+revoke insert, update, delete on public.form_templates, public.form_fields, public.form_field_citations from service_role;

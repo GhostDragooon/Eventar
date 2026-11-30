@@ -18,6 +18,7 @@ import {
   sqlSuperuserQuery,
   type TestUser,
 } from '../helpers/clients';
+import { mustDelete } from '../helpers/mustDelete';
 
 const DEFAULT_ORG = '00000000-0000-0000-0000-000000000001';
 const PERMISSION_DENIED = '42501';
@@ -31,6 +32,7 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG read scope', () => {
   type K = 'X' | 'Y' | 'G' | 'P';
   const doc = {} as Record<K, string>;
   const ver = {} as Record<'X' | 'Y', string>;
+  const form = {} as Record<'X' | 'Y', { form_templates: string; form_fields: string; form_field_citations: string }>;
   let staff: TestUser;
   let bodyAdmin: TestUser;
   let suspendedAdmin: TestUser;
@@ -112,10 +114,33 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG read scope', () => {
         `insert into public.parsed_elements (document_version_id, parse_run_id, ordinal, element_type, text, content_sha256, parser_name, parser_version)
          values ('${v.id}', '${p.id}', 0, 'paragraph', 'B9S1A el', sha256('B9S1A el'::bytea), 'fixture', '0')`,
       );
-      await sqlSuperuserQuery(
+      const [chunk] = await sqlSuperuserQuery<{ id: string }>(
         `insert into public.chunks (document_version_id, parse_run_id, chunk_set_id, chunk_version, ordinal, text, text_for_embedding, content_sha256, token_count)
-         values ('${v.id}', '${p.id}', gen_random_uuid(), 'fixture', 0, 'B9S1A text', 'B9S1A text', sha256('B9S1A text'::bytea), 2)`,
+         values ('${v.id}', '${p.id}', gen_random_uuid(), 'fixture', 0, 'B9S1A text', 'B9S1A text', sha256('B9S1A text'::bytea), 2) returning id`,
       );
+      // B9-F1-A: one template per body, with one field and one citation of that body's chunk.
+      const [td] = await sqlSuperuserQuery<{ id: string }>(
+        `insert into public.documents (scope_type, body_id, family, source_filename, source_mime, source_sha256, storage_path)
+         values ('global_authority', '${bodyId}', 'template_form', 'B9S1A.pdf', 'application/pdf',
+                 sha256('B9S1A-r-tpl-${k}-${ts}'::bytea), 'rag/B9S1A/r-tpl-${k}-${ts}') returning id`,
+      );
+      const [tv] = await sqlSuperuserQuery<{ id: string }>(
+        `insert into public.document_versions (document_id, declared_version, parser_policy_version)
+         values ('${td.id}', 'B9S1A v1', 'p1') returning id`,
+      );
+      const [t] = await sqlSuperuserQuery<{ id: string }>(
+        `insert into public.form_templates (document_version_id, map_version, fill_method, page_count, template_sha256, extraction_tool_version, value_registry_version)
+         values ('${tv.id}', 1, 'acroform', 1, sha256('B9S1A-r-tpl-${k}'::bytea), 'fixture', 'vr-1') returning id`,
+      );
+      const [f] = await sqlSuperuserQuery<{ id: string }>(
+        `insert into public.form_fields (template_id, ordinal, field_key, pdf_field_name, page, label_text, field_type, required, value_source)
+         values ('${t.id}', 1, 'name', 'name', 1, 'name', 'text', true, 'attendee_entered') returning id`,
+      );
+      const [cit] = await sqlSuperuserQuery<{ id: string }>(
+        `insert into public.form_field_citations (field_id, chunk_id, quote, source_location, content_sha256, proposed_by_kind)
+         values ('${f.id}', '${chunk.id}', 'B9S1A text', '{}'::jsonb, sha256('B9S1A text'::bytea), 'staff') returning id`,
+      );
+      form[k] = { form_templates: t.id, form_fields: f.id, form_field_citations: cit.id };
     }
     await mkDoc('G', 'global_authority', null, null); // no body: eventar_staff only
     await mkDoc('P', 'organisation_private', bodyX, orgZ); // names body X but is private: eventar_staff only
@@ -135,11 +160,18 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG read scope', () => {
     organiserAdmin = await mkUser('orgadmin', 'organiser_admin', orgX);
     organiserMember = await mkUser('orgmember', 'organiser_member', orgX);
     auditor = await mkUser('auditor', 'auditor', orgX);
-  });
+  }, 30_000); // about 40 database calls; the 10 s hook default times out under load
 
   afterAll(async () => {
     const mine = `select v.id from public.document_versions v join public.documents d on d.id = v.document_id where d.storage_path like 'rag/B9S1A/r-%'`;
     await sqlSuperuser(`
+      do $$ begin
+        if to_regclass('public.form_templates') is not null then
+          delete from public.form_field_citations where field_id in (select f.id from public.form_fields f join public.form_templates t on t.id = f.template_id where t.document_version_id in (${mine}));
+          delete from public.form_fields where template_id in (select id from public.form_templates where document_version_id in (${mine}));
+          delete from public.form_templates where document_version_id in (${mine});
+        end if;
+      end $$;
       delete from public.evaluation_cases where dataset_version = 'B9S1A-r';
       delete from public.document_relationships where source_document_version_id in (${mine}) or target_document_version_id in (${mine});
       delete from public.chunks where document_version_id in (${mine});
@@ -148,9 +180,9 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG read scope', () => {
       delete from public.document_versions where document_id in (select id from public.documents where storage_path like 'rag/B9S1A/r-%');
       delete from public.documents where storage_path like 'rag/B9S1A/r-%';
     `);
-    if (staffEmails.length) await admin.from('staff').delete().in('email', staffEmails);
-    if (bodyIds.length) await admin.from('accrediting_bodies').delete().in('id', bodyIds);
-    if (orgIds.length) await admin.from('organisations').delete().in('id', orgIds);
+    if (staffEmails.length) await mustDelete(admin.from('staff').delete().in('email', staffEmails), 'B9S1A staff');
+    if (bodyIds.length) await mustDelete(admin.from('accrediting_bodies').delete().in('id', bodyIds), 'B9S1A bodies');
+    if (orgIds.length) await mustDelete(admin.from('organisations').delete().in('id', orgIds), 'B9S1A orgs');
     for (const u of users) await deleteTestUser(u);
   });
 
@@ -229,6 +261,27 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG read scope', () => {
       expect(await seenRelationships(c)).toEqual([]);
     });
   }
+
+  describe('form tables follow the template document', () => {
+    const FORM_TABLES = ['form_templates', 'form_fields', 'form_field_citations'] as const;
+    const seen = async (c: C, t: (typeof FORM_TABLES)[number]) => {
+      const { data, error } = await c.from(t).select('id').in('id', [form.X[t], form.Y[t]]);
+      expect(error, t).toBeNull();
+      return (data ?? []).map((r) => r.id as string).sort();
+    };
+    for (const t of FORM_TABLES) {
+      it(`${t}: eventar_staff sees both, body_admin X sees X only`, async () => {
+        expect(await seen(staff.client, t)).toEqual([form.X[t], form.Y[t]].sort());
+        expect(await seen(bodyAdmin.client, t)).toEqual([form.X[t]]);
+      });
+      it(`${t}: organiser, auditor and suspended body_admin see nothing; anon gets 42501`, async () => {
+        for (const u of [organiserAdmin, organiserMember, auditor, suspendedAdmin]) {
+          expect(await seen(u.client, t)).toEqual([]);
+        }
+        expect((await createAnonClient().from(t).select('id').limit(1)).error?.code).toBe(PERMISSION_DENIED);
+      });
+    }
+  });
 
   describe('eventar_staff-only tables', () => {
     const STAFF_ONLY = [
