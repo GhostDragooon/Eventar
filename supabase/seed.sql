@@ -177,6 +177,14 @@ revoke insert, update, delete on public.registration_roles              from ano
 revoke insert, update, delete on public.invite_tokens from anon, authenticated;
 revoke update, delete on public.credit_disputes from anon, authenticated;
 revoke select, insert on public.credit_disputes from anon;
+-- 20261125120000: a user files a dispute with three columns only, and updates profile columns only on users
+-- (never deleted_at / pseudonymised_at). The blanket grant above restores the table grant, so restate both.
+revoke insert on public.credit_disputes from anon, authenticated;
+grant insert (ledger_entry_id, raised_by, reason) on public.credit_disputes to authenticated;
+revoke update on public.users from anon, authenticated;
+grant update (full_name, locale, timezone, preferred_name, display_language, first_name, last_name, salutation,
+              phone, phone_country_code, country_code, avatar_url)
+  on public.users to authenticated;
 revoke insert, update, delete on public.professions   from anon, authenticated;
 revoke insert, update, delete on public.positions     from anon, authenticated;
 revoke insert, update, delete on public.degrees       from anon, authenticated;
@@ -222,7 +230,8 @@ values ('MANAGER_EMAIL', 'eventar_staff', 'First Operator')
 on conflict (email, organisation_id) do nothing;
 
 -- B9 RAG. Mirror of 20261117160000_rag_grants_rls.sql: no API role writes a B9
--- table directly, except service_role on the eight non-audited tables.
+-- table directly, except service_role on the non-audited tables (the B9 revision links
+-- block below takes document_relationships out of that set).
 revoke all on
   public.documents, public.document_versions, public.document_relationships, public.document_approvals,
   public.processing_jobs, public.parse_runs, public.parsed_elements, public.chunks,
@@ -247,3 +256,6 @@ revoke insert, update, delete on
 revoke all on public.form_templates, public.form_fields, public.form_field_citations from anon;
 revoke insert, update, delete on public.form_templates, public.form_fields, public.form_field_citations from authenticated;
 revoke insert, update, delete on public.form_templates, public.form_fields, public.form_field_citations from service_role;
+
+-- B9 revision links. rag_link_form_revision is the one write path (20261126140000).
+revoke insert, update, delete on public.document_relationships from service_role;
