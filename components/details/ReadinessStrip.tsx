@@ -53,15 +53,15 @@ export function ReadinessStrip({ cells }: { cells: ReadinessCell[] }) {
           border on every child (which double-draws at the seams). */}
       {cells.map((c) => (
         <div key={c.label} className="bg-surface-container-lowest px-md py-sm">
-          <p className="flex items-center gap-xs text-[calc(0.6875rem*var(--text-scale))] font-semibold uppercase tracking-[.07em] text-on-surface-variant">
+          <p className="flex items-center gap-xs text-label-md font-semibold text-on-surface-variant">
             <span className={`h-[0.375rem] w-[0.375rem] shrink-0 rounded-full ${DOT[c.state]}`} aria-hidden />
             {c.label}
           </p>
-          <p className="mt-[0.1875rem] text-[calc(1.0625rem*var(--text-scale))] font-semibold tabular-nums leading-tight text-on-surface">
+          <p className="mt-[0.1875rem] text-title-lg font-semibold tabular-nums leading-tight text-on-surface">
             {c.value}
           </p>
           {c.note && (
-            <p className={`mt-[0.0625rem] text-[calc(0.71875rem*var(--text-scale))] ${NOTE[c.state]}`}>{c.note}</p>
+            <p className={`mt-[0.0625rem] text-label-md ${NOTE[c.state]}`}>{c.note}</p>
           )}
         </div>
       ))}

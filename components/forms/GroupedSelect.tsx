@@ -28,7 +28,7 @@ export function GroupedSelect({
         {required && <span className="text-error"> *</span>}
       </span>
       <Select items={items} value={value} onValueChange={(value) => value && onChange(String(value))}>
-        <SelectTrigger className="min-h-11 w-full border-outline-variant bg-surface-container-lowest">
+        <SelectTrigger className="w-full border-outline-variant bg-surface-container-lowest">
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>

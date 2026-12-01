@@ -92,7 +92,7 @@ export default async function ProfilePage() {
 
   return (
     <AccountShell>
-      <div className="mx-auto w-full max-w-2xl px-grid-margin py-xl">
+      <div className="mx-auto w-full max-w-reading px-grid-margin py-xl">
         <ProfileClient
           initialProfile={result.data.profile}
           initialLicences={initialLicences}

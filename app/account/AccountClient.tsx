@@ -219,7 +219,7 @@ export function AccountClient({
   return (
     <div className="space-y-md">
       <header className="space-y-xs">
-        <p className="text-label-md font-semibold uppercase tracking-[0.18em] m-0">
+        <p className="text-label-md font-semibold m-0">
           <span className="text-[color:var(--on-primary-container)]">Account</span>
           <span className="text-on-surface-variant"> · {account.full_name}</span>
         </p>
@@ -243,11 +243,11 @@ export function AccountClient({
       >
         <h2
           id="cme-readiness-heading"
-          className="font-label-md text-label-md font-semibold uppercase tracking-wider text-on-surface-variant m-0 mb-sm"
+          className="font-label-md text-label-md font-semibold text-on-surface-variant m-0 mb-sm"
         >
           <abbr title="Continuing medical education">CME</abbr>/<abbr title="Continuing professional development">CPD</abbr> readiness
         </h2>
-        <ul className="flex flex-col gap-xs m-0 p-0 list-none">
+        <ul className="flex flex-col m-0 p-0 list-none">
           <ReadinessRow
             done={emailConfirmed}
             label={emailConfirmed ? 'Email verified' : 'Verify your email'}
@@ -345,7 +345,7 @@ export function AccountClient({
               <select
                 value={account.salutation ?? ''}
                 onChange={(e) => set('salutation', e.target.value || null)}
-                className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+                className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
               >
                 <option value="">—</option>
                 {SALUTATIONS.map((s) => (
@@ -423,7 +423,7 @@ export function AccountClient({
               <select
                 value={account.display_language}
                 onChange={(e) => set('display_language', e.target.value as AccountView['display_language'])}
-                className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+                className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
               >
                 {LANGUAGES.map((l) => (
                   <option key={l.value} value={l.value}>{l.label}</option>
@@ -453,11 +453,11 @@ export function AccountClient({
           </div>
         )}
 
-        <div className="flex items-center justify-between flex-wrap gap-md">
-          <div className="flex gap-md flex-wrap">
+        <div className="flex items-center justify-between flex-wrap gap-x-md gap-y-lg">
+          <div className="flex gap-x-md gap-y-xl flex-wrap">
             <Link
               href="/account/profile"
-              className="text-sm font-medium text-primary-ink hover:underline"
+              className="tap-44 text-base font-semibold text-primary-ink hover:underline"
             >
               {initialProfile
                 ? 'Edit professional profile & licences'
@@ -469,14 +469,14 @@ export function AccountClient({
             {unlinkedCount > 0 && (
               <Link
                 href="/account/claim"
-                className="text-sm font-medium text-primary-ink hover:underline"
+                className="tap-44 text-base font-semibold text-primary-ink hover:underline"
               >
                 Link past registrations
               </Link>
             )}
             <Link
               href="/account/record"
-              className="text-sm font-medium text-primary-ink hover:underline"
+              className="tap-44 text-base font-semibold text-primary-ink hover:underline"
             >
               View your History
             </Link>
@@ -495,7 +495,7 @@ export function AccountClient({
       {!emailConfirmed && (
         <SectionCard icon="mark_email_unread" title="Verify your email" id="verify-email">
           <p className="font-body-md text-body-md text-on-surface-variant m-0">
-            Your email <span className="font-medium text-on-surface">{email}</span>{' '}
+            Your email <span className="font-semibold text-on-surface">{email}</span>{' '}
             hasn’t been verified yet. Verification is required before we can link
             past registrations or release CME/CPD points.
           </p>
@@ -542,13 +542,13 @@ export function AccountClient({
       <SectionCard icon="alternate_email" title="Change email">
         <p className="font-body-md text-body-md text-on-surface-variant m-0">
           Your current email is{' '}
-          <span className="font-medium text-on-surface">{email || '—'}</span>. Changing
+          <span className="font-semibold text-on-surface">{email || '—'}</span>. Changing
           it sends a confirmation link to the new address — the change only
           applies once you click that link.
         </p>
         <form onSubmit={onChangeEmail} className="mt-md flex flex-col gap-md">
           <label className="block">
-            <span className="block font-label-md text-label-md text-on-surface-variant uppercase tracking-wider mb-xs">New email</span>
+            <span className="block font-label-md text-label-md text-on-surface-variant mb-xs">New email</span>
             <Input
               value={emailNew}
               onChange={(e) => setEmailNew(e.target.value)}
@@ -589,7 +589,7 @@ export function AccountClient({
       <SectionCard icon="logout" title="Session">
         {email && (
           <p className="font-body-md text-body-md text-on-surface-variant m-0 mb-md">
-            Signed in as <span className="font-medium text-on-surface">{email}</span>.
+            Signed in as <span className="font-semibold text-on-surface">{email}</span>.
           </p>
         )}
         <SignOutAction
@@ -628,7 +628,7 @@ function SectionCard({
         >
           <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">{icon}</span>
         </div>
-        <h2 className="font-headline-sm text-[calc(1.25rem*var(--text-scale))] text-on-surface">{title}</h2>
+        <h2 className="font-headline-sm text-title-lg text-on-surface">{title}</h2>
       </div>
       {children}
     </section>
@@ -638,7 +638,7 @@ function SectionCard({
 function FieldGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="block font-label-md text-label-md text-on-surface-variant uppercase tracking-wider mb-xs">{label}</span>
+      <span className="block font-label-md text-label-md text-on-surface-variant mb-xs">{label}</span>
       {children}
     </label>
   );
@@ -664,7 +664,7 @@ function ReadinessRow({
   const isDone = done === true;
   const isUnknown = done === null;
   return (
-    <li className="flex items-center gap-sm m-0">
+    <li className="record-row flex items-center gap-sm m-0">
       <span
         className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] shrink-0"
         aria-hidden
@@ -677,7 +677,7 @@ function ReadinessRow({
         {isUnknown && unknownLabel ? unknownLabel : label}
       </span>
       {href && !isDone && !isUnknown && (
-        <Link href={href} className="text-sm font-medium text-primary-ink hover:underline shrink-0">
+        <Link href={href} className="tap-44 after:-inset-x-md focus-visible:outline-solid focus-visible:outline-2 text-base font-semibold text-primary-ink hover:underline shrink-0">
           Fix
         </Link>
       )}

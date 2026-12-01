@@ -31,7 +31,7 @@ export function BrandFooter({
         </section>
         {groups.map((group) => (
           <nav key={group.label} aria-label={group.label}>
-            <h2 className="font-label-md text-label-md uppercase text-inverse-primary">{group.label}</h2>
+            <h2 className="font-label-md text-label-md text-inverse-primary">{group.label}</h2>
             <ul className="mt-sm space-y-sm">
               {group.links.map((link) => (
                 <li key={link.href}>

@@ -2,7 +2,7 @@
 // the server component streams. Neutral shimmer blocks in the page rhythm.
 export default function Loading() {
   return (
-    <div className="w-full max-w-[90rem] mx-auto p-grid-margin" aria-busy="true" aria-label="Loading">
+    <div className="w-full max-w-workspace mx-auto p-grid-margin" aria-busy="true" aria-label="Loading">
       <div className="animate-pulse">
         <div className="h-[0.75rem] w-[5.625rem] rounded-full bg-surface-container-high mb-sm" />
         <div className="h-[2.125rem] w-[20rem] max-w-full rounded-control bg-surface-container-high mb-lg" />

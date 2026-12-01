@@ -80,7 +80,7 @@ export default async function CheckinIndexPage() {
   return (
     <StaffShell staff={{ email: staff.email, role: staff.role }}>
       <header className="mb-lg">
-        <p className="text-label-md font-semibold uppercase tracking-[0.14em] text-[color:var(--on-primary-container)] mb-xs">Check-in</p>
+        <p className="text-label-md font-semibold text-[color:var(--on-primary-container)] mb-xs">Check-in</p>
         <h1 className="font-headline-lg text-headline-lg text-on-surface">Check-in: choose an event</h1>
         <p className="font-body-md text-body-md text-on-surface-variant mt-xs">
           Open the desk for an event that is live now or coming up. A desk opens 60 minutes before the start.
@@ -108,7 +108,7 @@ export default async function CheckinIndexPage() {
                   <div className="flex items-center gap-sm flex-wrap">
                     <p className="font-title-lg text-title-lg font-semibold text-on-surface truncate">{e.title}</p>
                     {e.lifecycle === 'live' && (
-                      <span className="inline-flex items-center gap-xs px-sm py-[0.1875rem] rounded-full text-[calc(0.6875rem*var(--text-scale))] font-semibold uppercase tracking-wide bg-success-container text-on-success-container shrink-0">
+                      <span className="inline-flex items-center gap-xs px-sm py-[0.1875rem] rounded-full text-label-md font-semibold bg-success-container text-on-success-container shrink-0">
                         <span className="w-[0.375rem] h-[0.375rem] rounded-full bg-[color:var(--success)]" aria-hidden />Live
                       </span>
                     )}
@@ -119,7 +119,7 @@ export default async function CheckinIndexPage() {
                 </div>
                 <div className="text-right shrink-0">
                   <p className="leading-none">
-                    <span className={`text-[calc(1.5rem*var(--text-scale))] font-extrabold tracking-[-0.02em] tabular-nums ${e.lifecycle === 'live' ? 'text-[color:var(--success)]' : 'text-on-surface'}`}>{e.attended}</span>
+                    <span className={`text-headline-lg font-bold tracking-[-0.02em] tabular-nums ${e.lifecycle === 'live' ? 'text-[color:var(--success)]' : 'text-on-surface'}`}>{e.attended}</span>
                     <span className="text-body-md text-on-surface-variant"> / {e.registered}</span>
                   </p>
                   <p className="font-label-md text-label-md text-on-surface-variant normal-case tracking-normal mt-[0.125rem]">checked in</p>

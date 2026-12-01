@@ -283,7 +283,10 @@ export async function walkInRegisterAndCheckIn(input: {
   }
   const { eventId, fullName, email } = parsed.data;
 
-  const limit = await rateLimitBySession('staff.walkin', staff.id, { windowMs: 60_000, max: 60 });
+  // Keyed on the auth user (K3); staff.id only when there is no session user (local review mode).
+  // eslint-disable-next-line no-restricted-syntax -- no session (review mode) falls back to staff.id on purpose
+  const { data: session } = await supabase.auth.getUser();
+  const limit = await rateLimitBySession('staff.walkin', session.user?.id ?? staff.id, { windowMs: 60_000, max: 60 });
   if (!limit.allowed) {
     return { error: limit.sessionRevoked ? WALKIN_SIGNED_OUT : 'Too many walk-in attempts. Please wait a moment.' };
   }

@@ -164,8 +164,12 @@
   --text-hero: var(--text-hero-step); /* landing h1; @theme inline copies this value into the utility, so the steps live in --text-hero-step in the :root block below (Ivan 2026-11-21, option B) */
   --text-hero--line-height: 1.1;
   --text-hero--letter-spacing: -0.02em;
-  --text-display: calc(3rem * var(--text-scale));
-  --text-display--line-height: 1.2;
+  /* Five sizes (Ivan, 2026-11-25): page title, 20, 16, 14, 12. Older names stay as aliases so every screen resolves
+     to one of the five. Page title: headline-lg (and display, headline-md). 20: title-lg and headline-sm (section,
+     card and dialog headings; Ivan 2026-11-26).
+     16: body-lg and body-md. 14: body-sm. 12: label-md and label-sm. */
+  --text-display: var(--text-headline-lg-step);
+  --text-display--line-height: 1.25;
   --text-display--letter-spacing: -0.02em;
   --text-display--font-weight: 700;
 
@@ -173,12 +177,12 @@
   --text-headline-lg--line-height: 1.25;
   --text-headline-lg--font-weight: 700;
 
-  --text-headline-md: calc(1.9375rem * var(--text-scale));
-  --text-headline-md--line-height: 1.3;
-  --text-headline-md--font-weight: 600;
+  --text-headline-md: var(--text-headline-lg-step);
+  --text-headline-md--line-height: 1.25;
+  --text-headline-md--font-weight: 700;
 
-  --text-headline-sm: calc(1.5625rem * var(--text-scale));
-  --text-headline-sm--line-height: 1.3;
+  --text-headline-sm: calc(1.25rem * var(--text-scale));
+  --text-headline-sm--line-height: 1.5;
   --text-headline-sm--font-weight: 600;
 
   --text-title-lg: calc(1.25rem * var(--text-scale));
@@ -186,30 +190,23 @@
   --text-title-lg--font-weight: 600;
 
   --text-body-lg: calc(1rem * var(--text-scale));
-  --text-body-lg--line-height: 1.6;
+  --text-body-lg--line-height: 1.5;
   --text-body-lg--font-weight: 400;
 
-  --text-body-md: calc(0.875rem * var(--text-scale));
-  --text-body-md--line-height: 1.6;
+  --text-body-md: calc(1rem * var(--text-scale));
+  --text-body-md--line-height: 1.5;
   --text-body-md--font-weight: 400;
 
-  /* 13px/11px steps: the two most common arbitrary sizes in components
-     (14 and 38 occurrences). Both were already being USED as text-body-sm /
-     text-label-sm in shipped markup with no token behind them, so those
-     utilities silently resolved to nothing — defining them here fixes that
-     as well as giving the sweep a same-size target. */
-  --text-body-sm: calc(0.8125rem * var(--text-scale));
-  --text-body-sm--line-height: 1.6;
+  --text-body-sm: calc(0.875rem * var(--text-scale));
+  --text-body-sm--line-height: 1.5;
   --text-body-sm--font-weight: 400;
 
   --text-label-md: calc(0.75rem * var(--text-scale));
-  --text-label-md--line-height: 1;
-  --text-label-md--letter-spacing: 0.05em;
+  --text-label-md--line-height: 1.5;
   --text-label-md--font-weight: 600;
 
-  --text-label-sm: calc(0.6875rem * var(--text-scale));
-  --text-label-sm--line-height: 1;
-  --text-label-sm--letter-spacing: 0.05em;
+  --text-label-sm: calc(0.75rem * var(--text-scale));
+  --text-label-sm--line-height: 1.5;
   --text-label-sm--font-weight: 600;
 
   /* Tailwind's OWN default size scale, overridden to respect --text-scale.
@@ -240,6 +237,11 @@
   --text-4xl--line-height: 1.1111;
 
   /* Custom spacing scale from mockups (in addition to Tailwind defaults) */
+  /* Three page widths (Ivan, 2026-11-25): one task, reading and forms, staff workspace. */
+  --container-narrow: 28rem;
+  --container-reading: 42rem;
+  --container-workspace: 75rem;
+
   --spacing-xs: 0.25rem;
   --spacing-sm: 0.5rem;
   --spacing-base: 0.5rem;
@@ -590,6 +592,13 @@
 :root.text-large { --text-scale: 1.125; }
 
 @layer base {
+  /* One control height (Ivan, 2026-11-25): 44px for every button and field. The two door actions are 56px
+     (Button size="door"). Zero specificity, so it only sets the floor for controls that are not the primitives. */
+  :where(button:not([role='checkbox'], [role='switch'], [role='radio']), select,
+    input:not([type='checkbox'], [type='radio'], [type='hidden'], [type='range'], [type='file'])) {
+    min-height: 2.75rem;
+  }
+
   * {
     @apply border-border outline-ring/50;
   }
@@ -656,6 +665,16 @@
 :root { --text-hero-step: calc(2rem * var(--text-scale)); --text-headline-lg-step: calc(1.75rem * var(--text-scale)); }
 @media (min-width: 48rem) { :root { --text-hero-step: calc(2.5rem * var(--text-scale)); --text-headline-lg-step: calc(2.125rem * var(--text-scale)); } }
 @media (min-width: 64rem) { :root { --text-hero-step: calc(3rem * var(--text-scale)); --text-headline-lg-step: calc(2.4375rem * var(--text-scale)); } }
+
+/* One row height for every record list (Ivan, 2026-11-29: row A). A minimum, never a fixed height:
+   a row with more lines than fit still grows. */
+@layer components {
+  .record-row { min-height: 4rem; padding-block: 0.25rem; align-content: center; }
+  .record-head { min-height: 2.75rem; align-content: center; }
+  tr.record-row { height: 4rem; }
+  tr.record-head { height: 2.75rem; }
+  tr.record-row > *, tr.record-head > * { padding-block: 0.125rem; vertical-align: middle; }
+}
 
 /* In @layer components so Tailwind utilities (e.g. md:[mask-image:none]) can override these helpers. */
 @layer components {
@@ -759,6 +778,17 @@
    scrollers like the staff nav strip are unaffected, which is correct. */
 html {
   scroll-padding-top: 4.5rem;
+}
+
+/* Staff phone bottom bar (StaffShell): focused fields scroll clear of it, and toasts sit above it. */
+@media (width < 48rem) {
+  html:has([data-bottom-bar]) {
+    scroll-padding-bottom: 4.5rem;
+  }
+
+  html:has([data-bottom-bar]) [data-toasts] {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
 }
 
 .hero-ground {
@@ -1001,4 +1031,15 @@ details[open]::details-content { block-size: auto; }
   .animate-overlay-in { animation-name: none; }
   details::details-content { transition: none; }
   [class*='animate-accordion'] { animation-duration: 1ms; }
+}
+
+/* The printed poster keeps its own type: the five-size system (Ivan, 2026-11-25) excludes it. `.poster-screen` marks
+   the screen-only form inside it, which follows the system. The --tw-* fallbacks let leading/tracking utilities win. */
+@layer utilities {
+  @media screen {
+    .poster-type .text-display { font-size: calc(3rem * var(--text-scale)); line-height: var(--tw-leading, 1.2); }
+  }
+  .poster-type .text-body-lg:not(.poster-screen *) { line-height: var(--tw-leading, 1.6); }
+  .poster-type .text-body-md:not(.poster-screen *) { font-size: calc(0.875rem * var(--text-scale)); line-height: var(--tw-leading, 1.6); }
+  .poster-type .text-label-md:not(.poster-screen *) { line-height: var(--tw-leading, 1); }
 }

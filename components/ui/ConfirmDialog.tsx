@@ -67,12 +67,12 @@ export function ConfirmDialog({
           as a duplicate) — keyboard users have Escape + the real Cancel. */}
       <div aria-hidden onClick={backdropCancels ? onCancel : undefined} className="absolute inset-0 bg-on-surface/60" />
       <div className="relative w-full max-w-[26.25rem] origin-center animate-overlay-in rounded-card bg-popover border border-outline-variant shadow-xl p-lg">
-        <h2 id="confirm-dialog-title" className="text-[calc(1.125rem*var(--text-scale))] font-bold tracking-[-0.01em] text-on-surface mb-xs">
+        <h2 id="confirm-dialog-title" className="text-title-lg font-semibold tracking-[-0.01em] text-on-surface mb-xs">
           {title}
         </h2>
         <p id="confirm-dialog-body" className="font-body-md text-body-md text-on-surface-variant mb-lg">{body}</p>
         <div className="flex justify-end gap-sm">
-          <Button ref={cancelRef} type="button" variant="outline" onClick={onCancel} disabled={pending} className="min-h-11 px-lg">
+          <Button ref={cancelRef} type="button" variant="outline" onClick={onCancel} disabled={pending} className="px-lg">
             {cancelLabel}
           </Button>
           <Button
@@ -80,7 +80,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={pending || confirmDisabled}
-            className={cn('min-h-11 px-lg', tone === 'danger' && 'bg-error text-on-error hover:bg-error/90')}
+            className={cn('px-lg', tone === 'danger' && 'bg-error text-on-error hover:bg-error/90')}
           >
             {pending ? 'Working…' : confirmLabel}
           </Button>

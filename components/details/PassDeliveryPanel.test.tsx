@@ -102,4 +102,24 @@ describe('PassDeliveryPanel', () => {
     );
     expect(screen.getByText(/no usable pass/i)).toBeTruthy();
   });
+
+  // Walk r5 (pick 1A): once check-in is closed the panel is a record. It must not send staff to a closed page.
+  it('reads in the past tense and gives no instruction once the event has ended', () => {
+    const gaveUp = [log('r1', 'failed'), log('r1', 'failed'), log('r1', 'failed')];
+    const { container } = render(<PassDeliveryPanel registrations={regs} logRows={gaveUp} windowOpen ended />);
+    expect(screen.getByText('2 attendees had no usable pass.')).toBeTruthy();
+    expect(screen.getByText('the scheduler stopped retrying')).toBeTruthy();
+    expect(screen.getByText('nothing went out to them')).toBeTruthy();
+    expect(screen.getByText('not sent')).toBeTruthy();
+    expect(container.textContent).not.toMatch(/check-in page|send reminders|checked in by name|not sent yet/i);
+  });
+
+  it('uses the singular, and drops the instruction on a recorded-only row, once ended', () => {
+    const { container } = render(
+      <PassDeliveryPanel registrations={regs} logRows={[log('r1', 'queued'), log('r2', 'sent')]} windowOpen ended />,
+    );
+    expect(screen.getByText('1 attendee had no usable pass.')).toBeTruthy();
+    expect(screen.getByText('recorded but not delivered')).toBeTruthy();
+    expect(container.textContent).not.toMatch(/check-in page/i);
+  });
 });

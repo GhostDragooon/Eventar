@@ -51,7 +51,7 @@ export function TeamTabs({ teams, onMessage }: { teams: readonly Team[]; onMessa
               variant="outline"
               disabled={!member.available}
               onClick={() => onMessage(member.id)}
-              className="min-h-11 px-md text-label-md"
+              className="px-md text-label-md"
             >
               Message
             </Button>

@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/help/EmptyState';
+import { PersonRow } from '@/components/ui/PersonRow';
 import { exportParticipantsCsv, type ParticipantRow } from './actions';
 
 export function ParticipantsClient({ participants }: { participants: ParticipantRow[] }) {
@@ -40,12 +41,12 @@ export function ParticipantsClient({ participants }: { participants: Participant
 
   return (
     <div className="space-y-md">
-      <div className="flex items-center gap-md">
+      <div className="flex flex-wrap items-center gap-md">
         <Input
           placeholder="Search by name or email…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="max-w-sm"
+          className="max-w-sm max-sm:basis-full"
         />
         <Button variant="outline" onClick={handleExport} disabled={exporting}>
           {exporting ? 'Exporting…' : 'Export CSV'}
@@ -66,27 +67,31 @@ export function ParticipantsClient({ participants }: { participants: Participant
         />
       ) : (
       <div className="overflow-x-auto rounded-card border border-outline-variant shadow-sm">
-        <table className="w-full text-left">
+        <table className="w-full text-left max-lg:table-fixed">
           <thead>
-            <tr className="border-b border-outline-variant bg-surface-container-lowest">
-              <th className="px-md py-sm font-label-md text-label-md text-on-surface-variant">Name</th>
-              <th className="px-md py-sm font-label-md text-label-md text-on-surface-variant">Email</th>
-              <th className="px-md py-sm font-label-md text-label-md text-on-surface-variant text-right">Events</th>
-              <th className="px-md py-sm font-label-md text-label-md text-on-surface-variant text-right">Attended</th>
-              <th className="px-md py-sm font-label-md text-label-md text-on-surface-variant">Last registration</th>
+            <tr className="record-head border-b border-outline-variant bg-surface-container-lowest">
+              <th className="px-sm sm:px-md font-label-md text-label-md text-on-surface-variant max-lg:w-[60%]">Name</th>
+              <th className="px-sm sm:px-md font-label-md text-label-md text-on-surface-variant max-lg:hidden">Email</th>
+              <th className="px-sm sm:px-md font-label-md text-label-md text-on-surface-variant text-right max-lg:hidden">Events</th>
+              <th className="px-sm sm:px-md font-label-md text-label-md text-on-surface-variant text-right max-lg:hidden">Attended</th>
+              <th className="px-sm sm:px-md font-label-md text-label-md text-on-surface-variant max-lg:hidden">Last registration</th>
+              <th className="px-sm sm:px-md font-label-md text-label-md text-on-surface-variant text-right lg:hidden">Events</th>
             </tr>
           </thead>
           <tbody>
             {filtered.map((p, i) => (
-                <tr key={`${p.email}-${i}`} className="border-b border-outline-variant last:border-0">
-                  <td className="px-md py-sm text-body-md text-on-surface">{p.full_name ?? '—'}</td>
-                  <td className="px-md py-sm text-body-md text-on-surface-variant">{p.email}</td>
-                  <td className="px-md py-sm text-body-md text-on-surface-variant text-right">{p.events_count}</td>
-                  <td className="px-md py-sm text-body-md text-on-surface-variant text-right">{p.attended_count}</td>
-                  <td className="px-md py-sm text-body-md text-on-surface-variant">
+                <PersonRow key={`${p.email}-${i}`} name={p.full_name} email={p.email} until="lg" className="record-row border-b border-outline-variant last:border-0">
+                  <td className="px-sm sm:px-md text-body-md text-on-surface-variant max-lg:hidden">{p.email}</td>
+                  <td className="px-sm sm:px-md text-body-md text-on-surface-variant text-right max-lg:hidden">{p.events_count}</td>
+                  <td className="px-sm sm:px-md text-body-md text-on-surface-variant text-right max-lg:hidden">{p.attended_count}</td>
+                  <td className="px-sm sm:px-md text-body-md text-on-surface-variant max-lg:hidden">
                     {new Date(p.last_registration).toLocaleDateString()}
                   </td>
-                </tr>
+                  <td className="px-sm sm:px-md text-body-md text-on-surface-variant text-right lg:hidden">
+                    <span className="block">{`${p.events_count} ${p.events_count === 1 ? 'event' : 'events'}`}</span>
+                    <span className="block">{`${p.attended_count} attended`}</span>
+                  </td>
+                </PersonRow>
             ))}
           </tbody>
         </table>

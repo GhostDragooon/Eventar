@@ -42,3 +42,11 @@ describe('buildIcs', () => {
     expect(ics.split('\r\n').length).toBeGreaterThan(10);
   });
 });
+
+describe('buildIcs line breaks', () => {
+  it.each(['\r', '\n', '\r\n'])('escapes %j so a title cannot add calendar properties', (breakChar) => {
+    const ics = buildIcs({ ...input, title: `Talk${breakChar}ATTENDEE:mailto:x@example.com` });
+    expect(ics).toContain('SUMMARY:Talk\\nATTENDEE:mailto:x@example.com');
+    expect(ics.split(/\r\n|\r|\n/).some((line) => line.startsWith('ATTENDEE'))).toBe(false);
+  });
+});

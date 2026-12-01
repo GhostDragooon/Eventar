@@ -99,7 +99,7 @@ export function EventDateTimeRangePicker({ value, onChange }: Props) {
 function Labelled({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="block font-label-md text-label-md uppercase tracking-wider text-on-surface mb-xs">
+      <span className="block font-label-md text-label-md text-on-surface mb-xs">
         {label}
       </span>
       {children}

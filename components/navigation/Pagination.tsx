@@ -93,7 +93,7 @@ function PageButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'min-h-11 min-w-11 px-sm font-label-md text-label-md',
+        'min-w-11 px-sm font-label-md text-label-md',
         // The underline is the non-colour cue for "you are here" — colour
         // alone would leave the current page unmarked for anyone who cannot
         // distinguish the fill.

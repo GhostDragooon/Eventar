@@ -1,5 +1,9 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
+vi.mock('server-only', () => ({}));
+const { rateLimitByIp } = vi.hoisted(() => ({ rateLimitByIp: vi.fn(async () => ({ allowed: true })) }));
+vi.mock('@/lib/rateLimit', () => ({ rateLimitByIp }));
+
 import { POST } from './route';
 
 function makeRequest(body: unknown): NextRequest {
@@ -92,5 +96,34 @@ describe('POST /api/security/csp-report', () => {
     expect(res.status).toBe(204);
     [, logged] = warnSpy.mock.calls.at(-1)!;
     expect(logged.violatedDirective).toBe('unknown');
+  });
+});
+
+describe('POST /api/security/csp-report limits', () => {
+  afterEach(() => vi.restoreAllMocks());
+  const report = { 'csp-report': { 'violated-directive': 'img-src' } };
+  async function logged(req: NextRequest) {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect((await POST(req)).status).toBe(204);
+    return warn.mock.calls.length;
+  }
+  const withType = (type: string, body: string = JSON.stringify(report)) =>
+    new NextRequest('http://localhost:3000/api/security/csp-report', { method: 'POST', headers: { 'Content-Type': type }, body });
+
+  it.each(['application/csp-report', 'application/reports+json', 'application/json; charset=utf-8'])('logs a %s report', async (type) => {
+    expect(await logged(withType(type))).toBe(1);
+  });
+
+  it('ignores a body that is not a report content type', async () => {
+    expect(await logged(withType('text/plain'))).toBe(0);
+  });
+
+  it('ignores a body over 16 KB', async () => {
+    expect(await logged(withType('application/csp-report', JSON.stringify({ ...report, pad: 'x'.repeat(20_000) })))).toBe(0);
+  });
+
+  it('logs nothing once the address is over its limit', async () => {
+    rateLimitByIp.mockResolvedValueOnce({ allowed: false });
+    expect(await logged(withType('application/csp-report'))).toBe(0);
   });
 });

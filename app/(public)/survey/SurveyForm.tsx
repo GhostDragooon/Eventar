@@ -30,7 +30,7 @@ const CHOICE_BASE =
 const CHOICE_SELECTED = 'border-[color:var(--success)] bg-success-container/60 text-on-success-container';
 const CHOICE_UNSELECTED = 'border-outline-variant bg-surface hover:bg-surface-container-low';
 const HINT_TAG_CLASS =
-  'font-label-md text-label-md uppercase tracking-wider text-on-surface-variant ml-sm';
+  'font-label-md text-label-md text-on-surface-variant ml-sm';
 
 // Q2 (G1) option: an agenda block (value = block uuid). The form appends the
 // 'general' fallback itself, so callers pass schedule blocks only.
@@ -96,11 +96,11 @@ export default function SurveyForm({
   }
 
   return (
-    <div className="flex-grow w-full max-w-7xl mx-auto px-grid-margin py-xl">
+    <div className="flex-grow w-full max-w-reading mx-auto px-grid-margin py-xl">
       <div className="grid grid-cols-12 gap-grid-gutter items-start">
         {/* Left focal header (4/12) */}
         <div className="col-span-12 lg:col-span-4 sticky lg:top-20">
-          <h1 className="font-headline-md text-headline-md text-primary-ink mb-sm">{eventTitle}</h1>
+          <h1 className="font-headline-lg text-headline-lg text-primary-ink mb-sm">{eventTitle}</h1>
           <div className="font-body-md text-body-md text-on-surface-variant mb-md space-y-1">
             <p className="flex items-start gap-xs">
               <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>
@@ -124,7 +124,7 @@ export default function SurveyForm({
               <span className="material-symbols-outlined text-xl" aria-hidden>
                 lock
               </span>
-              <p className="font-label-md text-label-md uppercase tracking-wide font-bold">
+              <p className="font-label-md text-label-md font-semibold">
                 Confidential feedback
               </p>
             </div>
@@ -157,12 +157,12 @@ export default function SurveyForm({
                 {/* Q1 Session Format (single) */}
                 <fieldset className="space-y-sm">
                   <legend className="contents">
-                    <span className="block font-label-md text-label-md text-outline uppercase tracking-wider">
+                    <span className="block font-label-md text-label-md text-outline">
                       01. Session Format
                     </span>
                     <span className="block font-title-lg text-body-lg font-semibold text-on-surface">
                       Which event format did you find most valuable?
-                      <span className={HINT_TAG_CLASS}>pick one</span>
+                      <span className={HINT_TAG_CLASS}>Pick one</span>
                     </span>
                   </legend>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
@@ -193,12 +193,12 @@ export default function SurveyForm({
                     Full-width chip-stack (patterns §11): option count varies with the schedule. */}
                 <fieldset className="space-y-sm">
                   <legend className="contents">
-                    <span className="block font-label-md text-label-md text-outline uppercase tracking-wider">
+                    <span className="block font-label-md text-label-md text-outline">
                       02. Most Valuable Session
                     </span>
                     <span className="block font-title-lg text-body-lg font-semibold text-on-surface">
                       Which speaker or session provided the most clinical utility?
-                      <span className={HINT_TAG_CLASS}>pick one</span>
+                      <span className={HINT_TAG_CLASS}>Pick one</span>
                     </span>
                   </legend>
                   <div className="grid grid-cols-1 gap-2 pt-1">
@@ -228,12 +228,12 @@ export default function SurveyForm({
                 {/* Q3 Value Proposition (single; 2×2 grid) */}
                 <fieldset className="space-y-sm">
                   <legend className="contents">
-                    <span className="block font-label-md text-label-md text-outline uppercase tracking-wider">
+                    <span className="block font-label-md text-label-md text-outline">
                       03. Value Proposition
                     </span>
                     <span className="block font-title-lg text-body-lg font-semibold text-on-surface">
                       What was the most valuable aspect of this event?
-                      <span className={HINT_TAG_CLASS}>pick one</span>
+                      <span className={HINT_TAG_CLASS}>Pick one</span>
                     </span>
                   </legend>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
@@ -263,12 +263,12 @@ export default function SurveyForm({
                 {/* Q4 Expectations (segmented: selected → primary indigo) */}
                 <fieldset className="space-y-sm">
                   <legend className="contents">
-                    <span className="block font-label-md text-label-md text-outline uppercase tracking-wider">
+                    <span className="block font-label-md text-label-md text-outline">
                       04. Expectations
                     </span>
                     <span className="block font-title-lg text-body-lg font-semibold text-on-surface">
                       Overall, did the event meet your professional expectations?
-                      <span className={HINT_TAG_CLASS}>pick one</span>
+                      <span className={HINT_TAG_CLASS}>Pick one</span>
                     </span>
                   </legend>
                   <div className="flex items-center w-full border border-outline-variant overflow-hidden pt-1 rounded-full p-1 gap-1">
@@ -302,12 +302,12 @@ export default function SurveyForm({
                 {/* Q5 Future Preferences (multi) */}
                 <fieldset className="space-y-sm">
                   <legend className="contents">
-                    <span className="block font-label-md text-label-md text-outline uppercase tracking-wider">
+                    <span className="block font-label-md text-label-md text-outline">
                       05. Future Preferences
                     </span>
                     <span className="block font-title-lg text-body-lg font-semibold text-on-surface">
                       Select areas for future programmatic expansion:
-                      <span className={HINT_TAG_CLASS}>pick any</span>
+                      <span className={HINT_TAG_CLASS}>Pick any</span>
                     </span>
                   </legend>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
@@ -354,7 +354,7 @@ export default function SurveyForm({
                   <Button
                     type="submit"
                     disabled={state.kind === 'submitting'}
-                    className="w-full sm:w-auto font-medium text-body-md shadow-sm px-xl py-3"
+                    className="w-full sm:w-auto font-semibold text-body-md shadow-sm px-xl py-3"
                   >
                     {state.kind === 'submitting' ? 'Submitting…' : 'Submit'}
                   </Button>

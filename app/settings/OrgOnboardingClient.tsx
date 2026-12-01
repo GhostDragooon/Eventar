@@ -95,14 +95,14 @@ export function OrgOnboardingClient({
       </p>
       <form onSubmit={onSubmit} className="flex flex-col gap-md">
         <label className="block">
-          <span className="block font-label-md text-label-md text-on-surface-variant uppercase tracking-wider mb-xs">
+          <span className="block font-label-md text-label-md text-on-surface-variant mb-xs">
             Organisation type
           </span>
           <select
             value={organisationType}
             onChange={(e) => setOrganisationType(e.target.value)}
             required
-            className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+            className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
           >
             <option value="">Select…</option>
             {ORG_TYPES.map((t) => (
@@ -112,7 +112,7 @@ export function OrgOnboardingClient({
         </label>
 
         <label className="block">
-          <span className="block font-label-md text-label-md text-on-surface-variant uppercase tracking-wider mb-xs">
+          <span className="block font-label-md text-label-md text-on-surface-variant mb-xs">
             Professions served (optional)
           </span>
           <div className="flex flex-wrap gap-xs">
@@ -121,7 +121,7 @@ export function OrgOnboardingClient({
                 type="button"
                 key={p.code}
                 onClick={() => toggle(professionsServed, setProfessionsServed, p.code)}
-                className={`rounded-full px-sm py-1 text-[calc(0.75rem*var(--text-scale))] border ${
+                className={`rounded-full px-sm py-1 text-label-md border ${
                   professionsServed.includes(p.code)
                     ? 'bg-primary-fixed text-primary-ink border-transparent'
                     : 'bg-transparent text-on-surface-variant border-outline-variant'
@@ -134,7 +134,7 @@ export function OrgOnboardingClient({
         </label>
 
         <label className="block">
-          <span className="block font-label-md text-label-md text-on-surface-variant uppercase tracking-wider mb-xs">
+          <span className="block font-label-md text-label-md text-on-surface-variant mb-xs">
             Specialties served (optional)
           </span>
           <div className="flex flex-wrap gap-xs">
@@ -143,7 +143,7 @@ export function OrgOnboardingClient({
                 type="button"
                 key={s.code}
                 onClick={() => toggle(specialtiesServed, setSpecialtiesServed, s.code)}
-                className={`rounded-full px-sm py-1 text-[calc(0.75rem*var(--text-scale))] border ${
+                className={`rounded-full px-sm py-1 text-label-md border ${
                   specialtiesServed.includes(s.code)
                     ? 'bg-primary-fixed text-primary-ink border-transparent'
                     : 'bg-transparent text-on-surface-variant border-outline-variant'
@@ -156,14 +156,14 @@ export function OrgOnboardingClient({
         </label>
 
         <label className="block">
-          <span className="block font-label-md text-label-md text-on-surface-variant uppercase tracking-wider mb-xs">
+          <span className="block font-label-md text-label-md text-on-surface-variant mb-xs">
             Typical scale
           </span>
           <select
             value={scale}
             onChange={(e) => setScale(e.target.value)}
             required
-            className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+            className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
           >
             <option value="">Select…</option>
             {SCALES.map((s) => (
@@ -172,17 +172,17 @@ export function OrgOnboardingClient({
           </select>
         </label>
 
-        <div className="grid gap-md md:grid-cols-3">
+        <div className="grid gap-md sm:grid-cols-2">
           <label className="block">
-            <span className="block font-label-md text-label-md text-on-surface-variant uppercase tracking-wider mb-xs">Contact email</span>
+            <span className="block font-label-md text-label-md text-on-surface-variant mb-xs">Contact email</span>
             <Input value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} type="email" required maxLength={254} />
           </label>
           <label className="block">
-            <span className="block font-label-md text-label-md text-on-surface-variant uppercase tracking-wider mb-xs">Primary contact name</span>
+            <span className="block font-label-md text-label-md text-on-surface-variant mb-xs">Primary contact name</span>
             <Input value={contactName} onChange={(e) => setContactName(e.target.value)} required maxLength={200} />
           </label>
           <label className="block">
-            <span className="block font-label-md text-label-md text-on-surface-variant uppercase tracking-wider mb-xs">Their role</span>
+            <span className="block font-label-md text-label-md text-on-surface-variant mb-xs">Their role</span>
             <Input value={contactRole} onChange={(e) => setContactRole(e.target.value)} required maxLength={200} placeholder="e.g. Programme Manager" />
           </label>
         </div>

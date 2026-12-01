@@ -48,7 +48,7 @@ export function ContactEnquiryForm({
         required
       />
       {error && <p role="alert" className="text-error">{error}</p>}
-      <Button type="submit" className="min-h-11 px-lg">Prepare enquiry</Button>
+      <Button type="submit" className="px-lg">Prepare enquiry</Button>
     </form>
   );
 }

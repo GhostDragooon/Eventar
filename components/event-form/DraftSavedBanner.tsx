@@ -48,7 +48,7 @@ export function DraftSavedBanner({
             {canPublish ? (
               <>
                 Draft saved.{' '}
-                <button type="button" onClick={goToPublish} className="underline underline-offset-4">Review and publish</button>
+                <button type="button" onClick={goToPublish} className="min-h-0 underline underline-offset-4">Review and publish</button>
                 {' '}when you are ready.
               </>
             ) : (

@@ -22,9 +22,12 @@ function downloadDataUrl(mime: string, base64: string, filename: string): void {
 export function AttendanceExportButton({
   eventId,
   disabled,
+  disabledReason,
 }: {
   eventId: string;
   disabled?: boolean;
+  /** The page's own reason for a disabled button, in place of the default line. */
+  disabledReason?: string;
 }) {
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [, startTransition] = useTransition();
@@ -46,22 +49,22 @@ export function AttendanceExportButton({
   const help =
     state.kind === 'error' ? state.message
     : state.kind === 'ok' ? `Downloaded ${state.rowCount} evidence ${state.rowCount === 1 ? 'record' : 'records'}.`
-    : disabled ? 'Available once attendance is recorded.'
+    : disabled ? disabledReason ?? 'Available once attendance is recorded.'
     : null;
 
   return (
     <div className="space-y-2">
       <Button type="button" onClick={onClick} disabled={disabled || isLoading} aria-disabled={disabled || isLoading} className="gap-xs">
         <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))]" aria-hidden>download</span>
-        {isLoading ? 'Preparing…' : 'Export attendance evidence (CSV)'}
+        {isLoading ? 'Preparing…' : 'Attendance (CSV)'}
       </Button>
       {help && (
         <p
           role={state.kind === 'error' ? 'alert' : undefined}
           className={
             state.kind === 'error'
-              ? 'flex items-start gap-xs text-sm text-danger'
-              : 'text-sm text-on-surface-variant'
+              ? 'flex items-start gap-xs text-base text-danger'
+              : 'text-base text-on-surface-variant'
           }
         >
           {state.kind === 'error' && (

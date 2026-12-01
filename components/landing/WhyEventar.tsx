@@ -56,25 +56,25 @@ export function WhyEventar() {
   // Dropping it lands the text at 32px instead, keeping the card's full
   // internal padding rather than sacrificing it for an exact match.
   return (
-    <section className="mx-auto mt-[2.875rem] max-w-[75rem]">
+    <section className="mx-auto mt-[2.875rem] max-w-workspace">
       <div className="rounded-card bg-surface-container-low p-xl shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-md">
-          <span className="text-[calc(0.6875rem*var(--text-scale))] font-semibold uppercase tracking-[.08em] text-on-surface-variant">
+          <span className="text-label-md font-semibold text-on-surface-variant">
             Why Eventar
           </span>
-          <p className="flex flex-wrap items-center gap-xs text-[calc(0.75rem*var(--text-scale))] text-on-surface-variant">
+          <p className="flex flex-wrap items-center gap-xs text-label-md text-on-surface-variant">
             Rule-aware for <b className="font-semibold text-on-surface">8 Hong Kong accrediting bodies</b>
           </p>
         </div>
 
-        <h2 className="mt-sm text-[calc(1.625rem*var(--text-scale))] font-semibold tracking-[-0.01em] text-on-surface">
+        <h2 className="mt-sm text-headline-lg font-semibold tracking-[-0.01em] text-on-surface">
           Simplify administration. Strengthen evidence.
         </h2>
 
         <div className="mt-lg grid gap-md md:grid-cols-3">
           {POINTS.map((p) => {
             const linkClass = cn(
-              'mt-md inline-flex items-center gap-xs text-[calc(0.78125rem*var(--text-scale))] font-semibold',
+              'tap-44 mt-md inline-flex items-center gap-xs text-body-sm font-semibold',
               p.photo ? 'text-white' : p.dark ? 'text-inverse-primary' : 'text-primary-ink',
             );
             const linkContent = (
@@ -126,8 +126,8 @@ export function WhyEventar() {
                 </div>
 
                 <div className="relative mt-auto">
-                  <h3 className="text-[calc(0.9375rem*var(--text-scale))] font-semibold leading-snug">{p.title}</h3>
-                  <p className={cn('mt-sm text-[calc(0.8125rem*var(--text-scale))] leading-[1.55]', p.photo ? 'text-white/85' : p.dark ? 'text-inverse-on-surface/80' : 'text-on-surface-variant')}>
+                  <h3 className="text-body-lg font-semibold leading-snug">{p.title}</h3>
+                  <p className={cn('mt-sm text-body-sm leading-[1.55]', p.photo ? 'text-white/85' : p.dark ? 'text-inverse-on-surface/80' : 'text-on-surface-variant')}>
                     {p.body}
                   </p>
                   {p.href.startsWith('#') ? (

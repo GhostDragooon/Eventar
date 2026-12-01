@@ -82,7 +82,7 @@ export function RingGauge({
         </svg>
       </div>
       <div className="text-center">
-        <p className="text-label-md font-label-md text-on-surface-variant uppercase tracking-wide">{label}</p>
+        <p className="text-label-md font-label-md text-on-surface-variant">{label}</p>
         {caption && <p className="text-label-sm text-on-surface-variant mt-[0.125rem]">{caption}</p>}
       </div>
     </div>

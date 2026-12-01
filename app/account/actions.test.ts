@@ -19,6 +19,8 @@ const { s } = vi.hoisted(() => ({
     staffError: null as { code: string; message: string } | null,
     // Every write that reached the fake DB / auth / storage, by label.
     writes: [] as string[],
+    // The object the avatar bucket hands back to saveAvatar.
+    stored: null as Blob | null,
   },
 }));
 
@@ -87,8 +89,9 @@ vi.mock('@/lib/supabase/server', () => ({
     },
     storage: {
       from: () => ({
-        upload: async () => {
-          s.writes.push('storage.upload');
+        download: async () => (s.stored ? { data: s.stored, error: null } : { data: null, error: { message: 'not found' } }),
+        remove: async () => {
+          s.writes.push('storage.remove');
           return { error: null };
         },
         getPublicUrl: () => ({ data: { publicUrl: 'http://127.0.0.1/avatar' } }),
@@ -122,7 +125,7 @@ import {
   resendVerificationEmail,
   updateMyAccount,
   updateMyProfessionalProfile,
-  uploadAvatar,
+  saveAvatar,
 } from './actions';
 
 const EMAIL = 'someone@example.com';
@@ -133,6 +136,7 @@ beforeEach(() => {
   s.staffRow = null;
   s.staffError = null;
   s.writes = [];
+  s.stored = stored(PNG_BYTES, 'image/png');
   // lib/auth consults review mode; pin it off so an exported
   // EVENTAR_REVIEW_MODE=true can't route these into the cookie-reading bypass.
   vi.stubEnv('EVENTAR_REVIEW_MODE', 'false');
@@ -153,11 +157,9 @@ const asUnknown = () => {
 // input-validation error), the label of the write it reaches, and the one
 // session fact that action also depends on (claim needs a confirmed email,
 // resend needs an unconfirmed one).
-const png = () => {
-  const fd = new FormData();
-  fd.set('file', new File([new Uint8Array([1, 2, 3])], 'a.png', { type: 'image/png' }));
-  return fd;
-};
+const PNG_BYTES = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0];
+// What Storage holds at the caller's avatar path when the action reads it back.
+const stored = (bytes: number[], type: string) => new Blob([new Uint8Array(bytes)], { type });
 const GUARDED: Array<{
   name: string;
   call: () => Promise<unknown>;
@@ -169,7 +171,7 @@ const GUARDED: Array<{
   { name: 'claimMyRegistrations', call: () => claimMyRegistrations(), write: 'rpc:claim_registrations_for_user', emailConfirmed: true },
   { name: 'resendVerificationEmail', call: () => resendVerificationEmail(), write: 'auth.resend', emailConfirmed: false },
   { name: 'declareMyLicence', call: () => declareMyLicence({ body_id: '11111111-2222-4333-8444-555555555555', licence_number: 'L-1' }), write: 'rpc:declare_licence', emailConfirmed: true },
-  { name: 'uploadAvatar', call: () => uploadAvatar(png()), write: 'storage.upload', emailConfirmed: true },
+  { name: 'saveAvatar', call: () => saveAvatar(), write: 'users.update', emailConfirmed: true },
   { name: 'addMyAppointment', call: () => addMyAppointment({ institution_name: 'HKU', title: 'Lecturer' }), write: 'additional_appointments.insert', emailConfirmed: true },
   { name: 'deleteMyAppointment', call: () => deleteMyAppointment('row-1'), write: 'additional_appointments.delete', emailConfirmed: true },
   { name: 'addMySocietyMembership', call: () => addMySocietyMembership({ society_code: 'HKMA' }), write: 'society_memberships.insert', emailConfirmed: true },
@@ -261,5 +263,30 @@ describe('exclusions — staff keep what they legitimately use', () => {
     asStaff();
 
     expect(await listMyLicences()).toEqual({ ok: true, data: { licences: [] } });
+  });
+});
+
+// The browser uploads straight to Storage (a 6 MB photo is over the host's request limit), so the server reads the
+// stored object back: type, signature and size are checked there, and a bad object is removed.
+describe('saveAvatar checks the stored file', () => {
+  it('accepts a picture and points the profile at it', async () => {
+    s.stored = stored(PNG_BYTES, 'image/png');
+    expect(await saveAvatar()).toMatchObject({ ok: true });
+    expect(s.writes).toEqual(['users.update']);
+  });
+
+  it.each([
+    ['a file that is not a picture', () => stored([...Buffer.from('<html><script>')], 'image/png')],
+    ['a file over 6 MB', () => stored([...PNG_BYTES, ...new Array(6 * 1024 * 1024).fill(0)], 'image/png')],
+  ])('removes %s and clears the profile photo', async (_name, make) => {
+    s.stored = make();
+    expect(await saveAvatar()).toEqual({ ok: false, error: 'invalid_input' });
+    expect(s.writes).toEqual(['storage.remove', 'users.update']);
+  });
+
+  it('reports a missing upload and writes nothing', async () => {
+    s.stored = null;
+    expect(await saveAvatar()).toEqual({ ok: false, error: 'db_error' });
+    expect(s.writes).toEqual([]);
   });
 });

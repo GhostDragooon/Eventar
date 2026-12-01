@@ -232,3 +232,12 @@ describe('exportEventEvidence — the licence lookup stays under the URL limit',
     expect(whole).toMatchObject({ ok: true, entryCount: 999 });
   });
 });
+
+// Audit M4: the export showed the database's own message.
+describe('exportEventEvidence — a failed read', () => {
+  it('is reported in plain words', async () => {
+    const broken = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: { code: 'XX000', message: 'relation does not exist' } }) }) }) }) };
+    h.admin = broken;
+    expect(await exportEventEvidence(EVENT)).toEqual({ ok: false, error: 'Failed to build evidence export. Try again.' });
+  });
+});

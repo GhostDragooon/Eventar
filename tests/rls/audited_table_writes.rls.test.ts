@@ -54,13 +54,7 @@
 //
 // Gated: only runs under `pnpm test:rls` (RLS_TESTS=1).
 import { describe, it, expect } from 'vitest';
-import {
-  admin,
-  createAnonClient,
-  createTestUser,
-  deleteTestUser,
-  sqlSuperuserQuery,
-} from '../helpers/clients';
+import { admin, createAnonClient, createTestUser, deleteTestUser, sqlSuperuserQuery, fixtureCode } from '../helpers/clients';
 import { mustDelete } from '../helpers/mustDelete';
 
 const DEFAULT_ORG = '00000000-0000-0000-0000-000000000001';
@@ -948,7 +942,7 @@ describe.skipIf(!process.env.RLS_TESTS)('audited-table write guard (service_role
         eventId = ev.id as string;
         const { error: regErr } = await admin
           .from('registrations')
-          .insert({ event_id: eventId, email: `sec03-${Date.now()}@rls-test.invalid`, full_name: 'SEC-03 probe', registration_code: `WK-S3${String(Date.now()).slice(-6)}` });
+          .insert({ event_id: eventId, email: `sec03-${Date.now()}@rls-test.invalid`, full_name: 'SEC-03 probe', registration_code: fixtureCode('S3') });
         if (regErr) throw new Error(`registration fixture: ${regErr.message}`);
 
         const del = await colleague.client.from('events').delete().eq('id', eventId).select('id');

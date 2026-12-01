@@ -17,9 +17,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { insertAsRoleWithGrant, updateAsRoleWithGrant } from '../helpers/insertAsRole';
-import {
-  admin, createTestUser, deleteTestUser, sqlSuperuser, type TestUser,
-} from '../helpers/clients';
+import { admin, createTestUser, deleteTestUser, sqlSuperuser, type TestUser, fixtureCode } from '../helpers/clients';
 
 const DEFAULT_ORG = '00000000-0000-0000-0000-000000000001';
 const ts = Date.now();
@@ -76,7 +74,7 @@ describe.skipIf(!process.env.RLS_TESTS)('registrations link-columns immutability
         event_id: eventId,
         email: `guest-${ts}@rls-test.invalid`,
         full_name: 'Guest',
-        registration_code: `WK-LI${String(ts).slice(-4)}`,
+        registration_code: fixtureCode('LI'),
       })
       .select('id')
       .single();
@@ -88,7 +86,7 @@ describe.skipIf(!process.env.RLS_TESTS)('registrations link-columns immutability
         event_id: eventId,
         email: linkedUser.email,
         full_name: 'Linked',
-        registration_code: `WK-LK${String(ts).slice(-4)}`,
+        registration_code: fixtureCode('LK'),
         user_id: linkedUser.id,
         profile_snapshot: { existing: 'snap' },
       })
@@ -117,7 +115,7 @@ describe.skipIf(!process.env.RLS_TESTS)('registrations link-columns immutability
       event_id: eventId,
       email: `${role}-forge-${ts}@rls-test.invalid`,
       full_name: 'Forge',
-      registration_code: `WK-${role === 'anon' ? 'AF' : 'SF'}${String(ts).slice(-4)}`,
+      registration_code: fixtureCode(`${role === 'anon' ? 'AF' : 'SF'}`),
       user_id: linkedUser.id,
     });
     expect(r.ok).toBe(false);
@@ -134,7 +132,7 @@ describe.skipIf(!process.env.RLS_TESTS)('registrations link-columns immutability
         event_id: eventId,
         email: `svc-${ts}@rls-test.invalid`,
         full_name: 'Service Role Insert',
-        registration_code: `WK-SR${String(ts).slice(-4)}`,
+        registration_code: fixtureCode('SR'),
         user_id: linkedUser.id,
         profile_snapshot: { built: 'by service_role' },
       })

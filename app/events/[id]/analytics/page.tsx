@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
+import { z } from 'zod';
 import { requireStaff, NotAuthorizedError, canManageEvent } from '@/lib/auth';
 import { supabaseServer } from '@/lib/supabase/server';
 import { StaffShell } from '@/components/shell/StaffShell';
@@ -71,6 +72,7 @@ export default async function EventAnalyticsPage({
     throw e;
   }
   const { id } = await params;
+  if (!z.guid().safeParse(id).success) notFound(); // a cut or mistyped address, not a database error
 
   const supabase = await supabaseServer();
   const [eventRes, regsRes, surveysRes, blocksRes] = await Promise.all([
@@ -138,7 +140,7 @@ export default async function EventAnalyticsPage({
       <header className="mb-lg flex flex-col md:flex-row md:items-start md:justify-between gap-md">
         <div className="max-w-3xl min-w-0">
           {/* Function-leads eyebrow (locked naming rule). */}
-          <p className="text-label-md font-semibold uppercase tracking-[0.14em] text-[color:var(--on-primary-container)] mb-xs">
+          <p className="text-label-md font-semibold text-[color:var(--on-primary-container)] mb-xs">
             Analytics
           </p>
           <h1 className="font-headline-lg text-headline-lg text-on-surface mb-xs">
@@ -167,7 +169,7 @@ export default async function EventAnalyticsPage({
         className="mb-lg rounded-card p-lg text-white"
         style={{ background: 'radial-gradient(120% 140% at 0% 0% in oklch, #123420 0%, #0A0A0A 55%)' }}
       >
-        <p className="text-[calc(0.6875rem*var(--text-scale))] font-semibold uppercase tracking-[0.18em] text-white/50 mb-md">Outcome</p>
+        <p className="text-label-md font-semibold text-white/50 mb-md">Outcome</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-sm">
           <OutcomeStat pct={Math.round(showUpRate * 100)} label="Attendance" sub={`${attended} of ${registered}`} tone="green" />
           <OutcomeStat pct={Math.round(responseRate * 100)} label="Response" sub={`${responded} of ${attended}`} tone="blue" />
@@ -179,8 +181,8 @@ export default async function EventAnalyticsPage({
       {/* §01 Funnel — ring gauges. Each ring's max is the previous stage in
           the funnel; the centre numeric is the raw count. */}
       <div className="flex items-center gap-sm mb-md">
-        <span className="inline-flex items-center justify-center w-[1.875rem] h-[1.375rem] rounded-md text-[calc(0.6875rem*var(--text-scale))] font-bold tabular-nums bg-primary-container text-on-primary-container" aria-hidden>01</span>
-        <h2 className="text-[calc(1.25rem*var(--text-scale))] font-extrabold tracking-[-0.025em] text-on-surface">Funnel</h2>
+        <span className="inline-flex items-center justify-center w-[1.875rem] h-[1.375rem] rounded-md text-label-md font-semibold tabular-nums bg-primary-container text-on-primary-container" aria-hidden>01</span>
+        <h2 className="text-title-lg font-semibold tracking-[-0.025em] text-on-surface">Funnel</h2>
       </div>
       <section
         aria-label="Headline metrics"
@@ -219,8 +221,8 @@ export default async function EventAnalyticsPage({
 
       {/* §02 Feedback — per-question distributions, one color family each. */}
       <div className="flex items-center gap-sm mt-lg mb-md">
-        <span className="inline-flex items-center justify-center w-[1.875rem] h-[1.375rem] rounded-md text-[calc(0.6875rem*var(--text-scale))] font-bold tabular-nums bg-primary-container text-on-primary-container" aria-hidden>02</span>
-        <h2 className="text-[calc(1.25rem*var(--text-scale))] font-extrabold tracking-[-0.025em] text-on-surface">Feedback</h2>
+        <span className="inline-flex items-center justify-center w-[1.875rem] h-[1.375rem] rounded-md text-label-md font-semibold tabular-nums bg-primary-container text-on-primary-container" aria-hidden>02</span>
+        <h2 className="text-title-lg font-semibold tracking-[-0.025em] text-on-surface">Feedback</h2>
       </div>
       <div className="bg-surface-container-lowest border border-outline-variant rounded-card shadow-sm overflow-hidden">
         <BarDistributionSlice
@@ -268,11 +270,11 @@ function OutcomeStat({ pct, label, sub, tone }: { pct: number; label: string; su
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.03] p-md">
       <p className="leading-none mb-sm">
-        <span className={`text-[calc(2.125rem*var(--text-scale))] font-extrabold tracking-[-0.02em] tabular-nums ${tone === 'green' ? 'text-[#4ADE80]' : 'text-[#79B8FF]'}`}>
+        <span className={`text-headline-lg font-bold tracking-[-0.02em] tabular-nums ${tone === 'green' ? 'text-[#4ADE80]' : 'text-[#79B8FF]'}`}>
           {pct}%
         </span>
       </p>
-      <p className="text-[calc(0.6875rem*var(--text-scale))] font-semibold uppercase tracking-[0.14em] text-white/50">
+      <p className="text-label-md font-semibold text-white/50">
         {label}
         <span className="text-white/30"> · {sub}</span>
       </p>

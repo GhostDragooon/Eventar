@@ -52,10 +52,10 @@ export function ManagementTable({
               <td className="p-md"><StatusBadge status={record.status} /></td>
               <td className="p-md">
                 <div className="flex gap-xs">
-                  <Button type="button" variant="ghost" onClick={() => onAction(record.id, 'open')} className="min-h-11 px-sm text-primary-ink">
+                  <Button type="button" variant="ghost" onClick={() => onAction(record.id, 'open')} className="px-sm text-primary-ink">
                     Open
                   </Button>
-                  <Button type="button" variant="ghost" onClick={() => onAction(record.id, 'archive')} className="min-h-11 px-sm text-error hover:bg-error-container hover:text-error">
+                  <Button type="button" variant="ghost" onClick={() => onAction(record.id, 'archive')} className="px-sm text-error hover:bg-error-container hover:text-error">
                     Archive
                   </Button>
                 </div>

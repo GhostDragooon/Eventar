@@ -38,10 +38,10 @@ export function SecurityCodeInput({
           value={value}
           onChange={(event) => update(event.target.value)}
           maxLength={length}
-          className="min-h-11 font-mono tracking-widest"
+          className="font-mono"
           aria-describedby="security-code-help"
         />
-        <Button type="button" variant="outline" aria-pressed={visible} onClick={() => setVisible(!visible)} className="min-h-11 px-md">
+        <Button type="button" variant="outline" aria-pressed={visible} onClick={() => setVisible(!visible)} className="px-md">
           {visible ? 'Hide' : 'Show'}
         </Button>
       </div>

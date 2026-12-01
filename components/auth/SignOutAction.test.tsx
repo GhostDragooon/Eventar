@@ -11,7 +11,8 @@ describe('SignOutAction', () => {
     render(<SignOutAction signOut={signOut} />);
     fireEvent.click(screen.getByRole('button', { name: /sign out/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not sign out. Try again.');
-    const again = screen.getByRole('button', { name: /sign out/i });
+    // The error can paint one frame before `pending` clears, while the label still reads "Signing out…".
+    const again = await screen.findByRole('button', { name: /sign out/i });
     expect(again).toBeEnabled();
     fireEvent.click(again);
     await vi.waitFor(() => expect(screen.queryByRole('alert')).toBeNull());

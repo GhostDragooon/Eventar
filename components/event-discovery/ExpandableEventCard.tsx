@@ -145,7 +145,7 @@ export function ExpandableEventCard({
 
             <div className="space-y-md p-xl">
               {event.format && (
-                <p className="font-label-md text-label-md uppercase tracking-wider text-primary-ink">
+                <p className="font-label-md text-label-md text-primary-ink">
                   {event.format}
                 </p>
               )}
@@ -189,7 +189,7 @@ export function ExpandableEventCard({
                     variant="ghost"
                     aria-pressed={saved}
                     onClick={() => onSaveChange(event.id, !saved)}
-                    className="min-h-11 font-label-md text-label-md text-primary-ink hover:bg-primary-container hover:text-primary-ink"
+                    className="font-label-md text-label-md text-primary-ink hover:bg-primary-container hover:text-primary-ink"
                   >
                     <span
                       className="material-symbols-outlined align-middle text-[18px]"

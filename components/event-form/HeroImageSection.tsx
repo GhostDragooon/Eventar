@@ -98,7 +98,7 @@ export function HeroImageSection({ value, onChange, eventId }: Props) {
        stretches children by default, which would otherwise turn a compact
        button into a full-width one. */
     <div className="flex flex-col gap-sm">
-      <div className="block font-label-md text-label-md uppercase tracking-wider text-on-surface">
+      <div className="block font-label-md text-label-md text-on-surface">
         Hero image (optional)
       </div>
       <p className="font-body-md text-body-md text-on-surface-variant m-0">

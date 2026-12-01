@@ -21,7 +21,7 @@ export default async function AttendeeCheckinPage() {
 
   return (
     <AccountShell>
-      <div className="mx-auto w-full max-w-2xl space-y-md px-grid-margin py-xl">
+      <div className="mx-auto w-full max-w-reading space-y-md px-grid-margin py-xl">
         <PageHeader
           title="Check-in"
           lead={`Show your pass to the organiser at the door. Check-in opens ${CHECKIN_OPEN_MINUTES} minutes before an event starts and closes when it ends.`}

@@ -87,7 +87,7 @@ export function SpeakersCard({
       className="bg-surface-container-lowest rounded-card border border-outline-variant p-md"
     >
       <header className="mb-sm flex items-center justify-between">
-        <h2 className="font-label-md text-label-md uppercase text-on-surface-variant">
+        <h2 className="font-label-md text-label-md text-on-surface-variant">
           Speakers
         </h2>
         {speakerNames.length > 0 && (
@@ -116,7 +116,7 @@ export function SpeakersCard({
             return (
               <li
                 key={name}
-                className="py-sm flex items-center justify-between gap-md"
+                className="record-row flex items-center justify-between gap-md"
               >
                 <div className="min-w-0">
                   <p className="font-body-md text-body-md text-on-surface truncate">
@@ -139,7 +139,7 @@ export function SpeakersCard({
                   aria-describedby={canCheckIn ? undefined : 'checkin-closed-note'}
                   aria-pressed={isChecked}
                   className={
-                    'shrink-0 min-h-11 min-w-24 px-md py-sm font-label-md text-label-md ' +
+                    'shrink-0 min-w-24 px-md py-sm font-label-md text-label-md ' +
                     (isChecked
                       ? 'bg-primary-container text-on-primary-container hover:bg-primary-container hover:opacity-90'
                       : 'text-primary-ink')

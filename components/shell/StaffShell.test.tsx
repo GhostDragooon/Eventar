@@ -288,9 +288,60 @@ describe('StaffShell — account chip and Sign out', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not sign out. Try again.');
     expect(loc.href).toBe('/dashboard');
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    // The error can paint one frame before `pending` clears, while the label still reads "Signing out…".
+    const again = await screen.findByRole('button', { name: 'Sign out' });
+    expect(again).toBeEnabled();
+    fireEvent.click(again);
     await vi.waitFor(() => expect(loc.href).toBe('/login'));
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+// Ivan 2026-11-26/27: on a phone the staff menu is a bottom bar (option 1C), with Check-in highlighted, under a
+// compact header (logo, back link, Sign out as an icon). jsdom has no CSS, so these pin the phone-only classes;
+// the rendered frames measure the geometry.
+describe('StaffShell: phone bottom bar (1C)', () => {
+  const renderBack = () =>
+    render(
+      <StaffShell staff={staff} backHref="/settings" backLabel="Settings">
+        <div>page content</div>
+      </StaffShell>,
+    );
+
+  it('fixes the one primary nav to the bottom on a phone and keeps the page clear of it', () => {
+    renderBack();
+    const nav = screen.getByRole('navigation', { name: 'Primary' });
+    expect(nav).toHaveAttribute('data-bottom-bar');
+    expect(nav).toHaveClass('max-md:fixed', 'max-md:bottom-0');
+    expect(screen.getByRole('main').parentElement).toHaveClass('max-md:pb-[4.5rem]');
+  });
+
+  it('highlights Check-in and only Check-in', () => {
+    renderBack();
+    const accented = screen.getByRole('navigation', { name: 'Primary' }).querySelectorAll('[data-accent]');
+    expect(accented).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Check-in' })).toContainElement(accented[0] as HTMLElement);
+  });
+
+  it('marks the current phone tab with a line, not colour alone', () => {
+    mockPathname = '/dashboard';
+    renderBack();
+    expect(screen.getByRole('link', { name: 'Events' }).querySelector('[data-current-rule]')).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'History' }).querySelector('[data-current-rule]')).toBeNull();
+  });
+
+  it('keeps the full accessible names while the phone header shows short ones', () => {
+    renderBack();
+    const back = screen.getByRole('link', { name: 'Back to Settings' });
+    expect(back.querySelector('.max-md\\:sr-only')).toHaveTextContent('Back to');
+    expect(back).toHaveClass('max-md:min-h-11');
+    const out = screen.getByRole('button', { name: 'Sign out' });
+    expect(out).toHaveClass('max-md:size-11');
+    expect(screen.getByText('Sign out')).toHaveClass('max-md:sr-only');
+  });
+
+  it('hides the account chip on a phone', () => {
+    renderBack();
+    expect(screen.getByText('jane@company.com').closest('aside > div > div')).toHaveClass('max-md:hidden');
   });
 });

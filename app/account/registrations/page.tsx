@@ -18,7 +18,7 @@ export default async function RegistrationsPage() {
 
   return (
     <AccountShell>
-      <div className="mx-auto w-full max-w-2xl space-y-md px-grid-margin py-xl">
+      <div className="mx-auto w-full max-w-reading space-y-md px-grid-margin py-xl">
         <PageHeader title="Registrations" lead="The events you have signed up for." />
         {failed && <LoadFailed />}
         <ClaimBanner count={unlinkedCount} />

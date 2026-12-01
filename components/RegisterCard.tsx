@@ -134,7 +134,7 @@ export default function RegisterCard({
     const deliveryCopy = successDeliveryCopy(state.emailDelivery, state.email, isStaff);
     return (
       <Section>
-        <span className="font-label-md text-label-md px-sm py-xs rounded-full uppercase inline-flex items-center gap-sm bg-success-container text-on-success-container border border-transparent self-start">
+        <span className="font-label-md text-label-md px-sm py-xs rounded-full inline-flex items-center gap-sm bg-success-container text-on-success-container border border-transparent self-start">
           <span className="material-symbols-outlined text-[calc(0.875rem*var(--text-scale))]" data-fill="1" aria-hidden>check_circle</span>
           {isStaff ? 'Guest registered' : <>You’re registered</>}
         </span>
@@ -173,7 +173,7 @@ export default function RegisterCard({
             class of rule-12 lie the primary copy fix just closed. Not shown to
             an organiser: this tab is not the guest's proof of anything. */}
         {!isStaff && (
-          <p className="font-body-md text-[calc(0.75rem*var(--text-scale))] text-on-surface-variant m-0">
+          <p className="font-body-md text-label-md text-on-surface-variant m-0">
             {state.emailDelivery === 'sent'
               ? 'Need to cancel? Reply to your confirmation email.'
               : 'Need to cancel? See event staff at check-in.'}
@@ -209,7 +209,7 @@ export default function RegisterCard({
           <Button
             type="button"
             variant="outline"
-            className="min-h-11 w-full"
+            className="w-full"
             onClick={() => {
               setName('');
               setEmail('');
@@ -381,7 +381,7 @@ export default function RegisterCard({
       )}
       <form className="flex flex-col gap-md" onSubmit={onSubmit}>
         <label className="block">
-          <span className="block font-label-md text-label-md text-on-surface uppercase tracking-wider mb-sm">
+          <span className="block font-label-md text-label-md text-on-surface mb-sm">
             Full name
           </span>
           <Input
@@ -391,7 +391,7 @@ export default function RegisterCard({
             required
             maxLength={100}
             placeholder={isStaff ? "Guest’s name" : 'Your name'}
-            className="min-h-11"
+           
             // An organiser is typing someone else's details; do not let the
             // browser offer their own.
             autoComplete={isStaff ? 'off' : 'name'}
@@ -399,7 +399,7 @@ export default function RegisterCard({
           />
         </label>
         <label className="block">
-          <span className="block font-label-md text-label-md text-on-surface uppercase tracking-wider mb-sm">
+          <span className="block font-label-md text-label-md text-on-surface mb-sm">
             Email
           </span>
           <Input
@@ -408,7 +408,7 @@ export default function RegisterCard({
             onChange={(e) => setEmail(e.target.value)}
             required
             placeholder={isStaff ? 'guest@example.com' : 'you@example.com'}
-            className="min-h-11"
+           
             autoComplete={isStaff ? 'off' : 'email'}
             disabled={isSubmitting}
           />
@@ -431,7 +431,7 @@ export default function RegisterCard({
         <Button
           type="submit"
           disabled={isSubmitting || !name.trim() || !email.trim()}
-          className="min-h-11 w-full"
+          className="w-full"
         >
           {isSubmitting ? 'Registering…' : 'Register'}
         </Button>

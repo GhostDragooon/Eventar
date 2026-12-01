@@ -95,7 +95,7 @@ export function LandingHero({
     <div className="hero-zone relative">
       <div className="hero-atmo pointer-events-none absolute inset-0" aria-hidden />
 
-      <div className="relative mx-auto max-w-[75rem] px-[0.9375rem] pt-[2.0625rem] text-center">
+      <div className="relative mx-auto max-w-workspace px-[0.9375rem] pt-[2.0625rem] text-center">
         {/* "I'm a…" — the artifact's sliding-thumb pill. The thumb is a single
             element that translates, so the two labels never reflow. Stays
             centered above the two-column split below.
@@ -107,7 +107,7 @@ export function LandingHero({
             the margin-collapse outright, no ambiguity). 17px label-to-pill
             is unchanged, not part of this instruction. */}
         <div className="mb-[2.9375rem] flex flex-col items-center gap-[1.0625rem]">
-          <span className="text-[calc(0.6875rem*var(--text-scale))] font-semibold uppercase tracking-[.08em] text-on-surface-variant">
+          <span className="text-label-md font-semibold text-on-surface-variant">
             I’m a&hellip;
           </span>
           <div
@@ -127,7 +127,7 @@ export function LandingHero({
                 role="tab"
                 aria-selected={aud === k}
                 onClick={() => onAudienceChange(k)}
-                className={`relative z-[1] whitespace-nowrap rounded-full px-[0.875rem] py-[0.625rem] text-[calc(0.75rem*var(--text-scale))] font-semibold transition-colors sm:px-[1.375rem] sm:text-[calc(0.8125rem*var(--text-scale))] ${
+                className={`relative z-[1] whitespace-nowrap rounded-full px-[0.875rem] py-[0.625rem] text-label-md font-semibold transition-colors sm:px-[1.375rem] sm:text-body-sm ${
                   aud === k ? 'text-on-primary' : 'text-on-surface-variant'
                 }`}
               >
@@ -158,7 +158,7 @@ export function LandingHero({
             of how many lines the copy underneath it wraps to. */}
         <div className="mt-xl grid items-start gap-xl text-center lg:grid-cols-2 lg:text-left">
           <div className="hero-copy">
-            <span className="inline-flex items-center gap-sm rounded-full border border-outline-variant bg-surface-container-lowest px-md py-[0.3125rem] text-[calc(0.75rem*var(--text-scale))] font-semibold text-on-surface-variant">
+            <span className="inline-flex items-center gap-sm rounded-full border border-outline-variant bg-surface-container-lowest px-md py-[0.3125rem] text-label-md font-semibold text-on-surface-variant">
               <span className="h-[0.375rem] w-[0.375rem] rounded-full bg-primary" aria-hidden />
               {c.chip}
             </span>
@@ -169,7 +169,7 @@ export function LandingHero({
             <h1 className="mx-auto mt-[1.125rem] max-w-[21ch] text-hero font-bold text-on-surface lg:mx-0">
               {c.head[0]}
               <br />
-              <em className="font-medium italic text-primary">{c.head[1]}</em>
+              <em className="font-semibold italic text-primary">{c.head[1]}</em>
             </h1>
 
             {/* min-h reserves 3 lines (16px * 1.6 line-height * 3), matching
@@ -179,7 +179,7 @@ export function LandingHero({
                 shorter, even with items-start fixing the top. Scales with
                 --text-scale like every other size on this page, not a bare
                 px value that would clip at the Large text-size setting. */}
-            <p className="mx-auto mt-md max-w-[56ch] min-h-[calc(16px*1.6*3*var(--text-scale))] text-[calc(1rem*var(--text-scale))] leading-[1.6] text-on-surface-variant lg:mx-0">
+            <p className="mx-auto mt-md max-w-[56ch] min-h-[calc(16px*1.6*3*var(--text-scale))] text-body-lg leading-[1.6] text-on-surface-variant lg:mx-0">
               {c.sub}
             </p>
 
@@ -197,7 +197,7 @@ export function LandingHero({
                 <Link
                   key={cta.href}
                   href={cta.href}
-                  className="rounded-full bg-primary px-[1.1875rem] py-[0.5625rem] text-[calc(0.8125rem*var(--text-scale))] font-semibold text-on-primary transition-shadow hover:shadow-[0_8px_22px_rgba(13,116,226,.35)]"
+                  className="inline-flex min-h-11 items-center rounded-full bg-primary px-[1.1875rem] py-[0.5625rem] text-body-sm font-semibold text-on-primary transition-shadow hover:shadow-[0_8px_22px_rgba(13,116,226,.35)]"
                 >
                   {cta.label}
                 </Link>
@@ -207,7 +207,7 @@ export function LandingHero({
             {/* "8 bodies" means encoded rulebooks, NOT endorsements — the
                 artifact is explicit about that and the copy must not imply
                 otherwise. */}
-            <p className="mt-[1.125rem] flex flex-wrap items-center justify-center gap-sm text-[calc(0.75rem*var(--text-scale))] text-on-surface-variant lg:justify-start">
+            <p className="mt-[1.125rem] flex flex-wrap items-center justify-center gap-sm text-label-md text-on-surface-variant lg:justify-start">
               Rule-aware for <b className="font-semibold text-on-surface">8 Hong Kong accrediting bodies</b>
               <span className="text-on-surface-variant">· HKICPA · Law Society · HKIE · HKCR · +4</span>
             </p>

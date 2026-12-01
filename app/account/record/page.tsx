@@ -58,7 +58,7 @@ export default async function AccountRecordPage() {
 
   return (
     <AccountShell>
-      <div className="mx-auto w-full max-w-2xl space-y-md px-grid-margin py-xl">
+      <div className="mx-auto w-full max-w-reading space-y-md px-grid-margin py-xl">
         <ClaimBanner count={unlinkedCount} />
         <RecordClient attendance={attendance} credits={credits} />
       </div>

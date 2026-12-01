@@ -96,7 +96,7 @@ export default function PublishDraftButton({
       <Button
         type="button"
         onClick={onPublishClick}
-        className="min-h-11 w-full font-label-md text-label-md text-on-primary!"
+        className="w-full font-label-md text-label-md text-on-primary!"
       >
         Publish event
       </Button>

@@ -43,7 +43,7 @@ export function outlookCalendarUrl(e: CalendarEventInput): string {
 
 // RFC 5545 text values need commas/semicolons/backslashes/newlines escaped.
 function icsEscape(v: string): string {
-  return v.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  return v.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n|\r|\n/g, '\\n');
 }
 
 /** Minimal single-event VCALENDAR — served as the "Apple Calendar" link. */

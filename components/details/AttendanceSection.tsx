@@ -63,15 +63,15 @@ export function AttendanceSection({
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-lg items-start">
         {/* Split: total / QR / manual */}
         <div className="flex flex-col gap-sm">
-          <SplitRow n={attended} of={registered} unit="" label="Checked in" strong />
+          <SplitRow n={attended} of={registered} label="Checked in" strong />
           {/* "By QR", not "Self-scan": check_in_method='qr' is written by BOTH
               a staff camera scan and an attendee's self-serve tap, so naming it
               after one of them mislabels the other. The roster already says
               plain "QR"; these two screens now agree. Splitting the two apart
               needs a distinct method value — a data-model change, flagged for
               Ivan rather than guessed at here. */}
-          <SplitRow n={qr} unit="QR" label="By QR" />
-          <SplitRow n={manual} unit="manual" label="Reception" />
+          <SplitRow n={qr} label="By QR" />
+          <SplitRow n={manual} label="Reception" />
           {/* No Open-roster button here — the toolbar (for-use) and the live
               sticky bar already carry it; a third copy was noise. */}
           {actionSlot && <div className="mt-sm">{actionSlot}</div>}
@@ -79,11 +79,11 @@ export function AttendanceSection({
 
         {/* Arrivals histogram */}
         <div className="bg-surface-container-low border border-outline-variant rounded-xl p-md">
-          <div className="flex items-baseline justify-between mb-sm">
-            <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-sm mb-sm">
+            <p className="whitespace-nowrap font-label-md text-label-md text-on-surface-variant">
               Arrivals per {hist.bucketMinutes} min
             </p>
-            <p className="font-label-md text-label-md text-on-surface-variant normal-case tracking-normal">
+            <p className="whitespace-nowrap font-label-md text-label-md text-on-surface-variant normal-case tracking-normal">
               since door open
             </p>
           </div>
@@ -129,15 +129,14 @@ export function AttendanceSection({
   );
 }
 
-function SplitRow({ n, of, unit, label, strong }: { n: number; of?: number; unit: string; label: string; strong?: boolean }) {
+function SplitRow({ n, of, label, strong }: { n: number; of?: number; label: string; strong?: boolean }) {
   return (
-    <div className="flex items-baseline gap-sm border border-outline-variant rounded-control px-md py-sm">
-      <span className={`font-extrabold tabular-nums tracking-[-0.02em] ${strong ? 'text-[calc(1.625rem*var(--text-scale))] text-[color:var(--success)]' : 'text-[calc(1.25rem*var(--text-scale))] text-on-surface'}`} style={{ lineHeight: 1 }}>
+    <div className="record-row flex flex-wrap items-baseline gap-sm border border-outline-variant rounded-control px-md">
+      <span className={`font-bold tabular-nums tracking-[-0.02em] ${strong ? 'text-headline-lg text-[color:var(--success)]' : 'text-title-lg text-on-surface'}`} style={{ lineHeight: 1 }}>
         {n}
       </span>
       {of != null && <span className="text-body-md text-on-surface-variant">/ {of}</span>}
-      {unit && <span className="text-body-md text-on-surface-variant">{unit}</span>}
-      <span className="ml-auto font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">{label}</span>
+      <span className="ml-auto font-label-md text-label-md text-on-surface-variant">{label}</span>
     </div>
   );
 }
@@ -145,7 +144,7 @@ function SplitRow({ n, of, unit, label, strong }: { n: number; of?: number; unit
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">{label}</p>
+      <p className="font-label-md text-label-md text-on-surface-variant">{label}</p>
       <p className="font-title-lg text-title-lg text-on-surface">{value}</p>
     </div>
   );

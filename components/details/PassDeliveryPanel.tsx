@@ -25,7 +25,7 @@ import { summariseDelivery, type DeliveryLogRow, type DeliverySummary } from '@/
  */
 function Panel({ meta, children }: { meta: string; children: React.ReactNode }) {
   return (
-    <div className="mt-md rounded-xl border border-outline-variant bg-surface-container-low p-md">
+    <div className="mt-lg rounded-xl border border-outline-variant bg-surface-container-low p-md">
       <div className="flex items-baseline gap-sm">
         <h3 className="text-body-md font-semibold text-on-surface">Pass delivery</h3>
         <span className="ml-auto font-label-md text-label-md normal-case tracking-normal tabular-nums text-on-surface-variant">
@@ -37,7 +37,10 @@ function Panel({ meta, children }: { meta: string; children: React.ReactNode }) 
   );
 }
 
-const COPY: Record<DeliverySummary['state'], { label: string; hint: string } | null> = {
+/** `ended` is the wording once check-in is closed for good: past tense, no instruction. */
+type RowCopy = { label: string; hint: string; ended?: { label?: string; hint: string } };
+
+const COPY: Record<DeliverySummary['state'], RowCopy | null> = {
   sent: null, // counted, never listed
   retrying: null, // the next tick handles it — flagging it would train people to ignore flags
   gave_up: {
@@ -47,12 +50,18 @@ const COPY: Record<DeliverySummary['state'], { label: string; hint: string } | n
     // the one recovery that always exists.
     label: 'no pass sent',
     hint: 'the scheduler stopped retrying — use “Send reminders now”, or check them in on the Check-in page',
+    ended: { hint: 'the scheduler stopped retrying' },
   },
   logged_not_emailed: {
     label: 'logged, never emailed',
     hint: 'recorded but not delivered — check them in on the Check-in page',
+    ended: { hint: 'recorded but not delivered' },
   },
-  not_sent: { label: 'not sent yet', hint: 'nothing has gone out to them' },
+  not_sent: {
+    label: 'not sent yet',
+    hint: 'nothing has gone out to them',
+    ended: { label: 'not sent', hint: 'nothing went out to them' },
+  },
 };
 
 export function PassDeliveryPanel({
@@ -61,6 +70,7 @@ export function PassDeliveryPanel({
   purpose = 'reminder',
   /** Before the reminder window opens, "not sent yet" is expected, not a problem. */
   windowOpen,
+  ended = false,
   /**
    * False when RESEND_API_KEY is unset — sends land on the dev stub and every
    * row stays `queued` BY DESIGN. Without this the panel reports the entire
@@ -75,6 +85,8 @@ export function PassDeliveryPanel({
   logRows: DeliveryLogRow[];
   purpose?: string;
   windowOpen: boolean;
+  /** The event is completed or cancelled: the Check-in page is closed and nothing more will be sent. */
+  ended?: boolean;
   deliveryLive?: boolean;
 }) {
   if (registrations.length === 0) return null;
@@ -117,18 +129,20 @@ export function PassDeliveryPanel({
       ) : (
         <>
           <p className="mt-sm text-body-sm text-[color:var(--error)]">
-            {flagged.length} {flagged.length === 1 ? 'attendee has' : 'attendees have'} no usable pass. They can still
-            be checked in by name on the Check-in page.
+            {ended
+              ? `${flagged.length} ${flagged.length === 1 ? 'attendee' : 'attendees'} had no usable pass.`
+              : `${flagged.length} ${flagged.length === 1 ? 'attendee has' : 'attendees have'} no usable pass. They can still be checked in by name on the Check-in page.`}
           </p>
           <ul className="mt-sm divide-y divide-outline-variant">
             {flagged.map((s) => {
               const copy = COPY[s.state];
               if (!copy) return null;
+              const { label, hint } = ended ? { ...copy, ...copy.ended } : copy;
               return (
                 <li key={s.registrationId} className="flex flex-wrap items-baseline gap-x-sm py-sm">
                   <span className="text-body-md text-on-surface">{s.fullName}</span>
-                  <span className="text-label-md font-semibold text-[color:var(--error)]">{copy.label}</span>
-                  <span className="w-full text-body-sm text-on-surface-variant">{copy.hint}</span>
+                  <span className="text-label-md font-semibold text-[color:var(--error)]">{label}</span>
+                  <span className="w-full text-body-sm text-on-surface-variant">{hint}</span>
                 </li>
               );
             })}

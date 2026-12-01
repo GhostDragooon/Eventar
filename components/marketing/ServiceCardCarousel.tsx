@@ -22,7 +22,7 @@ export function ServiceCardCarousel({ cards }: { cards: readonly ServiceCard[] }
     <section aria-roledescription="carousel" aria-label="Eventar services" className="space-y-md">
       <article className="mx-auto flex min-h-80 max-w-md flex-col rounded-card border border-outline-variant bg-surface-container-lowest p-xl shadow-sm">
         <span className="material-symbols-outlined text-[40px] text-primary-ink" aria-hidden>{card.icon}</span>
-        <h2 className="mt-md font-headline-md text-headline-md text-on-surface">{card.title}</h2>
+        <h2 className="mt-md font-title-lg text-title-lg text-on-surface">{card.title}</h2>
         <p className="mt-sm flex-1 text-on-surface-variant">{card.description}</p>
         <Link href={card.action.href} className={cn(buttonVariants({ variant: 'default' }), 'mt-lg px-lg')}>{card.action.label}</Link>
       </article>

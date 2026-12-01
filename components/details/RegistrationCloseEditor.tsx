@@ -44,7 +44,7 @@ export function RegistrationCloseEditor({ eventId, current, readOnly = false }: 
     <div className="flex flex-col gap-xs">
       <label
         htmlFor={`reg-close-${eventId}`}
-        className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider"
+        className="font-label-md text-label-md text-on-surface-variant"
       >
         Close registration on{' '}
         <span className="normal-case tracking-normal text-on-surface-variant/70">(optional)</span>

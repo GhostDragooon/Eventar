@@ -155,7 +155,7 @@ export function WorkspaceSwitcher({
         aria-haspopup={mobile ? 'dialog' : 'listbox'}
         aria-expanded={open}
         onClick={() => (open ? setOpen(false) : openPicker())}
-        className="flex min-h-11 w-full items-center justify-between px-md text-left"
+        className="flex w-full items-center justify-between px-md text-left"
       >
         <span>
           <strong className="block text-on-surface">{current?.name ?? 'Select workspace'}</strong>

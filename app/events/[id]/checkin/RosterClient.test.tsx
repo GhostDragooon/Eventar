@@ -5,9 +5,24 @@ import { vi } from 'vitest';
 
 // DB-02: the desk's controls follow a ticking clock. Everything that crosses a boundary is stubbed; the unit
 // under test is "the Check in button, the scan button and the note change when the clock crosses the pre-open".
+const realtime = vi.hoisted(() => new Map<string, (payload: { new: unknown }) => void>());
+// The order of the live feed's steps: a join sent before the staff token is on the socket receives nothing under RLS.
+const feed = vi.hoisted(() => [] as string[]);
 vi.mock('@/lib/supabase/browser', () => {
-  const channel = { on: () => channel, subscribe: () => channel };
-  return { supabaseBrowser: () => ({ channel: () => channel, removeChannel: () => {} }) };
+  const channel = {
+    on: (_: string, filter: { event: string }, handler: (payload: { new: unknown }) => void) => {
+      realtime.set(filter.event, handler);
+      return channel;
+    },
+    subscribe: () => {
+      feed.push('subscribe');
+      return channel;
+    },
+  };
+  const setAuth = async () => {
+    feed.push('setAuth');
+  };
+  return { supabaseBrowser: () => ({ channel: () => channel, removeChannel: () => {}, realtime: { setAuth } }) };
 });
 vi.mock('@/lib/doorSession', () => ({ checkDoorSession: vi.fn(async () => ({ ok: true })) }));
 vi.mock('./actions', () => ({
@@ -38,7 +53,7 @@ const T0 = new Date(2026, 9, 24, 6, 0, 0).getTime();
 const min = (m: number) => new Date(T0 + m * 60_000).toISOString();
 
 function renderDesk(startInMin: number, serverNowMs = T0, canCheckIn = true, rowOverride: Record<string, unknown> = {}, eligibilityUnavailable = false) {
-  return render(
+  const tree = (rows: Record<string, unknown> = rowOverride) => (
     <ToastProvider>
     <RosterClient
       serverNowMs={serverNowMs}
@@ -55,7 +70,7 @@ function renderDesk(startInMin: number, serverNowMs = T0, canCheckIn = true, row
         registration_open_at: null,
       }}
       initialRoster={[
-        { id: 'r1', full_name: 'Ada Lovelace', email: 'ada@x.test', registration_code: 'WK-AAAAAA', status: 'registered', check_in_at: null, check_in_method: null, ...rowOverride },
+        { id: 'r1', full_name: 'Ada Lovelace', email: 'ada@x.test', registration_code: 'WK-AAAAAA', status: 'registered', check_in_at: null, check_in_method: null, ...rows },
       ]}
       eligibility={{}}
       eligibilityUnavailable={eligibilityUnavailable}
@@ -63,8 +78,11 @@ function renderDesk(startInMin: number, serverNowMs = T0, canCheckIn = true, row
       speakerNames={[]}
       initialSpeakerCheckins={[]}
     />
-    </ToastProvider>,
+    </ToastProvider>
   );
+  const view = render(tree());
+  // The server's next render of the page (a revalidation) hands the desk new rows.
+  return { ...view, serverSends: (rows: Record<string, unknown>) => view.rerender(tree(rows)) };
 }
 
 describe('RosterClient: the eligibility-unavailable notice', () => {
@@ -257,5 +275,53 @@ describe('RosterClient: walk-in form', () => {
     expect(screen.getByText(/already registered/)).toBeInTheDocument();
     fireEvent.change(email, { target: { value: 'b@x.test' } });
     expect(screen.queryByText(/already registered/)).not.toBeInTheDocument();
+  });
+});
+
+// Walk finding 2026-11-25: with the Realtime socket down, a saved check-in never reached the desk.
+describe('RosterClient: fresh server rows', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: T0 });
+  });
+
+  it('shows them without Realtime', () => {
+    const desk = renderDesk(-30);
+    expect(screen.getByRole('button', { name: /check in/i })).toBeTruthy();
+    desk.serverSends({ status: 'attended', check_in_at: min(-1), check_in_method: 'manual' });
+    expect(document.body.textContent).toContain('\u2713');
+    expect(screen.queryByRole('button', { name: /^check in/i })).toBeNull();
+  });
+
+  // The revalidation can beat Realtime: its late INSERT is for a row the desk already has, and is older.
+  it('does not add or revert a row when its Realtime insert arrives after the server rows', async () => {
+    const desk = renderDesk(-30);
+    await act(async () => {}); // the feed joins once the session is on the socket
+    desk.serverSends({ status: 'attended', check_in_at: min(-1), check_in_method: 'manual' });
+    act(() => {
+      realtime.get('INSERT')!({
+        new: { id: 'r1', full_name: 'Ada Lovelace', email: 'ada@x.test', registration_code: 'WK-AAAAAA', status: 'registered', check_in_at: null, check_in_method: null },
+      });
+    });
+    expect(screen.getByText('All (1)')).toBeTruthy();
+    expect(screen.getByText('Checked in (1)')).toBeTruthy();
+  });
+});
+
+describe('RosterClient live feed (walk r5 pick 2A)', () => {
+  beforeEach(() => {
+    feed.length = 0;
+  });
+
+  it('joins only after the staff session is on the socket', async () => {
+    renderDesk(-30);
+    expect(feed).toEqual(['setAuth']);
+    await act(async () => {});
+    expect(feed).toEqual(['setAuth', 'subscribe']);
+  });
+
+  it('never joins when the desk closes before the session is read', async () => {
+    renderDesk(-30).unmount();
+    await act(async () => {});
+    expect(feed).toEqual(['setAuth']);
   });
 });

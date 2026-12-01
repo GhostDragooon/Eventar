@@ -4,6 +4,9 @@ on:
     - cron: '*/5 * * * *'
   workflow_dispatch: {}
 
+# The job only calls our own endpoint; it needs no GITHUB_TOKEN scope.
+permissions: {}
+
 jobs:
   dispatch:
     runs-on: ubuntu-latest
@@ -13,6 +16,6 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           SITE_URL: ${{ secrets.SITE_URL }}
         run: |
-          curl -sf -X POST \
+          curl -fsS -X POST \
             -H "Authorization: Bearer $CRON_SECRET" \
             "$SITE_URL/api/cron/dispatch"

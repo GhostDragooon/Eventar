@@ -24,12 +24,15 @@ vi.mock('@/lib/supabase/admin', async () => {
   return { supabaseAdmin: () => fakeSupabase(h.tables) };
 });
 
-import { NOW, eventRow, settle, textOf } from '@/tests/helpers/staffPageFakes';
+import { NOW, ended, eventRow, settle, textOf } from '@/tests/helpers/staffPageFakes';
 import EventDetailsPage from './page';
 import { PublishedNextSteps } from '@/components/details/PublishedNextSteps';
 import { FeedbackSection } from '@/components/details/FeedbackSection';
 import { ReadinessStrip, type ReadinessCell } from '@/components/details/ReadinessStrip';
 import { EmailSendControls } from './EmailSendControls';
+import { AttendanceExportButton } from './AttendanceExportButton';
+import { CollegeExportButton } from './CollegeExportButton';
+import { EvidenceExportButton } from './EvidenceExportButton';
 
 const staff = (role: string, organisation_id: string) => ({
   id: 'staff-1', email: 'staff@example.test', role, full_name: null, organisation_id,
@@ -40,7 +43,7 @@ const open = (id: string, searchParams: { published?: string } = {}) =>
 // A published event of org B: readable by any session (events_public_read_published),
 // and this page also renders admin-client values (credits issued, the organisation's
 // authorised bodies) that belong to org B alone.
-const eventB = eventRow({ id: 'ev-b', title: 'Org B event', organisation_id: 'org-b' });
+const eventB = eventRow({ id: 'bbbbbbbb-0000-4000-8000-000000000001', title: 'Org B event', organisation_id: 'org-b' });
 
 describe('/events/[id]/details — Event Manager', () => {
   beforeEach(() => {
@@ -52,12 +55,12 @@ describe('/events/[id]/details — Event Manager', () => {
 
   it("is a 404 for another organisation's staff", async () => {
     h.staff = staff('organiser_admin', 'org-a');
-    expect(await open('ev-b')).toEqual({ kind: 'notFound' });
+    expect(await open('bbbbbbbb-0000-4000-8000-000000000001')).toEqual({ kind: 'notFound' });
   });
 
   it('renders for the organisation that owns the event', async () => {
     h.staff = staff('organiser_admin', 'org-b');
-    const out = await open('ev-b');
+    const out = await open('bbbbbbbb-0000-4000-8000-000000000001');
     expect(out.kind).toBe('render');
     if (out.kind !== 'render') return;
     expect(textOf(out.tree)).toContain('Org B event');
@@ -65,7 +68,7 @@ describe('/events/[id]/details — Event Manager', () => {
 
   it('renders for eventar_staff on any organisation', async () => {
     h.staff = staff('eventar_staff', 'org-z');
-    expect((await open('ev-b')).kind).toBe('render');
+    expect((await open('bbbbbbbb-0000-4000-8000-000000000001')).kind).toBe('render');
   });
 
   it('is a 404 for an event that does not exist', async () => {
@@ -104,25 +107,25 @@ describe('/events/[id]/details: the Published next steps card', () => {
 
   it('shows after publishing, with the event id, the canonical origin and when check-in opens', async () => {
     const cards = await cardsFor(
-      eventRow({ id: 'ev-p', organisation_id: 'org-b', status: 'published', start_time: inHours(3), end_time: inHours(6) }),
+      eventRow({ id: 'bbbbbbbb-0000-4000-8000-000000000002', organisation_id: 'org-b', status: 'published', start_time: inHours(3), end_time: inHours(6) }),
       { published: '1' },
     );
     expect(cards).toHaveLength(1);
-    expect(cards[0].props).toMatchObject({ eventId: 'ev-p', origin: 'https://events.example.test' });
+    expect(cards[0].props).toMatchObject({ eventId: 'bbbbbbbb-0000-4000-8000-000000000002', origin: 'https://events.example.test' });
     expect(String(cards[0].props.checkinOpens)).toMatch(/^Check-in opens at .*60 minutes before the start\.$/);
   });
 
   it('says check-in is already open when the event has started', async () => {
-    const cards = await cardsFor(eventRow({ id: 'ev-p', organisation_id: 'org-b', status: 'published' }), { published: '1' });
+    const cards = await cardsFor(eventRow({ id: 'bbbbbbbb-0000-4000-8000-000000000002', organisation_id: 'org-b', status: 'published' }), { published: '1' });
     expect(cards[0].props.checkinOpens).toBe('Check-in is open now.');
   });
 
   it('does not show on an ordinary visit', async () => {
-    expect(await cardsFor(eventRow({ id: 'ev-p', organisation_id: 'org-b', status: 'published' }), {})).toHaveLength(0);
+    expect(await cardsFor(eventRow({ id: 'bbbbbbbb-0000-4000-8000-000000000002', organisation_id: 'org-b', status: 'published' }), {})).toHaveLength(0);
   });
 
   it('does not show for a draft even with the flag: it would say "live" about an event that is not', async () => {
-    expect(await cardsFor(eventRow({ id: 'ev-d', organisation_id: 'org-b', status: 'draft' }), { published: '1' })).toHaveLength(0);
+    expect(await cardsFor(eventRow({ id: 'bbbbbbbb-0000-4000-8000-000000000003', organisation_id: 'org-b', status: 'draft' }), { published: '1' })).toHaveLength(0);
   });
 });
 
@@ -142,17 +145,17 @@ describe('/events/[id]/details: a draft', () => {
     return out.kind === 'render' ? out.tree : null;
   }
   const surveyCell = (tree: unknown) =>
-    (findAll(tree, ReadinessStrip)[0].props.cells as ReadinessCell[]).find((c) => c.label === 'survey');
+    (findAll(tree, ReadinessStrip)[0].props.cells as ReadinessCell[]).find((c) => c.label === 'Survey');
   const later = { start_time: new Date(+NOW + 31 * 86_400_000).toISOString(), end_time: new Date(+NOW + 31 * 86_400_000 + 3 * 3_600_000).toISOString() };
 
   it('shows no feedback card and a survey cell that says it is not armed', async () => {
-    const tree = await treeFor(eventRow({ id: 'ev-d', organisation_id: 'org-b', status: 'draft', ...later }));
+    const tree = await treeFor(eventRow({ id: 'bbbbbbbb-0000-4000-8000-000000000003', organisation_id: 'org-b', status: 'draft', ...later }));
     expect(findAll(tree, FeedbackSection)).toHaveLength(0);
     expect(surveyCell(tree)).toMatchObject({ value: 'Not armed', note: 'after you publish' });
   });
 
   it('a published event keeps the feedback card and an armed survey', async () => {
-    const tree = await treeFor(eventRow({ id: 'ev-p', organisation_id: 'org-b', status: 'published', ...later }));
+    const tree = await treeFor(eventRow({ id: 'bbbbbbbb-0000-4000-8000-000000000002', organisation_id: 'org-b', status: 'published', ...later }));
     expect(findAll(tree, FeedbackSection)).toHaveLength(1);
     expect(surveyCell(tree)).toMatchObject({ value: 'Armed' });
   });
@@ -172,14 +175,66 @@ describe('/events/[id]/details: send-email controls on a live event', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
-    h.tables = { events: [eventRow({ id: 'ev-live', organisation_id: 'org-b', created_by: 'staff-1', start_time: new Date(+NOW - 600_000).toISOString(), end_time: new Date(+NOW + 7_200_000).toISOString() })] };
+    h.tables = { events: [eventRow({ id: 'bbbbbbbb-0000-4000-8000-000000000004', organisation_id: 'org-b', created_by: 'staff-1', start_time: new Date(+NOW - 600_000).toISOString(), end_time: new Date(+NOW + 7_200_000).toISOString() })] };
   });
   afterEach(() => vi.useRealTimers());
 
   it.each([['organiser_admin', true], ['auditor', false], ['body_admin', false]])('%s: controls shown = %s', async (role, shown) => {
     h.staff = staff(role as string, 'org-b');
-    const out = await open('ev-live');
+    const out = await open('bbbbbbbb-0000-4000-8000-000000000004');
     expect(out.kind).toBe('render');
     expect(out.kind === 'render' && hasEmailControls(out.tree)).toBe(shown);
+  });
+});
+
+// Review pick 3A, 2026-11-30: a finished event said the survey was armed and that downloads would come later.
+describe('/events/[id]/details: a finished event nobody checked in to', () => {
+  const ID = 'bbbbbbbb-0000-4000-8000-000000000005';
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    h.staff = staff('organiser_admin', 'org-b');
+  });
+  afterEach(() => vi.useRealTimers());
+
+  async function treeFor(over: Record<string, unknown>, statuses: string[]) {
+    h.tables = {
+      events: [eventRow({ id: ID, organisation_id: 'org-b', created_by: 'staff-1', ...over })],
+      registrations: statuses.map((status, i) => ({ id: `r${i}`, event_id: ID, status, full_name: `Person ${i}` })),
+    };
+    const out = await open(ID);
+    expect(out.kind).toBe('render');
+    return out.kind === 'render' ? out.tree : null;
+  }
+  const cell = (tree: unknown, label: string) =>
+    (findAll(tree, ReadinessStrip)[0].props.cells as ReadinessCell[]).find((c) => c.label === label);
+  const reasons = (tree: unknown) =>
+    [EvidenceExportButton, CollegeExportButton, AttendanceExportButton].map((b) => findAll(tree, b)[0].props.disabledReason);
+
+  it('says what happened in the tiles and under the downloads', async () => {
+    const tree = await treeFor(ended, ['registered', 'registered']);
+    expect(cell(tree, 'Survey')).toMatchObject({ value: '0', note: 'no responses' });
+    expect(cell(tree, 'Passes sent')).toMatchObject({ note: '2 not sent' });
+    expect(reasons(tree)).toEqual(Array(3).fill('No attendance was recorded.'));
+  });
+
+  it('keeps the credit reason when someone did check in', async () => {
+    const tree = await treeFor(ended, ['attended']);
+    expect(reasons(tree)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('keeps the survey armed until its send time, ten minutes after the end', async () => {
+    const at = (minutes: number) => new Date(+NOW + minutes * 60_000).toISOString();
+    const justEnded = await treeFor({ start_time: at(-120), end_time: at(-2) }, ['attended']);
+    expect(cell(justEnded, 'Survey')).toMatchObject({ value: 'Armed', note: 'fires 10 min after end' });
+    const later = await treeFor({ start_time: at(-120), end_time: at(-11) }, ['attended']);
+    expect(cell(later, 'Survey')).toMatchObject({ value: '0', note: 'no responses' });
+  });
+
+  it('a live event keeps the forward wording', async () => {
+    const tree = await treeFor({}, ['registered', 'registered']);
+    expect(cell(tree, 'Survey')).toMatchObject({ value: 'Armed', note: 'fires 10 min after end' });
+    expect(cell(tree, 'Passes sent')).toMatchObject({ note: '2 outstanding' });
+    expect(reasons(tree)).toEqual([undefined, undefined, undefined]);
   });
 });

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { formatInTz } from '@/lib/tz';
@@ -50,6 +51,7 @@ export default async function EventPosterPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  if (!z.guid().safeParse(id).success) notFound(); // a cut or mistyped address, not a database error
   const supabase = await supabaseServer();
   const { data: event, error: eventErr } = await supabase
     .from('events')
@@ -152,7 +154,7 @@ export default async function EventPosterPage({
           className="pointer-events-none absolute bottom-0 right-0 h-[10rem] w-[10rem] border-b-2 border-r-2 border-[var(--po-accent)] opacity-25 print:hidden"
         />
 
-        <div className="mx-auto flex max-w-3xl flex-col gap-xl p-grid-margin print:max-w-none print:p-0 print:gap-lg">
+        <div className="poster-type mx-auto flex max-w-3xl flex-col gap-xl p-grid-margin print:max-w-none print:p-0 print:gap-lg">
           {/* Eventar wordmark — centered above the band so the brand sits
               consistently across every surface (revised §8). Small + muted
               on the poster so the event identity in the band stays primary. */}
@@ -319,7 +321,7 @@ export default async function EventPosterPage({
               Lifecycle-aware: when closed, RegisterCard renders the closed
               notice instead of the form. Hidden in print so the printed
               poster carries only the QR + URL as the call-to-action. */}
-          <div className="print:hidden">
+          <div className="poster-screen print:hidden">
             <RegisterCard
               eventId={event.id}
               maxAttendees={event.max_attendees}

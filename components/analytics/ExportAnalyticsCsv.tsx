@@ -2,6 +2,7 @@
 
 import type { Distribution } from '@/lib/analytics/countBySlug';
 import { Button } from '@/components/ui/button';
+import { csvEscape } from '@/lib/csv';
 
 // One-click CSV export of the post-event review: funnel counts + every
 // question's distribution. Client-side blob — the numbers are already on the
@@ -15,10 +16,6 @@ export function ExportAnalyticsCsv({
   funnel: { registered: number; attended: number; responded: number };
   questions: { id: string; prompt: string; distribution: Distribution[] }[];
 }) {
-  function esc(v: string): string {
-    return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
-  }
-
   function download() {
     const lines: string[] = [];
     lines.push(['Section', 'Item', 'Count', 'Percent'].join(','));
@@ -27,7 +24,7 @@ export function ExportAnalyticsCsv({
     lines.push(['Funnel', 'Responded', String(funnel.responded), ''].join(','));
     for (const q of questions) {
       for (const d of q.distribution) {
-        lines.push([esc(`${q.id} ${q.prompt}`), esc(d.label), String(d.count), `${d.pct}%`].join(','));
+        lines.push([csvEscape(`${q.id} ${q.prompt}`), csvEscape(d.label), String(d.count), `${d.pct}%`].join(','));
       }
     }
     const blob = new Blob([lines.join('\n')], { type: 'text/csv' });

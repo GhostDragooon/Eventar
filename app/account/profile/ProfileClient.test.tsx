@@ -456,3 +456,11 @@ describe('ProfileClient — WP-B enrichment sections', () => {
     expect(screen.getByText(/no societies available to add/i)).toBeInTheDocument();
   });
 });
+
+// Review pick 5A, 2026-11-30: "Add a licence" opened the top of the profile.
+describe('ProfileClient — the licence link target', () => {
+  it('has an anchor on the Licences section', () => {
+    render(<ProfileClient initialProfile={null} />);
+    expect(document.getElementById('licences')?.querySelector('h2')?.textContent).toBe('Licences');
+  });
+});

@@ -8,7 +8,7 @@ export default function PrintPosterButton() {
       type="button"
       variant="outline"
       onClick={() => window.print()}
-      className="px-md py-sm text-sm font-medium"
+      className="px-md py-sm text-base font-semibold"
     >
       Print poster
     </Button>

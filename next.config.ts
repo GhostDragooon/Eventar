@@ -10,7 +10,8 @@ const CSP_REPORT_ONLY = [
   "font-src 'self' https://fonts.gstatic.com",  // font files the googleapis stylesheet references
   "img-src 'self' data: blob: https:",
   // nominatim.openstreetmap.org: lib/nominatim.ts's client-side venue-search fetch.
-  "connect-src 'self' https://*.supabase.co https://nominatim.openstreetmap.org",
+  // wss: is listed on its own: an https: source does not match a wss: socket (Supabase Realtime, check-in desk).
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://nominatim.openstreetmap.org",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "report-uri /api/security/csp-report",
@@ -18,17 +19,6 @@ const CSP_REPORT_ONLY = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // uploadAvatar (app/account/actions.ts) advertises "up to 5MB" — Next's
-  // Server Action body cap defaults to 1MB (node_modules/next/dist/server/
-  // app-render/action-handler.js), which would silently reject an ordinary
-  // phone photo before the handler's own size/type validation ever runs.
-  // Schema-confirmed (config-schema.js) still nested under `experimental`
-  // in this installed 16.2.12, despite the docs snippet showing it flat.
-  experimental: {
-    serverActions: {
-      bodySizeLimit: '5mb',
-    },
-  },
   async headers() {
     return [{
       source: '/:path*',

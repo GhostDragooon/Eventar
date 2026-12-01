@@ -245,7 +245,7 @@ export default function AgendaSection({
           per the 2026-09-13 taxonomy instruction. */}
       <section className="space-y-md">
         <header className="flex items-center justify-between gap-sm flex-wrap">
-          <h3 className="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">
+          <h3 className="font-label-md text-label-md text-on-surface-variant">
             Event type
           </h3>
           <div className="flex gap-xs flex-wrap items-center">
@@ -286,7 +286,7 @@ export default function AgendaSection({
           loaded from an existing event. */}
       <section className="space-y-md">
         <header className="flex items-center justify-between">
-          <h3 className="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">
+          <h3 className="font-label-md text-label-md text-on-surface-variant">
             Breaks
           </h3>
           <div className="flex gap-sm">
@@ -444,7 +444,7 @@ function Labelled({
 }) {
   return (
     <label className="block">
-      <span className="block font-label-md text-label-md uppercase tracking-wider text-on-surface mb-xs">
+      <span className="block font-label-md text-label-md text-on-surface mb-xs">
         {label}{required && <span className="text-error ml-xs" aria-label="required">*</span>}
       </span>
       {children}
@@ -566,14 +566,14 @@ function BlockHeader({
     <header className="flex items-center gap-sm flex-wrap">
       <span
         aria-label={`Event type: ${labelForKind(kind)}`}
-        className="font-label-md text-label-md uppercase tracking-wider border border-outline-variant text-on-surface-variant px-sm py-xs rounded"
+        className="font-label-md text-label-md border border-outline-variant text-on-surface-variant px-sm py-xs rounded"
       >
         {labelForKind(kind)}
       </span>
       <button
         type="button"
         onClick={onRemove}
-        className="font-label-md text-label-md uppercase tracking-wider bg-error text-on-error px-sm py-xs rounded hover:opacity-90 transition-opacity"
+        className="font-label-md text-label-md bg-error text-on-error px-sm py-xs rounded hover:opacity-90 transition-opacity"
       >
         Remove
       </button>
@@ -660,7 +660,7 @@ function BlockEditor({ block, parallel, touched, errors, onTouch, onChange, onRe
 
       <div>
         <div className="flex items-center justify-between mb-sm">
-          <span className="font-label-md text-label-md uppercase tracking-wider text-on-surface">
+          <span className="font-label-md text-label-md text-on-surface">
             Topics
           </span>
           <button
@@ -683,7 +683,7 @@ function BlockEditor({ block, parallel, touched, errors, onTouch, onChange, onRe
               }
             >
               <div className="flex items-center justify-between">
-                <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                <span className="font-label-md text-label-md text-on-surface-variant">
                   Topic {i + 1}
                 </span>
                 <button

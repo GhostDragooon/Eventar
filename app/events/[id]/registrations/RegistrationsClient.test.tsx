@@ -38,6 +38,8 @@ beforeEach(() => {
   updateRegistrationContact.mockReset();
   setRegistrationRole.mockReset();
   removeRegistrationRole.mockReset();
+  // jsdom has no scrollIntoView.
+  Element.prototype.scrollIntoView = () => {};
 });
 afterEach(cleanup);
 
@@ -97,7 +99,8 @@ describe('Edit dialog', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Edit Lin Chan' }));
     const dialog = screen.getByRole('dialog');
-    expect((within(dialog).getByLabelText('Email') as HTMLInputElement).disabled).toBe(true);
+    expect(within(dialog).queryByLabelText('Email')).toBeNull();
+    expect(within(dialog).getByText('lin@example.invalid')).toBeTruthy();
     expect((within(dialog).getByLabelText('Full name') as HTMLInputElement).disabled).toBe(false);
     expect(within(dialog).getByText(/belongs to an Eventar account/)).toBeTruthy();
   });
@@ -106,9 +109,9 @@ describe('Edit dialog', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Edit Sam Ho' }));
     const dialog = screen.getByRole('dialog');
-    const email = within(dialog).getByLabelText('Email') as HTMLInputElement;
-    expect(email.disabled).toBe(true);
-    expect(email.getAttribute('aria-describedby')).toContain('edit-email-note');
+    // Pick 3B: a locked address is plain text that wraps, so all of it can be read.
+    expect(within(dialog).queryByLabelText('Email')).toBeNull();
+    expect(within(dialog).getByText('sam@example.invalid').className).toContain('[overflow-wrap:anywhere]');
     expect((within(dialog).getByLabelText('Full name') as HTMLInputElement).disabled).toBe(false);
     expect(within(dialog).getByText(/Email can.t change after check-in\./)).toBeTruthy();
     expect(within(dialog).queryByText(/belongs to an Eventar account/)).toBeNull();
@@ -172,7 +175,7 @@ describe('Roles', () => {
     renderPage();
     const chip = screen.getByRole('button', { name: 'presenter — Alex Wong' });
     fireEvent.click(chip);
-    expect((await screen.findByRole('alert')).textContent).toBe('Not authorised.');
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not change Alex Wong’s role. Not authorised.');
     expect(chip.getAttribute('aria-pressed')).toBe('false');
   });
 
@@ -208,5 +211,276 @@ describe('Read-only role', () => {
     expect(screen.getByText('chair')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Edit / })).toBeNull();
     expect(screen.queryByRole('button', { name: /chair —/ })).toBeNull();
+  });
+});
+
+// Ivan, 2026-11-29, records A: every row is one height; what no longer fits lives in the Edit window.
+describe('Records A: the Edit window carries what the row drops', () => {
+  const open = (name: string) => {
+    fireEvent.click(screen.getByRole('button', { name }));
+    return within(screen.getByRole('dialog'));
+  };
+
+  it('keeps the lock reason out of the row', () => {
+    renderPage();
+    expect(screen.queryByText(/Roles locked/)).toBeNull();
+  });
+
+  it('shows the dates, the roles and the lock reason', () => {
+    renderPage();
+    const dialog = open('Edit Sam Ho');
+    expect(dialog.getByText('Registered 1 Nov 2026, 09:00 · Attended 1 Nov 2026, 10:00')).toBeTruthy();
+    expect(dialog.getByText('Roles locked: credit already posted')).toBeTruthy();
+    expect((dialog.getByRole('button', { name: 'chair — Sam Ho (locked: already attended)' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('sets a role from the window and says it saves at once', async () => {
+    setRegistrationRole.mockResolvedValue({ ok: true, data: undefined });
+    renderPage();
+    const dialog = open('Edit Alex Wong');
+    expect(dialog.getByText('A role change saves at once.')).toBeTruthy();
+    const chip = dialog.getByRole('button', { name: 'chair — Alex Wong' });
+    fireEvent.click(chip);
+    await waitFor(() => expect(chip.getAttribute('aria-pressed')).toBe('true'));
+    expect(setRegistrationRole).toHaveBeenCalledWith({ registrationId: 'r1', eventId: EVENT, roleCode: 'chair' });
+  });
+
+  it('shows a refused role change inside the window', async () => {
+    setRegistrationRole.mockResolvedValue({ error: 'Not authorised.' });
+    renderPage();
+    const dialog = open('Edit Alex Wong');
+    fireEvent.click(dialog.getByRole('button', { name: 'presenter — Alex Wong' }));
+    expect((await dialog.findByRole('alert')).textContent).toBe('Could not change Alex Wong’s role. Not authorised.');
+    expect(screen.getAllByRole('alert').length).toBe(1);
+  });
+
+  it('gives a read-only account a View window with the dates and roles, and nothing to save', () => {
+    renderPage({ canEdit: false, canEditRoles: false, initialRoles: { r1: ['chair'] } });
+    const dialog = open('View Alex Wong');
+    expect(dialog.getByText('Registered 1 Nov 2026, 09:00')).toBeTruthy();
+    expect(dialog.getByText('chair')).toBeTruthy();
+    expect(dialog.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    expect((dialog.getByLabelText('Full name') as HTMLInputElement).disabled).toBe(true);
+    expect(dialog.queryByLabelText('Email')).toBeNull();
+    expect(dialog.getByText('alex@example.invalid')).toBeTruthy();
+  });
+});
+
+// Ivan, 2026-11-29, review picks 1A, 2A, 5A, 6A and 7.
+describe('Edit window review picks', () => {
+  const open = (name: string) => {
+    fireEvent.click(screen.getByRole('button', { name }));
+    return within(screen.getByRole('dialog'));
+  };
+
+  it('fades a role chip while its save is running', () => {
+    setRegistrationRole.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    const chip = open('Edit Alex Wong').getByRole('button', { name: 'chair — Alex Wong' });
+    fireEvent.click(chip);
+    expect(chip.getAttribute('aria-disabled')).toBe('true');
+    expect(chip.classList.contains('aria-disabled:opacity-50')).toBe(true);
+  });
+
+  it('marks a role that is on with a check icon that is not read aloud', () => {
+    renderPage({ initialRoles: { r1: ['chair'] } });
+    const dialog = open('Edit Alex Wong');
+    const on = dialog.getByRole('button', { name: 'chair — Alex Wong' });
+    expect(on.querySelector('[aria-hidden="true"]')?.textContent).toBe('check');
+    expect(dialog.getByRole('button', { name: 'presenter — Alex Wong' }).querySelector('[aria-hidden="true"]')).toBeNull();
+  });
+
+  it('hides the Roles group when roles could not be loaded', () => {
+    renderPage({ rolesUnavailable: true });
+    // Review pick 7A, 2026-11-30: the rows showed every role as off, and a press wrote.
+    expect(screen.queryByRole('button', { name: /^(chair|presenter) — /i })).toBeNull();
+    const dialog = open('Edit Alex Wong');
+    expect(dialog.queryByRole('group', { name: 'Roles' })).toBeNull();
+    expect(dialog.queryByText('A role change saves at once.')).toBeNull();
+  });
+
+  // Ivan, 2026-11-30, pick 1B: shown at once with the person's name, and kept after the window closes.
+  it('keeps a role error on the page after the window closes', async () => {
+    setRegistrationRole.mockResolvedValue({ error: 'Not authorised.' });
+    renderPage();
+    const dialog = open('Edit Alex Wong');
+    fireEvent.click(dialog.getByRole('button', { name: 'chair — Alex Wong' }));
+    await dialog.findByRole('alert');
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('alert').textContent).toBe('Could not change Alex Wong’s role. Not authorised.');
+  });
+
+  it('keeps a role error on the page after the window saves', async () => {
+    setRegistrationRole.mockResolvedValue({ error: 'Not authorised.' });
+    updateRegistrationContact.mockResolvedValue({ ok: true });
+    renderPage();
+    const dialog = open('Edit Alex Wong');
+    fireEvent.click(dialog.getByRole('button', { name: 'chair — Alex Wong' }));
+    await dialog.findByRole('alert');
+    fireEvent.click(dialog.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('alert').textContent).toBe('Could not change Alex Wong’s role. Not authorised.');
+  });
+
+  it('names the person when a late role error lands in another person’s window', async () => {
+    let finish: (v: { error: string }) => void = () => {};
+    setRegistrationRole.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    renderPage();
+    const first = open('Edit Alex Wong');
+    fireEvent.click(first.getByRole('button', { name: 'chair — Alex Wong' }));
+    fireEvent.click(first.getByRole('button', { name: 'Cancel' }));
+    const other = open('Edit Lin Chan');
+    finish({ error: 'Not authorised.' });
+    expect((await other.findByRole('alert')).textContent).toBe('Could not change Alex Wong’s role. Not authorised.');
+    fireEvent.click(other.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('alert').textContent).toBe('Could not change Alex Wong’s role. Not authorised.');
+  });
+
+  it('names the person once when the reply is lost', async () => {
+    setRegistrationRole.mockRejectedValue(new Error('network'));
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'chair — Alex Wong' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not change Alex Wong’s role. Please try again.');
+  });
+
+  // Ivan, 2026-11-30, pick 3B: saving shows a spinner, so it no longer looks like a locked chip.
+  it('shows a spinner only on the role that is saving, in the tick’s place, still under reduced motion', async () => {
+    let finish: (v: { ok: true; data: undefined }) => void = () => {};
+    removeRegistrationRole.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    renderPage({ initialRoles: { r1: ['chair'] } });
+    const dialog = open('Edit Alex Wong');
+    const chair = dialog.getByRole('button', { name: 'chair — Alex Wong' });
+    fireEvent.click(chair);
+    const icons = chair.querySelectorAll('[aria-hidden="true"]');
+    expect([...icons].map((i) => i.textContent)).toEqual(['progress_activity']);
+    for (const c of ['animate-spin', 'motion-reduce:animate-none']) expect(icons[0].classList.contains(c)).toBe(true);
+    expect(dialog.getByRole('button', { name: 'presenter — Alex Wong' }).querySelector('[aria-hidden="true"]')).toBeNull();
+    finish({ ok: true, data: undefined });
+    await waitFor(() => expect(chair.querySelector('[aria-hidden="true"]')).toBeNull());
+  });
+
+  it('still shows a role error that arrives after the window closed', async () => {
+    let finish: (v: { error: string }) => void = () => {};
+    setRegistrationRole.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    renderPage();
+    const dialog = open('Edit Alex Wong');
+    fireEvent.click(dialog.getByRole('button', { name: 'chair — Alex Wong' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+    finish({ error: 'Not authorised.' });
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not change Alex Wong’s role. Not authorised.');
+  });
+
+  it('speaks a role notice from one place only, and not again after closing', async () => {
+    setRegistrationRole.mockResolvedValue({ ok: true, data: undefined });
+    renderPage();
+    const dialog = open('Edit Alex Wong');
+    fireEvent.click(dialog.getByRole('button', { name: 'chair — Alex Wong' }));
+    await dialog.findByText('Alex Wong is now chair.');
+    expect(screen.getAllByText('Alex Wong is now chair.').length).toBe(1);
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByText('Alex Wong is now chair.')).toBeNull();
+  });
+});
+
+// Ivan, 2026-11-30, review picks 1A and 2A.
+describe('Role errors', () => {
+  const alex = 'Could not change Alex Wong’s role. Not authorised.';
+  const lin = 'Could not change Lin Chan’s role. Not authorised.';
+  const chip = (name: string) => screen.getByRole('button', { name });
+  const texts = () => screen.queryAllByRole('alert').map((a) => a.textContent);
+
+  it('keeps one message per failed role, until that role is tried again', async () => {
+    setRegistrationRole.mockResolvedValue({ error: 'Not authorised.' });
+    renderPage();
+    fireEvent.click(chip('chair — Alex Wong'));
+    await waitFor(() => expect(texts()).toEqual([alex]));
+    fireEvent.click(chip('chair — Lin Chan'));
+    await waitFor(() => expect(texts()).toEqual([alex, lin]));
+    // Another role, and opening and closing a window, keep both.
+    setRegistrationRole.mockResolvedValue({ ok: true, data: undefined });
+    fireEvent.click(chip('presenter — Alex Wong'));
+    await waitFor(() => expect(chip('presenter — Alex Wong').getAttribute('aria-pressed')).toBe('true'));
+    expect(texts()).toEqual([alex, lin]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Lin Chan' }));
+    expect(texts()).toEqual([lin]);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    expect(texts()).toEqual([alex, lin]);
+    // Trying a role again clears its own message at once, and only that one.
+    fireEvent.click(chip('chair — Alex Wong'));
+    expect(texts()).toEqual([lin]);
+    await waitFor(() => expect(chip('chair — Alex Wong').getAttribute('aria-pressed')).toBe('true'));
+    expect(texts()).toEqual([lin]);
+  });
+
+  // Ivan, 2026-11-30, pick 2A on the follow-ups: the window is about one person, but late news still reaches it.
+  it('shows this person’s messages and new ones in the window, not other people’s old ones', async () => {
+    setRegistrationRole.mockResolvedValue({ error: 'Not authorised.' });
+    renderPage();
+    fireEvent.click(chip('chair — Alex Wong'));
+    await waitFor(() => expect(texts()).toEqual([alex]));
+    // Still on its way when Sam’s window opens.
+    let land: (v: { error: string }) => void = () => {};
+    setRegistrationRole.mockReturnValue(new Promise((r) => (land = r)));
+    fireEvent.click(chip('chair — Lin Chan'));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Sam Ho' }));
+    expect(texts()).toEqual([]);
+    land({ error: 'Not authorised.' });
+    await waitFor(() => expect(texts()).toEqual([lin]));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    expect(texts()).toEqual([alex, lin]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Alex Wong' }));
+    expect(texts()).toEqual([alex]);
+  });
+
+  describe('a failure that lands late', () => {
+    let at = { top: 0, bottom: 40 };
+    const scrolled = vi.fn();
+    beforeEach(() => {
+      scrolled.mockReset();
+      Element.prototype.scrollIntoView = function (this: Element, o?: boolean | ScrollIntoViewOptions) { scrolled(this.textContent, o); };
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => at as DOMRect);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    });
+    const fail = async () => {
+      setRegistrationRole.mockResolvedValue({ error: 'Not authorised.' });
+      fireEvent.click(chip('chair — Alex Wong'));
+      await screen.findByRole('alert');
+    };
+
+    it.each([
+      ['above the screen', { top: -100, bottom: -60 }],
+      ['under the bottom menu', { top: window.innerHeight - 50, bottom: window.innerHeight - 10 }],
+    ])('is scrolled into view when it is %s, every time it fails', async (_where, rect) => {
+      at = rect;
+      renderPage();
+      await fail();
+      expect(scrolled.mock.calls).toEqual([[alex, { block: 'center' }]]);
+      await fail();
+      await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(2));
+    });
+
+    it('leaves the page alone when the message is on screen', async () => {
+      at = { top: 100, bottom: 140 };
+      renderPage();
+      await fail();
+      expect(scrolled).not.toHaveBeenCalled();
+    });
+
+    it('scrolls to it inside an open window, and moves nothing after that window closes', async () => {
+      at = { top: -100, bottom: -60 };
+      renderPage();
+      fireEvent.click(screen.getByRole('button', { name: 'Edit Alex Wong' }));
+      const dialog = within(screen.getByRole('dialog'));
+      setRegistrationRole.mockResolvedValue({ error: 'Not authorised.' });
+      fireEvent.click(dialog.getByRole('button', { name: 'chair — Alex Wong' }));
+      await dialog.findByRole('alert');
+      expect(scrolled.mock.calls).toEqual([[alex, { block: 'nearest' }]]);
+      fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+      expect(screen.getByRole('alert').textContent).toBe(alex);
+      expect(scrolled).toHaveBeenCalledTimes(1);
+    });
   });
 });

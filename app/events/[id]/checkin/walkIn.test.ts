@@ -266,6 +266,8 @@ describe('walkInRegisterAndCheckIn', () => {
 
     const res = await walkInRegisterAndCheckIn(validInput);
     expect(res).toMatchObject({ ok: true, registration: { full_name: 'Walk In', code: 'WK-TEST1' } });
+    // K3: authenticated limits key on the auth user id, not the staff row id.
+    expect(mockRateLimitBySession).toHaveBeenCalledWith('staff.walkin', 'auth-1', { windowMs: 60_000, max: 60 });
   });
 
   it('rejects non-manager staff (different org)', async () => {

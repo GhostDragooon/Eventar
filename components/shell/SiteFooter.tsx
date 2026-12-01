@@ -22,9 +22,9 @@ import Link from 'next/link';
 export function SiteFooter({ links = true, onEvents = false }: { links?: boolean; /** The page is /events: its footer entry renders as plain text, not a self-link. */ onEvents?: boolean }) {
   return (
     <footer className="mt-xxl w-full border-t border-outline-variant px-lg py-xl">
-      <div className="mx-auto flex max-w-[61.25rem] flex-wrap items-center justify-between gap-md">
-        <p className="text-[calc(0.78125rem*var(--text-scale))] text-on-surface-variant">
-          By <span className="font-bold text-on-surface">Eventar</span> · <abbr title="Continuing professional development">CPD</abbr> infrastructure, Hong Kong
+      <div className="mx-auto flex max-w-workspace flex-wrap items-center justify-between gap-md">
+        <p className="text-body-sm text-on-surface-variant">
+          By <span className="font-semibold text-on-surface">Eventar</span> · <abbr title="Continuing professional development">CPD</abbr> infrastructure, Hong Kong
         </p>
 
         {links && (
@@ -34,24 +34,24 @@ export function SiteFooter({ links = true, onEvents = false }: { links?: boolean
                 /events and goes nowhere. */}
             <Link
               href="/#how-it-works"
-              className="nav-item tap-44 text-[calc(0.78125rem*var(--text-scale))] text-on-surface-variant hover:text-on-surface"
+              className="nav-item tap-44 text-body-sm text-on-surface-variant hover:text-on-surface"
             >
               How it works
             </Link>
             <Link
               href="/#platform"
-              className="nav-item tap-44 text-[calc(0.78125rem*var(--text-scale))] text-on-surface-variant hover:text-on-surface"
+              className="nav-item tap-44 text-body-sm text-on-surface-variant hover:text-on-surface"
             >
               Platform
             </Link>
             {onEvents ? (
-              <span aria-current="page" className="text-[calc(0.78125rem*var(--text-scale))] font-semibold text-on-surface">
+              <span aria-current="page" className="text-body-sm font-semibold text-on-surface">
                 Upcoming events
               </span>
             ) : (
               <Link
                 href="/events"
-                className="nav-item tap-44 text-[calc(0.78125rem*var(--text-scale))] text-on-surface-variant hover:text-on-surface"
+                className="nav-item tap-44 text-body-sm text-on-surface-variant hover:text-on-surface"
               >
                 Upcoming events
               </Link>

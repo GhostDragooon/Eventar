@@ -68,7 +68,7 @@ export default function SettingsClient({
   }
 
   return (
-    <div className="space-y-md max-w-2xl">
+    <div className="space-y-md">
       <SettingsSection icon="palette" title="Appearance">
         <RadioCardGroup
           name="theme"
@@ -154,13 +154,13 @@ function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
   return (
     <div>
       <p className="font-body-md text-body-md text-on-surface-variant m-0 mb-md">
-        Your current email is <span className="font-medium text-on-surface">{currentEmail}</span>.
+        Your current email is <span className="font-semibold text-on-surface">{currentEmail}</span>.
         Changing it sends a confirmation link to the new address — the change
         only applies once you click that link.
       </p>
       <form onSubmit={onSubmit} className="flex flex-col gap-md">
         <label className="block space-y-xs">
-          <span className="block font-label-md text-label-md text-on-surface-variant uppercase tracking-wider mb-xs">New email</span>
+          <span className="block font-label-md text-label-md text-on-surface-variant mb-xs">New email</span>
           <Input
             value={newEmail}
             onChange={(e) => setNewEmail(e.target.value)}
@@ -235,7 +235,7 @@ function SettingsSection({
         >
           <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">{icon}</span>
         </div>
-        <h2 className="font-headline-sm text-[calc(1.25rem*var(--text-scale))] text-on-surface">{title}</h2>
+        <h2 className="font-headline-sm text-title-lg text-on-surface">{title}</h2>
       </div>
       {children}
     </section>
@@ -288,7 +288,7 @@ function RadioCardGroup<V extends string>({
               {opt.icon}
             </span>
             <div className="flex-1 min-w-0">
-              <p className={`font-title-lg text-[calc(1rem*var(--text-scale))] ${isSelected ? 'text-primary-ink' : 'text-on-surface'}`}>
+              <p className={`font-title-lg text-body-lg ${isSelected ? 'text-primary-ink' : 'text-on-surface'}`}>
                 {opt.label}
               </p>
               <p className="font-body-md text-body-md text-on-surface-variant mt-xs">
@@ -314,7 +314,7 @@ function RadioCardGroup<V extends string>({
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">{label}</dt>
+      <dt className="font-label-md text-label-md text-on-surface-variant">{label}</dt>
       <dd className="font-body-lg text-body-lg text-on-surface mt-xs">{value}</dd>
     </div>
   );

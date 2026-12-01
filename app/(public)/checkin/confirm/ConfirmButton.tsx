@@ -43,19 +43,22 @@ export default function ConfirmButton({
   // confirm check-in" was wordier and added an icon the mockup doesn't show.
   return (
     <div className="flex flex-col gap-sm">
-      <Button
-        type="button"
-        onClick={onClick}
-        disabled={state.kind === 'loading' || (state.kind === 'error' && state.final)}
-        // Was hand-rolled to get a visible focus ring: the base layer set an
-        // outline *colour* but no width, so it fell back to the low-contrast
-        // UA ring. The shared Button supplies its own `focus-visible:ring-3`,
-        // which is what that workaround was reaching for — so the ring is
-        // kept, not lost, by moving onto the primitive.
-        className="h-12 w-full px-md py-md font-label-md text-body-md font-bold active:scale-[0.99]"
-      >
-        {state.kind === 'loading' ? 'Checking in…' : "Confirm I’m here"}
-      </Button>
+      {/* After a final refusal there is nothing to tap: same as the page after a reload. */}
+      {!(state.kind === 'error' && state.final) && (
+        <Button
+          type="button"
+          onClick={onClick}
+          disabled={state.kind === 'loading'}
+          // Was hand-rolled to get a visible focus ring: the base layer set an
+          // outline *colour* but no width, so it fell back to the low-contrast
+          // UA ring. The shared Button supplies its own `focus-visible:ring-3`,
+          // which is what that workaround was reaching for — so the ring is
+          // kept, not lost, by moving onto the primitive.
+          className="w-full px-md py-md font-label-md text-body-md font-semibold active:scale-[0.99]"
+        >
+          {state.kind === 'loading' ? 'Checking in…' : "Confirm I’m here"}
+        </Button>
+      )}
       {state.kind === 'error' && (
         <p
           role="alert"

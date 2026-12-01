@@ -19,7 +19,7 @@ export function SignOutAction({ signOut }: { signOut: () => Promise<string | nul
             setError(await signOut());
           })
         }
-        className="min-h-11 font-label-md text-label-md"
+        className="font-label-md text-label-md"
       >
         <span className="material-symbols-outlined mr-xs align-middle text-[18px]" aria-hidden>logout</span>
         {pending ? 'Signing out…' : 'Sign out'}

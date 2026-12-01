@@ -40,12 +40,12 @@ export function TeammateInvitationForm({
     <form onSubmit={submit} className="space-y-md">
       <div className="space-y-xs">
         <label htmlFor={emailId} className="text-on-surface">Email address</label>
-        <Input id={emailId} type="email" value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} className="min-h-11" />
+        <Input id={emailId} type="email" value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} />
       </div>
       <div className="space-y-xs">
         <span className="text-on-surface">Role</span>
         <Select items={roleItems} value={draft.role} onValueChange={(value) => setDraft({ ...draft, role: String(value) })}>
-          <SelectTrigger className="min-h-11 w-full border-outline-variant bg-surface-container-lowest">
+          <SelectTrigger className="w-full border-outline-variant bg-surface-container-lowest">
             <SelectValue placeholder="Select a role" />
           </SelectTrigger>
           <SelectContent>

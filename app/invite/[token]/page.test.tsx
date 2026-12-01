@@ -4,7 +4,8 @@ import { vi } from 'vitest';
 // The invite page reads the browser session (signed in or not), calls the
 // acceptInvite Server Action, and routes with next/navigation. Each of those is
 // stubbed so every state of the page can be driven directly.
-const { getSession, signOut, acceptInvite, router } = vi.hoisted(() => ({
+const { getSession, signOut, acceptInvite, router, route } = vi.hoisted(() => ({
+  route: { token: '' },
   getSession: vi.fn(),
   signOut: vi.fn(),
   acceptInvite: vi.fn(),
@@ -15,7 +16,7 @@ vi.mock('@/lib/supabase/browser', () => ({
 }));
 vi.mock('./actions', () => ({ acceptInvite }));
 vi.mock('next/navigation', () => ({
-  useParams: () => ({ token: 'tok-123' }),
+  useParams: () => route,
   useRouter: () => router,
 }));
 
@@ -27,7 +28,9 @@ import InviteAcceptPage from './page';
 // async queries from timing out on that alone.
 configure({ asyncUtilTimeout: 3000 });
 
-const SIGN_IN_HREF = '/login?next=%2Finvite%2Ftok-123';
+// The shape create_invite_token makes: base64url of 24 random bytes.
+const TOKEN = 'tok-0123456789abcdefghijklmnopqr';
+const SIGN_IN_HREF = `/login?next=%2Finvite%2F${TOKEN}`;
 
 function signedOut() {
   getSession.mockResolvedValue({ data: { session: null }, error: null });
@@ -40,6 +43,7 @@ const acceptButton = () => screen.findByRole('button', { name: /^accept invite$/
 const promptHeading = () => screen.findByRole('heading', { name: /this email already has practitioner records/i });
 
 beforeEach(() => {
+  route.token = TOKEN;
   getSession.mockReset();
   signOut.mockReset().mockResolvedValue({ error: null });
   acceptInvite.mockReset();
@@ -85,7 +89,7 @@ describe('invite page — signed out', () => {
     const link = await screen.findByRole('link', { name: /^log in to accept$/i });
     const url = new URL(link.getAttribute('href')!, 'http://localhost');
     expect(url.pathname).toBe('/login');
-    expect(url.searchParams.get('next')).toBe('/invite/tok-123');
+    expect(url.searchParams.get('next')).toBe('/invite/tok-0123456789abcdefghijklmnopqr');
   });
 
   it('shows neither action while the session check is still running', async () => {
@@ -112,7 +116,7 @@ describe('invite page — signed in', () => {
     expect(await screen.findByRole('heading', { name: /you’re in/i })).toBeInTheDocument();
     expect(screen.getByText('Acme Training')).toBeInTheDocument();
     expect(acceptInvite).toHaveBeenCalledTimes(1);
-    expect(acceptInvite).toHaveBeenCalledWith('tok-123', { confirmed: false });
+    expect(acceptInvite).toHaveBeenCalledWith('tok-0123456789abcdefghijklmnopqr', { confirmed: false });
 
     fireEvent.click(screen.getByRole('button', { name: /go to dashboard/i }));
     expect(router.push).toHaveBeenCalledWith('/dashboard');
@@ -186,7 +190,7 @@ describe('invite page — the email already has practitioner data (D3)', () => {
     expect(screen.queryByRole('button', { name: /^accept invite$/i })).not.toBeInTheDocument();
     // Nothing was accepted yet.
     expect(acceptInvite).toHaveBeenCalledTimes(1);
-    expect(acceptInvite).toHaveBeenCalledWith('tok-123', { confirmed: false });
+    expect(acceptInvite).toHaveBeenCalledWith('tok-0123456789abcdefghijklmnopqr', { confirmed: false });
   });
 
   it('moves focus to the prompt heading so keyboard users are not dropped on the page', async () => {
@@ -200,7 +204,7 @@ describe('invite page — the email already has practitioner data (D3)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^accept with this email anyway$/i }));
 
     expect(await screen.findByRole('heading', { name: /you’re in/i })).toBeInTheDocument();
-    expect(acceptInvite).toHaveBeenLastCalledWith('tok-123', { confirmed: true });
+    expect(acceptInvite).toHaveBeenLastCalledWith('tok-0123456789abcdefghijklmnopqr', { confirmed: true });
     expect(signOut).not.toHaveBeenCalled();
   });
 
@@ -394,7 +398,7 @@ describe('invite page — who, where the error sits, target size', () => {
     acceptInvite.mockResolvedValue({ orgName: 'Acme Training' });
     render(<InviteAcceptPage />);
     fireEvent.click(await acceptButton());
-    expect(await screen.findByRole('button', { name: /go to dashboard/i })).toHaveClass('min-h-11');
+    expect(await screen.findByRole('button', { name: /go to dashboard/i })).toHaveClass('h-11');
   });
 
   // Focus lands on the error; Tab from there should reach the button to retry
@@ -406,5 +410,32 @@ describe('invite page — who, where the error sits, target size', () => {
     const alert = await screen.findByRole('alert');
     const button = screen.getByRole('button', { name: /^accept invite$/i });
     expect(alert.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+// Walk r5 (pick 4A): a cut or mistyped link used to invite the visitor to accept, and refused only after the press.
+describe('invite page: a link that cannot be real', () => {
+  it.each(['garbage', TOKEN.slice(0, -1), `${TOKEN}x`, `${TOKEN.slice(0, -1)}.`])('refuses %j at once', async (token) => {
+    route.token = token;
+    signedIn();
+    render(<InviteAcceptPage />);
+    expect(screen.getByRole('heading', { name: /this invite can’t be used/i })).toBeInTheDocument();
+    expect(screen.getByText(/this invite link isn’t valid/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^accept invite$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^log in to accept$/i })).not.toBeInTheDocument();
+    await waitFor(() => expect(getSession).toHaveBeenCalled());
+    expect(acceptInvite).not.toHaveBeenCalled();
+  });
+});
+
+// Review pick 4A, 2026-11-30: the refused-link card had no button, and the header Log in came back to it.
+describe('invite page — a refused link has a way out', () => {
+  beforeEach(signedOut);
+
+  it('offers Browse events, and the header Log in no longer returns to the invite', async () => {
+    route.token = 'garbage';
+    render(<InviteAcceptPage />);
+    expect(screen.getByRole('link', { name: /^browse events$/i })).toHaveAttribute('href', '/events');
+    expect(screen.getByRole('link', { name: /^log in$/i })).toHaveAttribute('href', '/account/sign-in');
   });
 });

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { z } from 'zod';
 import { requireStaff, NotAuthorizedError, canManageEvent, canPublishEvents, canSetAccreditation, canWriteEvent } from '@/lib/auth';
 import { eventWriteRefusal } from '@/lib/lifecycle/eventLifecycle';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -45,6 +46,7 @@ export default async function StaffEventEditPage({
     throw e;
   }
   const { id } = await params;
+  if (!z.guid().safeParse(id).success) notFound(); // a cut or mistyped address, not a database error
   const { saved } = await searchParams;
 
   const supabase = await supabaseServer();
@@ -209,7 +211,7 @@ export default async function StaffEventEditPage({
         <div className="flex items-center gap-md mb-sm flex-wrap">
           <StatusPill status={event.status} />
           {event.topic && (
-            <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+            <span className="font-label-md text-label-md text-on-surface-variant">
               {event.topic}
             </span>
           )}
@@ -334,7 +336,7 @@ export default async function StaffEventEditPage({
                   return (
                     <li key={b.id} className="px-lg py-md">
                       <div className="flex items-center justify-between flex-wrap gap-sm mb-xs">
-                        <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                        <span className="font-label-md text-label-md text-on-surface-variant">
                           {labelForBlockKind(b.kind)}
                         </span>
                         <span className="font-body-md text-body-md text-on-surface-variant">
@@ -653,7 +655,7 @@ function Section({
         <div aria-hidden className={`w-10 h-10 rounded-full flex items-center justify-center ${iconBg} ${iconColor}`}>
           <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">{icon}</span>
         </div>
-        <h2 className="font-headline-sm text-[calc(1.25rem*var(--text-scale))] text-on-surface">{title}</h2>
+        <h2 className="font-headline-sm text-title-lg text-on-surface">{title}</h2>
       </div>
       <div className="space-y-xs">{children}</div>
     </section>
@@ -678,8 +680,8 @@ function ActionCard({
           {icon}
         </span>
         <div className="flex-1 min-w-0">
-          <h3 className="font-title-lg text-[calc(1rem*var(--text-scale))] text-on-surface leading-tight">{title}</h3>
-          <p className="font-body-md text-[calc(0.75rem*var(--text-scale))] text-on-surface-variant mt-xs">{body}</p>
+          <h3 className="font-title-lg text-body-lg text-on-surface leading-tight">{title}</h3>
+          <p className="font-body-md text-label-md text-on-surface-variant mt-xs">{body}</p>
         </div>
       </div>
       <div className="mt-sm">{children}</div>
@@ -695,7 +697,7 @@ function StatusPill({ status }: { status: string }) {
   };
   const cls = styles[status] ?? styles.draft;
   return (
-    <span className={`font-label-md text-label-md px-sm py-xs rounded-full uppercase tracking-wider ${cls}`}>
+    <span className={`font-label-md text-label-md px-sm py-xs rounded-full capitalize ${cls}`}>
       {status}
     </span>
   );

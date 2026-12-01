@@ -49,26 +49,17 @@ function stripInternalFields(pkg: EvidencePackage): EvidencePackage {
   };
 }
 
-/**
- * Extract a human-readable error message from an unknown throw. Cannot use
- * `err instanceof Error` alone: PostgrestError from `@supabase/postgrest-js`
- * DOES extend Error, but a throw that crosses a Turbopack RSC module-loader
- * boundary loses its prototype chain and `instanceof Error` returns false —
- * verified in user-lens R2 (2026-08-27): a real `.rpc()` throw hit the
- * fallback instead of the underlying "function public.verify_ledger_chain()
- * does not exist" message. Read `.message` structurally instead.
- */
-function errorMessageOr(err: unknown, fallback: string): string {
-  if (typeof err === 'object' && err !== null && 'message' in err) {
-    const msg = (err as { message: unknown }).message;
-    if (typeof msg === 'string' && msg.length > 0) return msg;
-  }
-  return fallback;
-}
-
 export type ExportEvidenceResult =
   | { ok: true; jsonBase64: string; csvBase64: string; filename: string; bodyCount: number; entryCount: number }
   | { ok: false; error: string };
+
+// The screen gets plain words (audit M4); the log gets the error's code, name and first stack frame, never its text.
+function exportFailed(err: unknown, what = 'evidence export'): { ok: false; error: string } {
+  const { code, name, stack } = (err ?? {}) as { code?: string; name?: string; stack?: string };
+  const at = stack?.split('\n').find((line) => /^\s+at /.test(line))?.trim();
+  console.error('[exportEventEvidence] failed', { what, code, name, at });
+  return { ok: false, error: `Failed to build ${what}. Try again.` };
+}
 
 // Kept in sync with the CSV shape below — one row per credit_ledger entry.
 type CsvRow = {
@@ -143,7 +134,7 @@ export async function exportEventEvidence(eventId: string): Promise<ExportEviden
     .select('id, title, start_time, timezone, created_by, organisation_id')
     .eq('id', eventId)
     .maybeSingle();
-  if (eventRes.error) return { ok: false, error: eventRes.error.message };
+  if (eventRes.error) return exportFailed(eventRes.error);
   if (!eventRes.data) return { ok: false, error: 'Event not found.' };
   const event = eventRes.data;
   if (!canManageEvent(event, staff)) {
@@ -157,7 +148,7 @@ export async function exportEventEvidence(eventId: string): Promise<ExportEviden
     .from('credit_ledger')
     .select('body_id')
     .eq('event_id', eventId);
-  if (ledgerBodiesRes.error) return { ok: false, error: ledgerBodiesRes.error.message };
+  if (ledgerBodiesRes.error) return exportFailed(ledgerBodiesRes.error);
   // PostgREST cuts an unbounded read at max_rows without an error. This read covers every ledger row of the event, so
   // one check also covers the per-body ledger read below: a regulator file must not be silently short.
   if ((ledgerBodiesRes.data ?? []).length >= MAX_ROWS) {
@@ -175,7 +166,7 @@ export async function exportEventEvidence(eventId: string): Promise<ExportEviden
     .from('accrediting_bodies')
     .select('id, short_name, full_name')
     .in('id', distinctBodyIds);
-  if (bodiesRes.error) return { ok: false, error: bodiesRes.error.message };
+  if (bodiesRes.error) return exportFailed(bodiesRes.error);
   const bodyById = new Map<string, { short_name: string; full_name: string }>();
   for (const b of bodiesRes.data ?? []) {
     bodyById.set(b.id as string, {
@@ -215,10 +206,7 @@ export async function exportEventEvidence(eventId: string): Promise<ExportEviden
       packages.push(pkg);
     }
   } catch (err) {
-    return {
-      ok: false,
-      error: errorMessageOr(err, 'Failed to build evidence package(s).'),
-    };
+    return exportFailed(err, 'evidence package(s)');
   }
 
   try {
@@ -228,14 +216,14 @@ export async function exportEventEvidence(eventId: string): Promise<ExportEviden
       .eq('event_id', eventId)
       .in('body_id', distinctBodyIds)
       .order('chain_seq', { ascending: true });
-    if (fullLedgerRes.error) return { ok: false, error: fullLedgerRes.error.message };
+    if (fullLedgerRes.error) return exportFailed(fullLedgerRes.error);
     const fullLedger = fullLedgerRes.data ?? [];
 
     const licenceIds = [...new Set(fullLedger.map((r) => r.licence_id as string))];
     const licencesRes = await selectInBatches(licenceIds, (ids) =>
       admin.from('practitioner_licences').select('id, licence_number, licence_type').in('id', ids),
     );
-    if (licencesRes.error) return { ok: false, error: licencesRes.error.message };
+    if (licencesRes.error) return exportFailed(licencesRes.error);
     const licenceById = new Map<string, { licence_number: string; licence_type: string | null }>();
     for (const l of licencesRes.data) {
       licenceById.set(l.id as string, {
@@ -311,10 +299,7 @@ export async function exportEventEvidence(eventId: string): Promise<ExportEviden
       entryCount: fullLedger.length,
     };
   } catch (err) {
-    return {
-      ok: false,
-      error: errorMessageOr(err, 'Failed to build evidence export.'),
-    };
+    return exportFailed(err);
   }
 }
 

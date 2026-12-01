@@ -42,7 +42,7 @@ export function SentimentSlice({
         <span className="text-display font-bold text-primary-ink leading-none">
           {happyRate == null ? '—' : `${Math.round(happyRate * 100)}%`}
         </span>
-        <div className="text-label-md font-bold text-on-surface-variant leading-tight">
+        <div className="text-label-md font-semibold text-on-surface-variant leading-tight">
           Met/Exceeded
           <br />
           Expectations
@@ -90,7 +90,7 @@ export function SentimentSlice({
           </div>
           <div className="flex flex-wrap gap-md">
             {SLUG_ORDER.map((slug) => (
-              <div key={slug} className="text-[calc(0.6875rem*var(--text-scale))] flex items-center gap-1">
+              <div key={slug} className="text-label-md flex items-center gap-1">
                 <span
                   className="inline-block w-2 h-2 rounded-sm bg-[color:var(--success)]"
                   style={{ opacity: SLUG_OPACITY[slug] }}

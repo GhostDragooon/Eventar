@@ -93,9 +93,9 @@ export default async function PublicEventsPage() {
     });
 
   const body = (
-    <div className="max-w-[53.75rem] mx-auto px-grid-margin py-xl">
+    <div className="max-w-reading mx-auto px-grid-margin py-xl">
       <header className="text-center mb-lg">
-        <p className="text-label-md font-semibold uppercase tracking-[0.18em] text-[color:var(--on-primary-container)] mb-xs">Events</p>
+        <p className="text-label-md font-semibold text-[color:var(--on-primary-container)] mb-xs">Events</p>
         <h1 className="font-headline-lg text-headline-lg text-on-surface mb-xs">Upcoming events</h1>
         <p className="font-body-md text-body-md text-on-surface-variant">
           Open programmes across the professions — register in under a minute.

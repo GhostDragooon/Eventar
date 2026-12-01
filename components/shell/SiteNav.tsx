@@ -19,14 +19,14 @@ import { useScrollFade } from '@/lib/useScrollFade';
 // whitespace-nowrap + shrink-0 keep each label intact at 375px; the item group's
 // overflow-x-auto is the safety net (user-lens 2026-09-19).
 const NAV_ITEM =
-  'nav-item tap-44 inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-[0.6875rem] max-[22.5rem]:px-sm py-[0.4375rem] text-[calc(0.8125rem*var(--text-scale))] font-medium';
+  'nav-item inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-[0.6875rem] max-[22.5rem]:px-sm py-[0.4375rem] text-body-sm font-semibold';
 const NAV_IDLE = 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface';
 // Phone only (Ivan 2026-11-21): the bottom pill is two equal halves, Events and the login door. The web nav is unchanged.
 const HALF = 'max-sm:flex-1 max-sm:justify-center';
 const NAV_ACTIVE = 'bg-surface-container-high font-semibold text-on-surface';
 // At 320px "Organiser log in" is wider than half the pill, so the halves came out 121 vs 127; tighter padding there keeps them equal.
 const PILL =
-  'tap-44 shrink-0 max-sm:flex-1 max-sm:text-center whitespace-nowrap rounded-full bg-primary px-md max-[22.5rem]:px-sm py-[0.4375rem] text-[calc(0.78125rem*var(--text-scale))] font-semibold text-on-primary';
+  'inline-flex min-h-11 shrink-0 items-center justify-center max-sm:flex-1 whitespace-nowrap rounded-full bg-primary px-md max-[22.5rem]:px-sm py-[0.4375rem] text-body-sm font-semibold text-on-primary';
 const PILL_MOTION =
   'transition-[translate,scale] duration-150 ease-out hover:-translate-y-px active:scale-[.97] motion-reduce:transition-none motion-reduce:hover:translate-y-0';
 

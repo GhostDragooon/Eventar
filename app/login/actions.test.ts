@@ -22,6 +22,9 @@ vi.mock('next/headers', () => ({
   })),
 }));
 
+const { magicLinkRefusal } = vi.hoisted(() => ({ magicLinkRefusal: vi.fn(async (): Promise<string | null> => null) }));
+vi.mock('@/lib/doorRateLimit', () => ({ magicLinkRefusal }));
+
 import { sendMagicLink } from './actions';
 
 // Captures the GoTrue /otp request instead of sending it — no network, no email.
@@ -153,5 +156,14 @@ describe('sendMagicLink', () => {
     const res = await sendMagicLink(makeFormData('staff@example.com', hostile));
     expect(res).toEqual({ ok: true });
     expectPkceOtpRequest();
+  });
+});
+
+describe('sendMagicLink — rate limit', () => {
+  it('sends nothing when limited, with the same reply as any other send failure', async () => {
+    magicLinkRefusal.mockResolvedValueOnce('Too many tries. Wait.');
+    expect(await sendMagicLink(makeFormData('Staff@Example.com'))).toEqual({ error: 'Too many tries. Wait.' });
+    expect(magicLinkRefusal).toHaveBeenLastCalledWith('staff@example.com');
+    expect(captured).toEqual([]);
   });
 });

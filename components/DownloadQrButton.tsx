@@ -42,7 +42,7 @@ export default function DownloadQrButton({ eventId }: { eventId: string }) {
         {isLoading ? 'Preparing…' : 'Download QR'}
       </Button>
       {errorMessage && (
-        <p role="alert" className="flex items-start gap-xs text-sm text-danger">
+        <p role="alert" className="flex items-start gap-xs text-base text-danger">
           <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>warning</span>
           {errorMessage}
         </p>

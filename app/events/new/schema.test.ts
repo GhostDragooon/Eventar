@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { blockInputSchema, blockZodErrors } from './schema';
+import { blockInputSchema, blockZodErrors, eventInputSchema, PARTNER_LINK_MESSAGE } from './schema';
 
 const block = {
   start_time: '2026-06-15T09:00:00.000Z',
@@ -45,5 +45,21 @@ describe('blockZodErrors', () => {
   it('says a topic needs a speaker, not a zod default', () => {
     const blocks = [{ ...block, topics: [{ title: 'T', speaker_name: '' }] }];
     expect(blockZodErrors(issuesOf(blocks), blocks)).toBe('Agenda block “Intro” (topics.0.speaker_name): Every topic needs a speaker name.');
+  });
+});
+
+describe('partner link scheme', () => {
+  const parse = (url: string) => eventInputSchema.shape.hosted_by.safeParse([{ name: 'ZZ Partner', url }]);
+
+  it('accepts http and https, and an empty link', () => {
+    for (const url of ['https://example.com', 'HTTP://example.com/a', '']) expect(parse(url).success).toBe(true);
+  });
+
+  it('refuses any other scheme with a plain message', () => {
+    for (const url of ['javascript:alert(1)', 'data:text/html,x', 'ftp://example.com']) {
+      const result = parse(url);
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.map((issue) => issue.message)).toEqual([PARTNER_LINK_MESSAGE]);
+    }
   });
 });

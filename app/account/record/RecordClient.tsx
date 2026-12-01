@@ -47,25 +47,25 @@ export function RecordClient({
         {attendance.length === 0 ? (
           <p className="font-body-md text-body-md text-on-surface-variant m-0">
             No past events yet. Events you have signed up for are under{' '}
-            <Link href="/account/registrations" className="text-primary-ink font-medium hover:underline">
+            <Link href="/account/registrations" className="text-primary-ink font-semibold hover:underline">
               Registrations
             </Link>
             .{' '}
-            <Link href="/events" className="text-primary-ink font-medium hover:underline">
+            <Link href="/events" className="text-primary-ink font-semibold hover:underline">
               Browse events
             </Link>{' '}
             to register, or link past registrations from{' '}
-            <Link href="/account" className="text-primary-ink font-medium hover:underline">
+            <Link href="/account" className="text-primary-ink font-semibold hover:underline">
               Account
             </Link>
             .
           </p>
         ) : (
-          <ul className="flex flex-col gap-sm m-0 p-0 list-none">
+          <ul className="flex flex-col m-0 p-0 list-none">
             {attendance.map((r) => (
               <li
                 key={r.registration_id}
-                className="flex flex-wrap items-baseline gap-sm border-b border-outline-variant pb-sm last:border-b-0 last:pb-0"
+                className="record-row flex flex-wrap items-baseline gap-sm border-b border-outline-variant py-sm last:border-b-0"
               >
                 <span className="text-body-md font-semibold text-on-surface">
                   {r.event_title ?? 'Event removed'}
@@ -93,17 +93,17 @@ export function RecordClient({
         {credits.length === 0 ? (
           <p className="font-body-md text-body-md text-on-surface-variant m-0">
             No points in your History yet. Points release after check-in once your{' '}
-            <Link href="/account/profile" className="text-primary-ink font-medium hover:underline">
+            <Link href="/account/profile" className="text-primary-ink font-semibold hover:underline">
               profile and licence
             </Link>{' '}
             are complete.
           </p>
         ) : (
-          <ul className="flex flex-col gap-sm m-0 p-0 list-none">
+          <ul className="flex flex-col m-0 p-0 list-none">
             {credits.map((c) => (
               <li
                 key={c.id}
-                className="flex flex-wrap items-baseline gap-sm border-b border-outline-variant pb-sm last:border-b-0 last:pb-0"
+                className="record-row flex flex-wrap items-baseline gap-sm border-b border-outline-variant py-sm last:border-b-0"
               >
                 <span className="text-body-md font-semibold text-on-surface">
                   {c.event_title ?? 'Event removed'}
@@ -126,7 +126,7 @@ export function RecordClient({
                   {formatDateOnly(c.effective_date)}
                 </span>
                 {c.attestation_status && (
-                  <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                  <span className="font-label-md text-label-md text-on-surface-variant">
                     {ATTESTATION_LABEL[c.attestation_status]}
                   </span>
                 )}
@@ -159,7 +159,7 @@ function SectionCard({
         >
           <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">{icon}</span>
         </div>
-        <h2 className="font-headline-sm text-[calc(1.25rem*var(--text-scale))] text-on-surface">{title}</h2>
+        <h2 className="font-headline-sm text-title-lg text-on-surface">{title}</h2>
       </div>
       {children}
     </section>
@@ -187,7 +187,7 @@ function AttendanceStatusPill({ status }: { status: AttendanceRecordView['status
     <span
       role="status"
       aria-label={label[status]}
-      className={`font-label-md text-label-md px-sm py-0 rounded-full uppercase inline-flex items-center gap-sm border ${styles[status]}`}
+      className={`font-label-md text-label-md px-sm py-0 rounded-full inline-flex items-center gap-sm border capitalize ${styles[status]}`}
     >
       {status}
     </span>
@@ -204,7 +204,7 @@ function CreditChip({ hasCredit }: { hasCredit: boolean | null }) {
       <span
         role="status"
         aria-label="Points: couldn’t check right now"
-        className="font-label-md text-label-md px-sm py-0 rounded-full uppercase inline-flex items-center gap-sm border bg-surface-container text-on-surface-variant border-outline-variant italic"
+        className="font-label-md text-label-md px-sm py-0 rounded-full inline-flex items-center gap-sm border bg-surface-container text-on-surface-variant border-outline-variant italic"
       >
         Couldn’t check
       </span>
@@ -214,7 +214,7 @@ function CreditChip({ hasCredit }: { hasCredit: boolean | null }) {
     <span
       role="status"
       aria-label={hasCredit ? 'Points: on record' : 'Points: not on record yet'}
-      className={`font-label-md text-label-md px-sm py-0 rounded-full uppercase inline-flex items-center gap-sm border ${
+      className={`font-label-md text-label-md px-sm py-0 rounded-full inline-flex items-center gap-sm border ${
         hasCredit
           ? 'bg-success-container text-on-success-container border-transparent'
           : 'bg-surface-container text-on-surface-variant border-outline-variant'
@@ -248,7 +248,7 @@ function EntryTypePill({ entryType }: { entryType: CreditRecordView['entry_type'
     <span
       role="status"
       aria-label={`Entry: ${ENTRY_TYPE_LABEL[entryType]}`}
-      className={`font-label-md text-label-md px-sm py-0 rounded-full uppercase inline-flex items-center gap-sm border ${ENTRY_TYPE_STYLE[entryType]}`}
+      className={`font-label-md text-label-md px-sm py-0 rounded-full inline-flex items-center gap-sm border ${ENTRY_TYPE_STYLE[entryType]}`}
     >
       {ENTRY_TYPE_LABEL[entryType]}
     </span>

@@ -44,7 +44,7 @@
 //   SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY RLS_TESTS=1 \
 //   pnpm exec vitest run tests/cron
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { admin } from '../helpers/clients';
+import { admin, fixtureCode } from '../helpers/clients';
 import { mustDelete } from '../helpers/mustDelete';
 
 type InsertOutcome = { ok: boolean; code?: string };
@@ -130,7 +130,7 @@ describe.skipIf(!process.env.RLS_TESTS)('cron dispatch — email_log idempotency
           email: `cron-${suffix}-${ts}@rls-test.invalid`,
           full_name: 'Cron Dispatch Test Attendee',
           status: 'registered',
-          registration_code: `WK-CR${suffix}${String(ts).slice(-4)}`,
+          registration_code: fixtureCode(`CR${suffix}`),
         })
         .select('id')
         .single();

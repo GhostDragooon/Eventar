@@ -343,7 +343,7 @@ export function ProfileClient({
   return (
     <div className="space-y-md">
       <header className="space-y-xs">
-        <p className="text-label-md font-semibold uppercase tracking-[0.18em] m-0">
+        <p className="text-label-md font-semibold m-0">
           <span className="text-[color:var(--on-primary-container)]">Profile</span>
           <span className="text-on-surface-variant"> · Professional</span>
         </p>
@@ -437,7 +437,7 @@ export function ProfileClient({
                   set('profession_code', e.target.value);
                   set('specialty_code', '');
                 }}
-                className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+                className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
               >
                 <option value="">Select…</option>
                 {professions.map((p) => (
@@ -450,7 +450,7 @@ export function ProfileClient({
                 value={form.specialty_code}
                 onChange={(e) => set('specialty_code', e.target.value)}
                 disabled={!form.profession_code || filteredSpecialtiesForForm.length === 0}
-                className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm disabled:opacity-50"
+                className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base disabled:opacity-50"
               >
                 <option value="">
                   {filteredSpecialtiesForForm.length === 0 && form.profession_code ? 'Not listed yet — use the field below' : 'Select…'}
@@ -482,7 +482,7 @@ export function ProfileClient({
               <select
                 value={form.position_code}
                 onChange={(e) => set('position_code', e.target.value)}
-                className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+                className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
               >
                 <option value="">Select…</option>
                 {positions.map((p) => (
@@ -518,7 +518,7 @@ export function ProfileClient({
                               : [...form.degree_codes, d.code],
                           )
                         }
-                        className={`rounded-full px-sm py-1 text-[calc(0.75rem*var(--text-scale))] border ${
+                        className={`rounded-full px-sm py-1 text-label-md border ${
                           checked
                             ? 'bg-primary-fixed text-primary-ink border-transparent'
                             : 'bg-transparent text-on-surface-variant border-outline-variant'
@@ -578,10 +578,10 @@ export function ProfileClient({
           </div>
         )}
 
-        <div className="flex items-center justify-between flex-wrap gap-md">
+        <div className="flex items-center justify-between flex-wrap gap-x-md gap-y-lg">
           <Link
             href="/account"
-            className="text-sm font-medium text-primary-ink hover:underline"
+            className="tap-44 text-base font-semibold text-primary-ink hover:underline"
           >
             Back to account
           </Link>
@@ -595,7 +595,7 @@ export function ProfileClient({
           box below is its own <form>, which is invalid HTML nested inside
           another <form> (H2). Splitting them also matches how a user thinks:
           "profile fields I edit" vs "credentials I declare against a body." */}
-      <section className="bg-surface-container-lowest border border-outline-variant rounded-card p-lg shadow-sm">
+      <section id="licences" className="scroll-mt-xxl bg-surface-container-lowest border border-outline-variant rounded-card p-lg shadow-sm">
         <div className="flex items-center gap-md mb-md">
           <div
             aria-hidden
@@ -603,7 +603,7 @@ export function ProfileClient({
           >
             <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">verified</span>
           </div>
-          <h2 className="font-headline-sm text-[calc(1.25rem*var(--text-scale))] text-on-surface">Licences</h2>
+          <h2 className="font-headline-sm text-title-lg text-on-surface">Licences</h2>
         </div>
         {licences.length === 0 ? (
           <p className="font-body-md text-body-md text-on-surface-variant m-0">
@@ -611,7 +611,7 @@ export function ProfileClient({
             at that accrediting body once your profile is complete.
           </p>
         ) : (
-          <ul className="flex flex-col gap-sm m-0 p-0 list-none">
+          <ul className="flex flex-col m-0 p-0 list-none">
             {licences.map((l) => {
               // C6 — Primary badge shows only when this body carries more
               // than one licence, not when the caller has more than one
@@ -621,7 +621,7 @@ export function ProfileClient({
               return (
                 <li
                   key={l.id}
-                  className="flex flex-wrap items-baseline gap-sm border-b border-outline-variant pb-sm last:border-b-0 last:pb-0"
+                  className="record-row flex flex-wrap items-baseline gap-sm border-b border-outline-variant last:border-b-0"
                 >
                   <span className="text-body-md font-semibold text-on-surface">
                     {l.body_short_name ?? 'Body'}
@@ -632,7 +632,7 @@ export function ProfileClient({
                   <LicenceStatusPill status={l.status} />
                   {l.is_primary && bodyCount > 1 && (
                     <span
-                      className="font-label-md text-label-md px-sm py-0 rounded-full uppercase inline-flex items-center gap-sm bg-primary-fixed text-primary-ink border border-transparent"
+                      className="font-label-md text-label-md px-sm py-0 rounded-full inline-flex items-center gap-sm bg-primary-fixed text-primary-ink border border-transparent"
                       title="Primary licence at this body — used when multiple licences at the same body are declared."
                     >
                       Primary
@@ -678,7 +678,7 @@ export function ProfileClient({
                   required
                   disabled={licencePending}
                   aria-label="Accrediting body"
-                  className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+                  className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
                 >
                   <option value="">Select a body…</option>
                   {activeBodies.map((b) => (
@@ -702,7 +702,7 @@ export function ProfileClient({
                 />
                 {/* C3 — helper text so an attendee filling this out for the
                     first time knows which number the form is asking for. */}
-                <span className="block mt-xs font-body-md text-[calc(0.75rem*var(--text-scale))] text-on-surface-variant">
+                <span className="block mt-xs font-body-md text-label-md text-on-surface-variant">
                   The number your college or council uses for you — the same
                   one you’d use on a CME/CPD claim form.
                 </span>
@@ -812,7 +812,7 @@ export function ProfileClient({
                   value={societyCode}
                   onChange={(e) => setSocietyCode(e.target.value)}
                   disabled={societyPending}
-                  className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+                  className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
                 >
                   <option value="">Select…</option>
                   {societies.map((s) => (
@@ -841,7 +841,7 @@ export function ProfileClient({
       <div className="flex items-center justify-end">
         <Link
           href="/account"
-          className="text-sm font-medium text-primary-ink hover:underline"
+          className="tap-44 text-base font-semibold text-primary-ink hover:underline"
         >
           Back to account
         </Link>
@@ -882,7 +882,7 @@ function SectionCard({
         >
           <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">{icon}</span>
         </div>
-        <h2 className="font-headline-sm text-[calc(1.25rem*var(--text-scale))] text-on-surface">{title}</h2>
+        <h2 className="font-headline-sm text-title-lg text-on-surface">{title}</h2>
       </div>
       {children}
     </section>
@@ -892,7 +892,7 @@ function SectionCard({
 function FieldGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="block font-label-md text-label-md text-on-surface-variant uppercase tracking-wider mb-xs">{label}</span>
+      <span className="block font-label-md text-label-md text-on-surface-variant mb-xs">{label}</span>
       {children}
     </label>
   );
@@ -928,7 +928,7 @@ function LicenceStatusPill({ status }: { status: LicenceRowView['status'] }) {
     <span
       role="status"
       aria-label={label[status]}
-      className={`font-label-md text-label-md px-sm py-0 rounded-full uppercase inline-flex items-center gap-sm border ${styles[status]}`}
+      className={`font-label-md text-label-md px-sm py-0 rounded-full inline-flex items-center gap-sm border capitalize ${styles[status]}`}
     >
       {status}
     </span>

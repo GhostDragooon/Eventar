@@ -62,3 +62,11 @@ describe('cn radius tokens', () => {
     expect(cn('rounded-card', 'rounded-t-none')).toBe('rounded-card rounded-t-none');
   });
 });
+
+describe('cn page width tokens', () => {
+  it('lets a later page width replace an earlier max width', () => {
+    expect(cn('max-w-sm', 'max-w-reading')).toBe('max-w-reading');
+    expect(cn('max-w-narrow', 'max-w-workspace')).toBe('max-w-workspace');
+    expect(cn('max-w-reading', 'max-w-full')).toBe('max-w-full');
+  });
+});

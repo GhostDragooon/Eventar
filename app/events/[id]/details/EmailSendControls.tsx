@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useId, useState, useTransition } from 'react';
 import { sendReminderForEvent, sendSurveyInviteForEvent } from './emailActions';
 import { composeSendMessage } from '@/lib/emailSendSummary';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -28,6 +28,7 @@ export function EmailSendControls({
   const [active, setActive] = useState<Kind | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [confirmKind, setConfirmKind] = useState<Kind | null>(null);
+  const reasonId = useId();
 
   if (!showReminder && !showSurvey) return null;
 
@@ -50,6 +51,7 @@ export function EmailSendControls({
   }
 
   const confirmCount = confirmKind === 'reminder' ? registeredCount : attendedCount;
+  const nobodyToSurvey = showSurvey && attendedCount === 0;
 
   const btn =
     'flex items-center gap-xs bg-surface-container-high text-on-surface px-md py-sm rounded-lg font-label-md text-label-md hover:bg-surface-container-highest transition-colors disabled:opacity-50';
@@ -64,12 +66,23 @@ export function EmailSendControls({
           </button>
         )}
         {showSurvey && (
-          <button type="button" onClick={() => requestSend('survey')} disabled={pending} className={btn}>
+          <button
+            type="button"
+            onClick={() => requestSend('survey')}
+            disabled={pending || nobodyToSurvey}
+            aria-describedby={nobodyToSurvey ? reasonId : undefined}
+            className={btn}
+          >
             <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>reviews</span>
             {active === 'survey' && pending ? 'Sending…' : 'Send survey invites'}
           </button>
         )}
       </div>
+      {nobodyToSurvey && (
+        <p id={reasonId} className="font-body-md text-body-md text-on-surface-variant">
+          No one checked in, so there is no survey to send.
+        </p>
+      )}
       {message && (
         <p className="font-body-sm text-body-sm text-on-surface-variant" role="status">
           {message}

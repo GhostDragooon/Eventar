@@ -29,16 +29,26 @@ export const KINDS = [
 // (some partners just have a name). Empty string normalises to undefined so
 // the DB sees null rather than ''. Hard cap at 8 partners per side to keep
 // the PE strip layout readable.
+export const PARTNER_LINK_MESSAGE = 'Enter a full web address that starts with https:// or http://.';
+const PARTNER_LINK_LONG_MESSAGE = 'Use a web address of 500 characters or fewer.';
 const partnerSchema = z.object({
   name: z.string().trim().min(1, 'Partner name required').max(80),
   url: z
     .string()
     .trim()
-    .max(500)
+    .max(500, PARTNER_LINK_LONG_MESSAGE)
     .optional()
     .transform((v) => (v === '' || v === undefined ? undefined : v))
-    .pipe(z.string().url().optional()),
+    .pipe(
+      z
+        .string()
+        .refine((v) => /^https?:\/\//i.test(v) && z.string().url().safeParse(v).success, PARTNER_LINK_MESSAGE)
+        .optional(),
+    ),
 });
+/** Blank, or a link the server will accept. The form asks the same schema before it sends. */
+/** Why a partner link cannot be accepted, or null. An empty link is accepted. */
+export const partnerLinkError = (url: string) => partnerSchema.shape.url.safeParse(url).error?.issues[0]?.message ?? null;
 export type Partner = z.infer<typeof partnerSchema>;
 export const PARTNER_MAX = 8;
 

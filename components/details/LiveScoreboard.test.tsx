@@ -24,15 +24,15 @@ describe('LiveScoreboard', () => {
     render(<LiveScoreboard lifecycle="drafted" {...props} />);
     expect(screen.getByText('Draft')).toBeInTheDocument();
     expect(screen.getByText('Not yet')).toBeInTheDocument();
-    expect(screen.queryByText('ELAPSED')).toBeNull();
-    expect(screen.queryByText('WRAPS IN')).toBeNull();
+    expect(screen.queryByText('Elapsed')).toBeNull();
+    expect(screen.queryByText('Wraps in')).toBeNull();
     expect(screen.queryByText(/ now$/)).toBeNull();
   });
 
   it('a live event still shows elapsed and wraps-in', () => {
     render(<LiveScoreboard lifecycle="live" {...props} startMs={NOW - 3_600_000} endMs={NOW + 3_600_000} />);
-    expect(screen.getByText('ELAPSED')).toBeInTheDocument();
-    expect(screen.getByText('WRAPS IN')).toBeInTheDocument();
+    expect(screen.getByText('Elapsed')).toBeInTheDocument();
+    expect(screen.getByText('Wraps in')).toBeInTheDocument();
   });
 
   // UX-R6 (user-lens): a full event is not "open".

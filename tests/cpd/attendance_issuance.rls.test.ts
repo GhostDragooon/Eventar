@@ -33,7 +33,8 @@
 // all registrations (credit_ledger has no FK to registrations at all), and the
 // auth-side of bodyAdmin + practitionerNoLicence.
 //
-// Gated: only runs under `pnpm test:rls` (RLS_TESTS=1).
+// Gated on RLS_TESTS. `pnpm test:rls` leaves this file out. It runs only in CI (job `ledger-tests`,
+// .github/workflows/replay-verify.yml).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { admin, createTestUser, deleteTestUser, sqlSuperuser, type TestUser } from '../helpers/clients';
 import { mustDelete } from '../helpers/mustDelete';
@@ -1114,15 +1115,17 @@ describe.skipIf(!process.env.RLS_TESTS)('award_attendance_credit — config-free
       return { bodyId, eventId, user, reg };
     }
 
-    // Post-test cleanup — events/groups/registrations are safe (no credit ever
-    // posted for the fail-closed paths). Bodies and auth users leak per the
-    // file header's accepted-debt pattern.
-    async function cleanupA2({ eventId, reg }: { bodyId: string; eventId: string; user: TestUser; reg: { id: string; code: string } }) {
+    // Post-test cleanup. The fail-closed paths post no credit, so nothing is pinned:
+    // the licence goes first (its user FK is NO ACTION), then the body and the user.
+    async function cleanupA2({ bodyId, eventId, user, reg }: { bodyId: string; eventId: string; user: TestUser; reg: { id: string; code: string } }) {
       await mustDelete(admin.from('registrations').delete().eq('id', reg.id), 'A2 registration fixture');
       await sqlSuperuser(`
         delete from public.event_accreditation_groups where event_id = '${eventId}';
         delete from public.events where id = '${eventId}';
       `);
+      await mustDelete(admin.from('practitioner_licences').delete().eq('body_id', bodyId), 'A2 licence fixture');
+      await mustDelete(admin.from('accrediting_bodies').delete().eq('id', bodyId), 'A2 body fixture');
+      await deleteTestUser(user);
     }
 
     // Assertion 1 — the shipped path (a body with a single applicable group)

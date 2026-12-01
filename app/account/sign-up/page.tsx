@@ -32,7 +32,7 @@ export default function AttendeeSignUpPage() {
 function AttendeeSignUpShell({ children }: { children?: React.ReactNode } = {}) {
   return (
     <SiteShell>
-      <div className="mx-auto w-full max-w-md px-grid-margin py-xl">
+      <div className="mx-auto w-full max-w-narrow px-grid-margin py-xl">
         <div className="flex flex-col gap-lg bg-surface-container-lowest border border-outline-variant rounded-card p-lg shadow-sm">
           {children}
         </div>

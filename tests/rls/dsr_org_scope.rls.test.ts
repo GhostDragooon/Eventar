@@ -28,7 +28,7 @@
 //
 // Gated on RLS_TESTS. Local stack only: tests/helpers/clients.ts refuses otherwise.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { admin, createTestUser, deleteTestUser, type TestUser } from '../helpers/clients';
+import { admin, createTestUser, deleteTestUser, type TestUser, fixtureCode } from '../helpers/clients';
 import { mustDelete } from '../helpers/mustDelete';
 
 const ts = Date.now();
@@ -147,7 +147,7 @@ describe.skipIf(!process.env.RLS_TESTS)('DSR + erasure authority: erasure is pla
       ...(linked ? { user_id: subject.id } : {}),
       email: subject.email,
       full_name: 'DSR scope subject',
-      registration_code: `WK-DS${n}${String(ts).slice(-5)}`,
+      registration_code: fixtureCode(`DS${n}`),
     });
     if (reg.error) throw new Error(`registration fixture: ${reg.error.message}`);
   }

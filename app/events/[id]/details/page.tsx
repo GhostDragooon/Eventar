@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { z } from 'zod';
 import { requireStaff, NotAuthorizedError, canManageEvent, canSetAccreditation, canWriteEvent } from '@/lib/auth';
 import { eventWriteRefusal } from '@/lib/lifecycle/eventLifecycle';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -54,6 +55,7 @@ export default async function EventDetailsPage({
   catch (e) { if (e instanceof NotAuthorizedError) redirect('/login'); throw e; }
 
   const { id } = await params;
+  if (!z.guid().safeParse(id).success) notFound(); // a cut or mistyped address, not a database error
   const { published } = await searchParams;
   const supabase = await supabaseServer();
   // email_log is RLS-locked to service role (init_email_log.sql) — staff reads
@@ -276,6 +278,15 @@ export default async function EventDetailsPage({
     : 0;
   const leadingSession = deriveLeadingSession(surveys, blocks);
 
+  // eslint-disable-next-line react-hooks/purity
+  const nowMs = Date.now();
+  const lifecycle = computeLifecycle(event as EventLifecycleRow, nowMs);
+  // A finished event states what happened; it no longer promises a send or a download.
+  const over = lifecycle === 'completed' || lifecycle === 'cancelled';
+  const noAttendanceReason = over && attended === 0 ? 'No attendance was recorded.' : undefined;
+  // The survey goes out ten minutes after the end; until then it is still to come, unless nobody can receive it.
+  const surveyPast = over && (attended === 0 || nowMs >= Date.parse(event.end_time) + 10 * 60_000);
+
   // ---- Readiness strip (IA spec, Events section) ---------------------------
   // Five facts, each with a state. Anything we cannot actually check renders
   // `idle` (muted) rather than green — asserting readiness we have not verified
@@ -306,7 +317,7 @@ export default async function EventDetailsPage({
 
   const readiness: ReadinessCell[] = [
     {
-      label: 'registered',
+      label: 'Registered',
       value: capacityLabel,
       state: fillPct == null ? 'idle' : fillPct >= 0.9 ? 'ok' : fillPct >= 0.4 ? 'warn' : 'blocked',
       note:
@@ -315,38 +326,39 @@ export default async function EventDetailsPage({
         : `${Math.round(fillPct * 100)}% full`,
     },
     {
-      label: 'programme',
+      label: 'Programme',
       value: `${blocks.length}`,
       state: blocks.length > 0 ? 'ok' : 'warn',
       note: blocks.length > 0 ? 'agenda blocks set' : 'no agenda yet',
     },
     {
-      label: 'accreditation',
+      label: 'Accreditation',
       value: accreditationCell.value,
       state: accreditationCell.state,
       note: accreditationCell.note,
     },
     {
-      label: 'passes sent',
+      label: 'Passes sent',
       value: `${confirmationsSent}`,
       state: confirmationsSent > 0 ? 'ok' : regs.length === 0 ? 'idle' : 'warn',
       note:
         regs.length === 0 ? 'nobody registered'
         : confirmationsSent >= regs.length ? 'all registrants'
-        : `${regs.length - confirmationsSent} outstanding`,
+        : `${regs.length - confirmationsSent} ${over ? 'not sent' : 'outstanding'}`,
     },
     {
-      label: 'survey',
+      label: 'Survey',
       // A draft sends nothing: it is not armed until it is published.
-      value: responseCount > 0 ? `${responseCount}` : event.status === 'draft' ? 'Not armed' : 'Armed',
+      value: responseCount > 0 ? `${responseCount}` : event.status === 'draft' ? 'Not armed' : surveyPast ? '0' : 'Armed',
       state: responseCount > 0 ? 'ok' : 'idle',
-      note: responseCount > 0 ? 'responses in' : event.status === 'draft' ? 'after you publish' : 'fires 10 min after end',
+      note:
+        responseCount > 0 ? 'responses in'
+        : event.status === 'draft' ? 'after you publish'
+        : surveyPast ? 'no responses'
+        : 'fires 10 min after end',
     },
   ];
 
-  // eslint-disable-next-line react-hooks/purity
-  const nowMs = Date.now();
-  const lifecycle = computeLifecycle(event as EventLifecycleRow, nowMs);
   // Lock policy (locked 2026-06-19): structural fields freeze once published.
   const structuralLocked = lifecycle !== 'drafted' && lifecycle !== 'cancelled';
 
@@ -375,7 +387,7 @@ export default async function EventDetailsPage({
           for-use toolbar (Edit / Registrations / Check-in / Public / Analytics) top-right. */}
       <header className="mb-lg flex flex-col lg:flex-row lg:items-start lg:justify-between gap-md">
         <div className="min-w-0">
-          <p className="text-label-md font-semibold uppercase tracking-[0.14em] text-[color:var(--on-primary-container)] mb-xs">Event Manager</p>
+          <p className="text-label-md font-semibold text-[color:var(--on-primary-container)] mb-xs">Event Manager</p>
           <div className="flex items-center gap-sm flex-wrap">
             <h1 className="font-headline-lg text-headline-lg text-on-surface">{event.title}</h1>
             {structuralLocked && <LockIcon />}
@@ -469,11 +481,11 @@ export default async function EventDetailsPage({
           <p className="text-body-sm text-on-surface-variant mb-md">
             Participation claims (JSON) plus a one-row-per-credit CSV.
           </p>
-          <EvidenceExportButton eventId={event.id} disabled={creditsIssued === 0} />
+          <EvidenceExportButton eventId={event.id} disabled={creditsIssued === 0} disabledReason={noAttendanceReason} />
           <p className="text-body-sm text-on-surface-variant mt-lg mb-md">
             One row per credit with practitioner identity, licence and evidence, readable without parsing JSON.
           </p>
-          <CollegeExportButton eventId={event.id} disabled={creditsIssued === 0} />
+          <CollegeExportButton eventId={event.id} disabled={creditsIssued === 0} disabledReason={noAttendanceReason} />
         </section>
       )}
 
@@ -512,6 +524,7 @@ export default async function EventDetailsPage({
           // The pass goes out when check-in opens; before that, "not sent" is
           // expected rather than a problem worth flagging.
           windowOpen={lifecycle === 'live' || lifecycle === 'completed'}
+          ended={lifecycle === 'completed' || lifecycle === 'cancelled'}
           // The send core's own switch (emailLive). Without
           // it every local run reports the whole roster as pass-less, because
           // the stub leaves rows 'queued' by design.
@@ -575,7 +588,7 @@ export default async function EventDetailsPage({
               </span>
             )}
           </div>
-          <AttendanceExportButton eventId={event.id} disabled={evidenceCount === 0} />
+          <AttendanceExportButton eventId={event.id} disabled={evidenceCount === 0} disabledReason={noAttendanceReason} />
         </section>
       )}
 
@@ -623,7 +636,7 @@ function ActionToolbar({ eventId, lifecycle, writable = true }: { eventId: strin
   const showRoster = lifecycle === 'registering' || lifecycle === 'upcoming' || lifecycle === 'live' || lifecycle === 'completed';
   const canAnalytics = lifecycle === 'completed';
   const showPublic = lifecycle === 'registering' || lifecycle === 'upcoming' || lifecycle === 'live';
-  const base = 'inline-flex items-center gap-xs px-md py-sm rounded-lg border font-label-md text-label-md transition-colors';
+  const base = 'inline-flex min-h-11 items-center gap-xs px-md py-sm rounded-lg border font-label-md text-label-md transition-colors';
   const outline = `${base} border-outline-variant text-on-surface hover:bg-surface-container-high`;
   const live = `${base} border-transparent bg-primary text-on-primary hover:opacity-90`;
 

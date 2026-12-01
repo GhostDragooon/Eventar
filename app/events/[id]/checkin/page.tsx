@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
+import { z } from 'zod';
 import { requireStaff, NotAuthorizedError, canManageEvent, canRunDoor, canEditRegistrations, canEditRegistrationRoles, canWriteEvent } from '@/lib/auth';
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatInTz } from '@/lib/tz';
@@ -28,6 +29,7 @@ export default async function StaffCheckinPage({
     throw e;
   }
   const { id } = await params;
+  if (!z.guid().safeParse(id).success) notFound(); // a cut or mistyped address, not a database error
 
   const supabase = await supabaseServer();
   const { data: event, error: eventErr } = await supabase
@@ -131,7 +133,7 @@ export default async function StaffCheckinPage({
 
       <header className="mb-lg">
         {/* Function-leads eyebrow (locked naming rule). */}
-        <p className="text-label-md font-semibold uppercase tracking-[0.14em] text-[color:var(--on-primary-container)] mb-xs">
+        <p className="text-label-md font-semibold text-[color:var(--on-primary-container)] mb-xs">
           Check-in
         </p>
         <h1 className="font-headline-lg text-headline-lg text-on-surface mb-sm">

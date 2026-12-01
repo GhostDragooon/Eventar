@@ -21,6 +21,6 @@ describe('LicenceBanner', () => {
       ),
     ).toBeTruthy();
     expect(screen.getAllByRole('link')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Add a licence' })).toHaveAttribute('href', '/account/profile');
+    expect(screen.getByRole('link', { name: 'Add a licence' })).toHaveAttribute('href', '/account/profile#licences');
   });
 });

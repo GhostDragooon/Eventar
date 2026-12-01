@@ -5,10 +5,10 @@ import Link from 'next/link';
 // the attendee home (Ivan 2026-11-02, 7a-1). The page decides who sees it.
 export function BackToRegistrations() {
   return (
-    <div className="mx-auto w-full max-w-md px-grid-margin pt-md">
+    <div className="mx-auto w-full max-w-narrow px-grid-margin pt-md">
       <Link
         href="/account/registrations"
-        className="inline-flex min-h-11 items-center text-sm font-medium text-primary-ink hover:underline"
+        className="inline-flex min-h-11 items-center text-base font-semibold text-primary-ink hover:underline"
       >
         ← Back to my registrations
       </Link>

@@ -23,6 +23,7 @@ import AgendaSection, {
 import {
   PartnersSection,
   serializePartners,
+  partnerLinkProblem,
   type PartnerDraft,
 } from '@/components/event-form/PartnersSection';
 import { HeroImageSection } from '@/components/event-form/HeroImageSection';
@@ -266,6 +267,7 @@ export default function NewEventForm(props: Props) {
   const [organizedBy, setOrganizedBy] = useState<PartnerDraft[]>(
     () => initialPartnersFrom(initialEvent?.organized_by),
   );
+  const [showLinkErrors, setShowLinkErrors] = useState(false);
   const [heroImageUrl, setHeroImageUrl] = useState<string>(
     initialEvent?.hero_image_url ?? '',
   );
@@ -368,9 +370,18 @@ export default function NewEventForm(props: Props) {
     if (editEventId) setDraftDirty(editEventId, snapshot !== baselineRef.current);
   }, [editEventId, snapshot]);
 
+  /** A refused link's messages go as soon as a partner row is edited; the next Save checks again. */
+  const editPartners = (set: (rows: PartnerDraft[]) => void) => (rows: PartnerDraft[]) => {
+    set(rows);
+    if (!showLinkErrors) return;
+    setShowLinkErrors(false);
+    setErr(null);
+  };
+
   function onSubmit(nextIntent: Intent, confirmed = false) {
     setErr(null);
     setFieldErr(null);
+    setShowLinkErrors(false);
     setAgendaRefused(false);
     setSavedEventId(null);
     setSavedAt(null);
@@ -428,6 +439,19 @@ export default function NewEventForm(props: Props) {
         invalid('cpd', cpdRef, 'Enter the CPD hours (more than 0, up to 24) for the accrediting body, or set it back to “Not accredited”.');
         return;
       }
+    }
+    // The server refuses these too, but in schema paths. Say which link, in words, and mark it.
+    const linkProblem = partnerLinkProblem('Hosted by', hostedBy) ?? partnerLinkProblem('Organised by', organizedBy);
+    if (linkProblem) {
+      setShowLinkErrors(true);
+      setErr(linkProblem);
+      // The field is marked on the next paint; the banner sits by Save, far from it.
+      requestAnimationFrame(() => {
+        const field = document.querySelector<HTMLInputElement>('input[aria-invalid="true"][aria-label$=" URL"]');
+        field?.scrollIntoView?.({ block: 'center' });
+        field?.focus({ preventScroll: true });
+      });
+      return;
     }
     // Publishing is one-way for now, so the first click only asks; the confirm's own button sends it.
     if (nextIntent === 'publish' && !confirmed) {
@@ -565,28 +589,31 @@ export default function NewEventForm(props: Props) {
     }
   }
 
+  // Filled in, and consistent: the same pairing rule the submit path checks for the registration period.
+  const regFilled =
+    [regOpen, regClose].some((r) => encodeBound(r) !== undefined) &&
+    [regOpen, regClose].every((r) => (r.date !== '') === (r.minutes != null));
+  const progressSteps: ProgressStep[] = [
+    { n: '1', label: 'Hero image',          complete: heroImageUrl !== '', optional: true },
+    { n: '2', label: 'Basics',              complete: v1 },
+    { n: '3', label: 'Date & venue',        complete: v2 && v3 },
+    { n: '4', label: 'Agenda',              complete: blocks.length > 0 && v4, optional: true },
+    { n: '5', label: 'Registration period', complete: regFilled, optional: true },
+    { n: '6', label: 'Check-in',            complete: selfServe, optional: true },
+  ];
+
   const isEdit = props.mode === 'edit';
   const canPublish = props.mode === 'create' ? (props.canPublish ?? true) : false;
   const canAccredit = props.mode === 'create' ? (props.canSetAccreditation ?? true) : false;
 
   return (
     <div className="pb-xxl space-y-xl">
-      {/* Progress strip — section-by-section status. The four `v*` flags drive
-          both this and the submit-time scroll-to-first-invalid path, so the
-          UI can't drift from the actual validation. Completed steps go
-          accent blue (Vercel-canonical "active focus"); incomplete steps
-          stay neutral. Agenda is optional — its `v4` is true on empty, so
-          it lights up as soon as the form loads. */}
-      <ProgressStrip
-        steps={[
-          { n: '1', label: 'Hero image',          complete: true, optional: true },
-          { n: '2', label: 'Basics',              complete: v1 },
-          { n: '3', label: 'Date & venue',        complete: v2 && v3 },
-          { n: '4', label: 'Agenda',              complete: v4, optional: true },
-          { n: '5', label: 'Registration period', complete: true, optional: true },
-          { n: '6', label: 'Check-in',            complete: true, optional: true },
-        ]}
-      />
+      {/* Progress — section-by-section status from the same `v*` flags that drive submit-time scroll-to-first-invalid,
+          so the UI can't drift from the validation. A required section is done when it is valid; an optional one only
+          when something is filled in (Ivan, 2026-11-27: no tick on a section nobody touched). Below `sm` the list is a
+          slim sticky bar (pick 1C); both are direct children of this column, which the bar sticks within. */}
+      <ProgressBar steps={progressSteps} onGo={(n) => (n === '2' ? basicsRef : dateVenueRef).current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+      <ProgressStrip steps={progressSteps} />
 
       {/* 1 · Hero image (optional) — Wave 3.
           Visual identity comes first. Hero upload sits at the top of the
@@ -607,7 +634,7 @@ export default function NewEventForm(props: Props) {
         <div className="space-y-lg">
           <BasicsSection value={basics} onChange={(p) => setBasics({ ...basics, ...p })} />
           <label className="block max-w-xs">
-            <span className="block font-label-md text-label-md uppercase tracking-wider text-on-surface mb-xs">
+            <span className="block font-label-md text-label-md text-on-surface mb-xs">
               Category <span className="text-on-surface-variant normal-case">(optional)</span>
             </span>
             <select
@@ -625,13 +652,15 @@ export default function NewEventForm(props: Props) {
             label="Hosted by"
             emptyHint="Add the institutions that host this event (optional)."
             value={hostedBy}
-            onChange={setHostedBy}
+            onChange={editPartners(setHostedBy)}
+            showLinkErrors={showLinkErrors}
           />
           <PartnersSection
             label="Organised by"
             emptyHint="Add the bodies that organise this event (optional)."
             value={organizedBy}
-            onChange={setOrganizedBy}
+            onChange={editPartners(setOrganizedBy)}
+            showLinkErrors={showLinkErrors}
           />
         </div>
       </FormSection>
@@ -646,7 +675,7 @@ export default function NewEventForm(props: Props) {
             <VenueSection value={venue} onChange={setVenue} />
             <div>
               <CapacityField value={basics} onChange={(p) => setBasics({ ...basics, ...p })} />
-              <p className="font-body-md text-[calc(0.75rem*var(--text-scale))] text-on-surface-variant mt-xs">
+              <p className="font-body-md text-label-md text-on-surface-variant mt-xs">
                 Leave blank for unlimited — registration then closes only on the close date.
               </p>
             </div>
@@ -689,8 +718,8 @@ export default function NewEventForm(props: Props) {
         <div className="space-y-md">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-lg">
             <div>
-              <span className="block font-label-md text-label-md uppercase tracking-wider text-on-surface mb-xs">Opens</span>
-              <div className="flex gap-sm">
+              <span className="block font-label-md text-label-md text-on-surface mb-xs">Opens</span>
+              <div className="flex flex-col gap-sm sm:flex-row">
                 <DatePicker
                   value={regOpen.date}
                   onChange={(iso) => setRegOpen({ ...regOpen, date: iso })}
@@ -705,8 +734,8 @@ export default function NewEventForm(props: Props) {
               </div>
             </div>
             <div>
-              <span className="block font-label-md text-label-md uppercase tracking-wider text-on-surface mb-xs">Closes</span>
-              <div className="flex gap-sm">
+              <span className="block font-label-md text-label-md text-on-surface mb-xs">Closes</span>
+              <div className="flex flex-col gap-sm sm:flex-row">
                 <DatePicker
                   value={regClose.date}
                   onChange={(iso) => setRegClose({ ...regClose, date: iso })}
@@ -728,7 +757,7 @@ export default function NewEventForm(props: Props) {
               ? new Date(`${regClose.date}T${formatMinutes24h(regClose.minutes)}:00`).toISOString() : null;
             const w = registrationWindow(openIso, closeIso);
             if (!w) return (
-              <p className="font-body-md text-[calc(0.75rem*var(--text-scale))] text-on-surface-variant">
+              <p className="font-body-md text-label-md text-on-surface-variant">
                 Leave blank to open at publish and close when check-in starts (60 min before the event).
               </p>
             );
@@ -849,7 +878,7 @@ export default function NewEventForm(props: Props) {
           variant="outline"
           onClick={onCancel}
           disabled={pending}
-          className="min-h-11"
+         
         >
           Cancel
         </Button>
@@ -861,7 +890,7 @@ export default function NewEventForm(props: Props) {
               onClick={() => onSubmit('preview')}
               disabled={pending}
               focusableWhenDisabled
-              className="min-h-11 aria-disabled:opacity-50"
+              className="aria-disabled:opacity-50"
             >
               {pending && intent === 'preview' ? 'Saving…' : 'Save & Preview'}
             </Button>
@@ -872,7 +901,7 @@ export default function NewEventForm(props: Props) {
               onClick={() => onSubmit('draft')}
               disabled={pending}
               focusableWhenDisabled
-              className="min-h-11 aria-disabled:opacity-50"
+              className="aria-disabled:opacity-50"
             >
               {pending && intent === 'draft' ? 'Saving…' : 'Save changes'}
             </Button>
@@ -887,7 +916,7 @@ export default function NewEventForm(props: Props) {
                 onClick={() => onSubmit('draft')}
                 disabled={pending}
                 focusableWhenDisabled
-                className="min-h-11 aria-disabled:opacity-50"
+                className="aria-disabled:opacity-50"
               >
                 {pending && intent === 'draft' ? 'Saving…' : 'Save draft'}
               </Button>
@@ -897,7 +926,7 @@ export default function NewEventForm(props: Props) {
                   onClick={() => onSubmit('publish')}
                   disabled={pending}
                   focusableWhenDisabled
-                  className="min-h-11 aria-disabled:opacity-50"
+                  className="aria-disabled:opacity-50"
                 >
                   {pending && intent === 'publish' ? 'Publishing…' : 'Publish event'}
                 </Button>
@@ -933,10 +962,10 @@ export default function NewEventForm(props: Props) {
         description="You have changes that are not saved. Leaving now loses them."
         footer={
           <>
-            <Button type="button" variant="outline" className="min-h-11 px-md" onClick={() => setConfirmDiscard(false)}>
+            <Button type="button" variant="outline" className="px-md" onClick={() => setConfirmDiscard(false)}>
               Keep editing
             </Button>
-            <Button type="button" className="min-h-11 px-md bg-error text-on-error hover:bg-error/90" onClick={leave}>
+            <Button type="button" className="px-md bg-error text-on-error hover:bg-error/90" onClick={leave}>
               Discard changes
             </Button>
           </>
@@ -1004,9 +1033,9 @@ function FormSection({
   children: React.ReactNode;
 }) {
   return (
-    <section ref={ref} className="space-y-md scroll-mt-grid-margin">
-      <h2 className="font-headline-sm text-[calc(1.25rem*var(--text-scale))] text-on-surface flex items-baseline gap-sm">
-        <span className="text-primary-ink font-bold">{number} ·</span>
+    <section ref={ref} className="space-y-md scroll-mt-grid-margin max-sm:scroll-mt-[2rem]">
+      <h2 className="font-headline-sm text-title-lg text-on-surface flex items-baseline gap-sm">
+        <span className="shrink-0 whitespace-nowrap text-primary-ink font-semibold">{number} ·</span>
         <span>{title}</span>
         {optional && (
           <span className="font-body-md text-body-md text-on-surface-variant font-normal">
@@ -1030,6 +1059,38 @@ function FormSection({
   );
 }
 
+type ProgressStep = { n: string; label: string; complete: boolean; optional?: boolean };
+
+/** The phone form of the progress strip: how many required sections are done, and a jump to the next one. */
+function ProgressBar({ steps, onGo }: { steps: ProgressStep[]; onGo: (n: string) => void }) {
+  const required = steps.filter((s) => !s.optional);
+  const next = required.find((s) => !s.complete);
+  return (
+    <div
+      role="group"
+      aria-label="Form progress"
+      className="sticky top-sm z-20 flex flex-col gap-sm rounded-lg border border-outline-variant bg-surface-container-lowest p-[0.75rem] sm:hidden"
+    >
+      {/* One row at every phone width: on the narrowest phones the count takes two lines, so the button never drops below it. */}
+      <div className="flex items-center justify-between gap-sm">
+        <span className="min-w-0 text-body-lg font-semibold text-on-surface">
+          {required.filter((s) => s.complete).length} of {required.length} required
+        </span>
+        {next && (
+          <Button type="button" className="shrink-0" onClick={() => onGo(next.n)}>
+            Go to {next.label}
+          </Button>
+        )}
+      </div>
+      <div aria-hidden className="grid grid-cols-6 gap-xs">
+        {steps.map((s) => (
+          <span key={s.n} className={`h-1 rounded-full ${s.complete ? 'bg-primary' : 'bg-outline-variant'}`} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /**
  * Top-of-form progress strip. Four step chips in a horizontal row, each
  * showing the section number (or a checkmark when complete) plus its label.
@@ -1037,11 +1098,7 @@ function FormSection({
  * implicit "current focus" for the user. Single source of truth for the
  * same booleans the submit-time validators check.
  */
-function ProgressStrip({
-  steps,
-}: {
-  steps: Array<{ n: string; label: string; complete: boolean; optional?: boolean }>;
-}) {
+function ProgressStrip({ steps }: { steps: ProgressStep[] }) {
   return (
     <ol
       aria-label="Form progress"
@@ -1062,20 +1119,20 @@ function ProgressStrip({
       // the checkmarks report the same `v1`/`v2`/`v4` validation flags that
       // drive submit-time scroll-to-first-invalid, so the state is real and
       // must not be flattened into navigation.
-      className="mt-0 flex list-none flex-wrap items-center gap-xs rounded-lg border border-outline-variant bg-surface-container-lowest p-md text-[calc(0.875rem*var(--text-scale))] text-on-surface-variant"
+      className="mt-0 hidden list-none flex-wrap items-center sm:flex gap-xs rounded-lg border border-outline-variant bg-surface-container-lowest p-md text-body-lg text-on-surface-variant"
     >
       {steps.map((step, i) => {
         const badgeClass = step.complete
           ? 'bg-primary text-on-primary border-transparent'
           : 'bg-surface-container border-outline-variant text-on-surface-variant';
         const labelClass = step.complete
-          ? 'font-medium text-on-surface'
+          ? 'font-semibold text-on-surface'
           : 'text-on-surface-variant';
         return (
           <li key={step.n} className="flex items-center gap-xs">
             <span
               aria-hidden
-              className={`grid size-[1.125rem] shrink-0 place-items-center rounded-full border text-[calc(0.65625rem*var(--text-scale))] font-semibold ${badgeClass}`}
+              className={`grid size-[1.125rem] shrink-0 place-items-center rounded-full border text-label-md font-semibold ${badgeClass}`}
             >
               {/* lucide, matching Breadcrumbs — and immune to the icon-font
                   sizing trap by construction: an SVG sizes by width/height,

@@ -35,7 +35,9 @@ const LOOKUP: Posture = { anon: ['SELECT'], authenticated: ['SELECT'], service_r
 // SELECT and DELETE only: SEC-01 (20261023140000) revoked its INSERT and UPDATE (definer-only table).
 const EXPECTED: Record<string, Posture> = {
   invite_tokens: { anon: ['SELECT'], authenticated: ['SELECT'], service_role: ['SELECT', 'DELETE'] }, // 20260911000000 + SEC-01 20261023140000
-  credit_disputes: { anon: NONE, authenticated: ['SELECT', 'INSERT'], service_role: ALL }, // 20260804040000
+  // authenticated INSERT is column-level since 20261125120000 (ledger_entry_id, raised_by, reason), so the table
+  // privilege reads false; self_write_columns.rls.test.ts checks the columns.
+  credit_disputes: { anon: NONE, authenticated: ['SELECT'], service_role: ALL }, // 20260804040000 + 20261125120000
   // anon: SELECT only (RLS returns it nothing); authenticated lost INSERT in SEC-01 part 2 (20261023150000) and UPDATE in
   // DB-05 (20261025100000), which took DELETE with it.
   registrations: { anon: ['SELECT'], authenticated: ['SELECT'], service_role: ALL },

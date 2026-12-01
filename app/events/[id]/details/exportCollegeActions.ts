@@ -139,7 +139,7 @@ export async function exportCollegePackage(eventId: string): Promise<ExportColle
   // Ascending so the first row kept per user below is the EARLIEST evidence —
   // a representative single capture, not an exhaustive list (multi-occurrence
   // events can write several evidence rows per registration; the full list is
-  // already available via the existing "Export attendance evidence" button).
+  // already available via the existing "Attendance (CSV)" button).
   const evidenceRes = await selectInBatches(userIds, async (ids) => {
     const res = await admin
       .from('participation_evidence')

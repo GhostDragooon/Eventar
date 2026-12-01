@@ -163,7 +163,7 @@ describe('app error boundary, recovery', () => {
     const classes = screen.getByRole('button', { name: /try again/i }).className;
     expect(classes).toMatch(/(^|\s)text-on-primary!(\s|$)/);
     expect(classes).toMatch(/(^|\s)text-label-md(\s|$)/);
-    expect(classes).toMatch(/(^|\s)min-h-11(\s|$)/);
+    expect(classes).toMatch(/(^|\s)h-11(\s|$)/);
     expect(screen.getByRole('link', { name: 'Back to Events' }).className).toMatch(/(^|\s)min-h-11(\s|$)/);
   });
 

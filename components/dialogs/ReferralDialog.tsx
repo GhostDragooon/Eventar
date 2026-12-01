@@ -41,7 +41,7 @@ export function ReferralDialog({
       <div className="space-y-md">
         <div className="space-y-xs">
           <label htmlFor={emailId} className="text-on-surface">Recipient email</label>
-          <Input id={emailId} type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="min-h-11" />
+          <Input id={emailId} type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
         </div>
         <label className="flex items-start gap-md">
           <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-xs size-5 accent-primary" />

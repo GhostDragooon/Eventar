@@ -24,7 +24,7 @@ const POINTS = [
 export default function AboutPage() {
   return (
     <SiteShell active="about">
-      <div className="mx-auto max-w-5xl px-grid-margin py-xxl">
+      <div className="mx-auto max-w-reading px-grid-margin py-xxl">
         <header className="mb-xl text-center">
           <h1 className="font-headline-lg text-headline-lg text-on-surface">About Eventar</h1>
           <p className="mt-sm font-body-lg text-body-lg text-on-surface-variant">

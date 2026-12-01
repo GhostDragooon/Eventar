@@ -8,6 +8,7 @@ const { s, redirect } = vi.hoisted(() => ({
   s: {
     user: { id: 'u1', email_confirmed_at: '2026-10-24T00:00:00Z' } as { id: string; email_confirmed_at: string } | null,
     complete: false,
+    licence: true,
     actionRerender: false,
     accountError: null as string | null,
   },
@@ -25,7 +26,7 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }));
 vi.mock('@/lib/accountCompleteness', () => ({
-  isAccountComplete: async () => ({ complete: s.complete, consents: true, identity: true, profile: true }),
+  isAccountComplete: async () => ({ complete: s.complete, licence: s.licence, consents: true, identity: true, profile: true }),
 }));
 vi.mock('../actions', () => ({
   getMyAccountAndProfile: async () =>
@@ -48,19 +49,20 @@ async function run(next?: string) {
     const tree = await CompleteAccountPage({ searchParams: Promise.resolve(next === undefined ? {} : { next }) });
     // AccountShell(div(CompleteClient)) with AccountShell mocked to pass children through.
     const client = (tree as unknown as { props: { children: El } }).props.children.props!.children as {
-      props: { next?: string };
+      props: { next?: string; initialStep: number };
     };
-    return { redirectedTo: null as string | null, clientNext: client.props.next };
+    return { redirectedTo: null as string | null, clientNext: client.props.next, initialStep: client.props.initialStep };
   } catch (e) {
     const m = /^NEXT_REDIRECT:(.*)$/.exec((e as Error).message);
     if (!m) throw e;
-    return { redirectedTo: m[1], clientNext: undefined };
+    return { redirectedTo: m[1], clientNext: undefined, initialStep: undefined };
   }
 }
 
 beforeEach(() => {
   s.user = { id: 'u1', email_confirmed_at: '2026-10-24T00:00:00Z' };
   s.complete = false;
+  s.licence = true;
   s.actionRerender = false;
   s.accountError = null;
 });
@@ -109,6 +111,18 @@ describe('/account/complete — an account that is already complete is passed st
       expect((await run(hostile)).redirectedTo).toBe('/account/registrations');
     },
   );
+});
+
+// Walk r5 (pick 3A): a reload on step 4 left the page, and the photo can only be added there.
+describe('/account/complete: a complete account that has declared no licence', () => {
+  it('stays on the wizard, so a reload keeps the licence and photo step', async () => {
+    s.complete = true;
+    s.licence = false;
+    const r = await run('/account/claim');
+    expect(r.redirectedTo).toBeNull();
+    expect(r.clientNext).toBe('/account/claim');
+    expect(r.initialStep).toBe(4);
+  });
 });
 
 describe('/account/complete — a visitor whose session is gone', () => {

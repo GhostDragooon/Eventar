@@ -52,7 +52,7 @@ export function FeedbackSection({
     >
       <div className="flex flex-col gap-md">
         <div>
-          <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+          <p className="font-label-md text-label-md text-on-surface-variant">
             Response rate
           </p>
           <p className="font-title-lg text-title-lg text-on-surface">
@@ -69,7 +69,7 @@ export function FeedbackSection({
             quote. Renders only when we have a modal answer to surface. */}
         {leadingSession != null && (
           <div>
-            <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+            <p className="font-label-md text-label-md text-on-surface-variant">
               Leading session
             </p>
             <p className="font-title-lg text-title-lg text-on-surface">
@@ -80,10 +80,10 @@ export function FeedbackSection({
           </div>
         )}
 
-        <div className="flex items-center gap-sm flex-wrap">
+        <div className="flex items-start gap-sm flex-wrap">
           <Link
             href={`/events/${eventId}/analytics`}
-            className="flex items-center gap-sm bg-primary text-on-primary px-lg py-sm rounded-full font-label-md text-label-md hover:opacity-90 transition-opacity"
+            className="flex min-h-11 items-center gap-sm bg-primary text-on-primary px-lg py-sm rounded-full font-label-md text-label-md hover:opacity-90 transition-opacity"
           >
             <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))]" aria-hidden>
               insights

@@ -52,29 +52,29 @@ export function LiveScoreboard({
   const startsIn = fmtDur(startMs - now);
 
   // Left/right headline pair varies by state.
-  let leftK = 'ELAPSED', leftV = elapsed, rightK = 'WRAPS IN', rightV = wrapsIn;
-  if (isUpcoming) { leftK = 'STARTS IN'; leftV = startsIn; rightK = 'RUNS FOR'; rightV = fmtDur(total); }
-  else if (isDraft) { leftK = 'STATUS'; leftV = 'Draft'; rightK = 'PUBLISHED'; rightV = 'Not yet'; }
-  else if (isDone) { leftK = 'STATUS'; leftV = lifecycle === 'cancelled' ? 'Cancelled' : 'Wrapped'; rightK = 'DURATION'; rightV = fmtDur(total); }
+  let leftK = 'Elapsed', leftV = elapsed, rightK = 'Wraps in', rightV = wrapsIn;
+  if (isUpcoming) { leftK = 'Starts in'; leftV = startsIn; rightK = 'Runs for'; rightV = fmtDur(total); }
+  else if (isDraft) { leftK = 'Status'; leftV = 'Draft'; rightK = 'Published'; rightV = 'Not yet'; }
+  else if (isDone) { leftK = 'Status'; leftV = lifecycle === 'cancelled' ? 'Cancelled' : 'Wrapped'; rightK = 'Duration'; rightV = fmtDur(total); }
 
   const accent = isLive ? 'text-[#4ADE80]' : 'text-white';
 
   return (
     <section
-      className="rounded-card p-lg mb-xl text-white relative overflow-hidden"
+      className="rounded-card p-lg mb-lg text-white relative overflow-hidden"
       style={{ background: 'radial-gradient(120% 140% at 0% 0% in oklch, #123420 0%, #0A0A0A 55%)' }}
       aria-label="Event status"
     >
-      <p className="text-[calc(0.6875rem*var(--text-scale))] font-semibold uppercase tracking-[0.18em] text-white/50 mb-md">Status</p>
+      <p className="text-label-md font-semibold text-white/50 mb-md">Status</p>
 
       <div className="flex flex-wrap items-baseline gap-x-xl gap-y-sm mb-md">
         <div>
-          <span className="text-[calc(0.6875rem*var(--text-scale))] font-semibold uppercase tracking-[0.18em] text-white/50 mr-md align-middle">{leftK}</span>
-          <span className={`text-[calc(2.125rem*var(--text-scale))] font-extrabold tracking-[-0.02em] tabular-nums align-middle ${accent}`}>{leftV}</span>
+          <span className="text-label-md font-semibold text-white/50 mr-md align-middle">{leftK}</span>
+          <span className={`text-headline-lg font-bold tracking-[-0.02em] tabular-nums align-middle ${accent}`}>{leftV}</span>
         </div>
         <div>
-          <span className="text-[calc(0.6875rem*var(--text-scale))] font-semibold uppercase tracking-[0.18em] text-white/50 mr-md align-middle">{rightK}</span>
-          <span className="text-[calc(2.125rem*var(--text-scale))] font-extrabold tracking-[-0.02em] tabular-nums align-middle text-white">{rightV}</span>
+          <span className="text-label-md font-semibold text-white/50 mr-md align-middle">{rightK}</span>
+          <span className="text-headline-lg font-bold tracking-[-0.02em] tabular-nums align-middle text-white">{rightV}</span>
         </div>
       </div>
 
@@ -84,7 +84,7 @@ export function LiveScoreboard({
           <div className="h-[0.375rem] w-full rounded-full bg-white/10 overflow-hidden mb-xs" aria-hidden>
             <div className="h-full w-full origin-left rounded-full bg-[#4ADE80] transition-transform duration-1000 ease-linear motion-reduce:transition-none" style={{ transform: `scaleX(${isUpcoming ? 0 : pct / 100})` }} />
           </div>
-          <div className="flex justify-between text-[calc(0.6875rem*var(--text-scale))] tabular-nums text-white/50 mb-lg">
+          <div className="flex justify-between text-label-md tabular-nums text-white/50 mb-lg">
             <span>{startLabel} start</span>
             <span className={isLive ? 'text-[#4ADE80]' : ''}>{nowLabel} now</span>
             <span>{endLabel} end</span>
@@ -121,10 +121,10 @@ function StatTile({ n, of, label, sub, tone }: { n: number; of?: number | null; 
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.03] p-md">
       <p className="leading-none mb-sm">
-        <span className={`text-[calc(1.875rem*var(--text-scale))] font-extrabold tracking-[-0.02em] tabular-nums ${color}`}>{n}</span>
+        <span className={`text-headline-lg font-bold tracking-[-0.02em] tabular-nums ${color}`}>{n}</span>
         {of != null && <span className="text-body-md text-white/40"> / {of}</span>}
       </p>
-      <p className="text-[calc(0.6875rem*var(--text-scale))] font-semibold uppercase tracking-[0.14em] text-white/50">
+      <p className="text-label-md font-semibold text-white/50">
         {label}<span className="text-white/30"> · {sub}</span>
       </p>
     </div>

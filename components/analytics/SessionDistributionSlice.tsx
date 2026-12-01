@@ -38,7 +38,7 @@ export function SessionDistributionSlice({
             return (
               <div key={d.slug} className="space-y-xs">
                 <div
-                  className={`flex justify-between text-label-md font-bold gap-md ${
+                  className={`flex justify-between text-label-md font-semibold gap-md ${
                     isWinner ? 'text-[color:var(--on-primary-container)]' : 'text-on-surface-variant'
                   }`}
                 >

@@ -9,6 +9,8 @@ vi.mock('@/lib/supabase/server', () => ({
   supabaseAnonServer: vi.fn(async () => ({ auth: { signInWithOtp } })),
 }));
 vi.mock('@/lib/origin', () => ({ getRequestOrigin: vi.fn(async () => 'http://localhost:3100') }));
+const { magicLinkRefusal } = vi.hoisted(() => ({ magicLinkRefusal: vi.fn(async (): Promise<string | null> => null) }));
+vi.mock('@/lib/doorRateLimit', () => ({ magicLinkRefusal }));
 
 import { sendAttendeeMagicLink } from './actions';
 
@@ -58,5 +60,15 @@ describe('sendAttendeeMagicLink — next', () => {
     '/account/../dashboard',
   ])('a hostile or other-audience destination (%j) falls back to the record', async (next) => {
     expect(await landing(next)).toBe('/account/registrations');
+  });
+});
+
+describe('sendAttendeeMagicLink — rate limit', () => {
+  it('sends nothing when limited, with the same reply as any other send failure', async () => {
+    signInWithOtp.mockClear();
+    magicLinkRefusal.mockResolvedValueOnce('Too many tries. Wait.');
+    expect(await sendAttendeeMagicLink(form())).toEqual({ error: 'Too many tries. Wait.' });
+    expect(magicLinkRefusal).toHaveBeenLastCalledWith('practitioner@example.com');
+    expect(signInWithOtp).not.toHaveBeenCalled();
   });
 });

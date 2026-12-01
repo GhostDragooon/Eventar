@@ -13,9 +13,7 @@
 // accreditation group and one attendance-linked occurrence.
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import {
-  admin, createTestUser, deleteTestUser, sqlSuperuser, type TestUser,
-} from '../helpers/clients';
+import { admin, createTestUser, deleteTestUser, sqlSuperuser, type TestUser, fixtureCode } from '../helpers/clients';
 
 const DEFAULT_ORG = '00000000-0000-0000-0000-000000000001';
 const ts = Date.now();
@@ -189,13 +187,13 @@ describe.skipIf(!process.env.RLS_TESTS)('award_attendance_credit — F1-F5 gate'
     `);
 
     // Per-sink minimal setup (each intentionally missing exactly one F).
-    codes.f5 = `WK-F5${String(ts).slice(-4)}`;
-    codes.f1 = `WK-F1${String(ts).slice(-4)}`;
-    codes.f2 = `WK-F2${String(ts).slice(-4)}`;
-    codes.f3 = `WK-F3${String(ts).slice(-4)}`;
-    codes.f3spec = `WK-F3S${String(ts).slice(-3)}`;
-    codes.happy = `WK-HP${String(ts).slice(-4)}`;
-    codes.walkin = `WK-WI${String(ts).slice(-4)}`;
+    codes.f5 = fixtureCode('F5');
+    codes.f1 = fixtureCode('F1');
+    codes.f2 = fixtureCode('F2');
+    codes.f3 = fixtureCode('F3');
+    codes.f3spec = fixtureCode('F3S');
+    codes.happy = fixtureCode('HP');
+    codes.walkin = fixtureCode('WI');
 
     // sinkF5 — guest registration (no user_id) — fails F5.
     await registerGuest(sinkF5.email, codes.f5);

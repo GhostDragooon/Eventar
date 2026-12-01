@@ -12,7 +12,8 @@
 // role including service_role, so only a superuser connection — bypassing
 // PostgREST/grants entirely, local-only — can construct that fixture).
 //
-// Gated: only runs under `pnpm test:rls` (RLS_TESTS=1).
+// Gated on RLS_TESTS. `pnpm test:rls` leaves this file out. It runs only in CI (job `ledger-tests`,
+// .github/workflows/replay-verify.yml).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { admin, createTestUser, sqlSuperuser, type TestUser } from '../helpers/clients';
 import { mustDelete } from '../helpers/mustDelete';

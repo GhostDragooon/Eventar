@@ -176,3 +176,16 @@ describe('updateRegistrationClose — Q51 event-writer rule', () => {
   });
 });
 
+// Audit M4: database text reached the organiser's screen.
+describe('updateRegistrationClose: a database error', () => {
+  it('is reported in plain words, on the read and on the write', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockReadError = { message: 'permission denied for table events' };
+    expect(await updateRegistrationClose(eventId, null)).toEqual({ error: 'Could not save. Try again.' });
+    mockReadError = null;
+    mockUpdateError = { message: 'permission denied for table events' };
+    expect(await updateRegistrationClose(eventId, null)).toEqual({ error: 'Could not save. Try again.' });
+    mockUpdateError = null;
+    vi.restoreAllMocks();
+  });
+});

@@ -67,6 +67,7 @@ export default async function SettingsPage() {
 
   return (
     <StaffShell staff={{ email: staff.email, role: staff.role }} backHref="/dashboard" backLabel="Events">
+      <div className="max-w-reading">
       <header className="mb-lg">
         <h1 className="font-headline-lg text-headline-lg text-on-surface">Settings</h1>
         <p className="font-body-lg text-body-lg text-on-surface-variant mt-sm">
@@ -90,7 +91,7 @@ export default async function SettingsPage() {
             </p>
             <Link
               href="/settings/team"
-              className="inline-flex items-center gap-sm rounded-lg border border-outline-variant px-md py-sm font-label-md text-label-md text-primary hover:bg-surface-container-high transition-colors"
+              className="inline-flex min-h-11 items-center gap-sm rounded-lg border border-outline-variant px-md py-sm font-label-md text-label-md text-primary hover:bg-surface-container-high transition-colors"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden>group</span>
               Manage team
@@ -107,6 +108,7 @@ export default async function SettingsPage() {
         <h2 className="font-title-lg text-title-lg text-on-surface mb-sm">Session</h2>
         <SettingsSignOut />
       </section>
+      </div>
     </StaffShell>
   );
 }

@@ -34,6 +34,14 @@ function confirm(dialog: HTMLElement) {
   fireEvent.click(within(dialog).getByRole('button', { name: 'Publish event' }));
 }
 
+// A refusal renders one commit before `pending` clears, and the dialog buttons ignore clicks while pending.
+// Waiting only for the alert made two tests fail under load (9 of 48 parallel runs, 2026-11-25).
+function settled(dialog: HTMLElement) {
+  return waitFor(() =>
+    expect(within(dialog).getByRole('button', { name: /^(keep editing|close)$/i })).not.toHaveAttribute('aria-disabled', 'true'),
+  );
+}
+
 describe('PublishDraftButton', () => {
   // A published event is read-only until a later package, so the card says so BEFORE
   // the one-way step (now in the confirm dialog).
@@ -107,6 +115,7 @@ describe('PublishDraftButton', () => {
     confirm(dialog);
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Cannot publish: event not found or not in your organisation.');
     expect(push).not.toHaveBeenCalled();
+    await settled(dialog);
 
     // The error clears as soon as they try again.
     let finish!: (v: { ok: true }) => void;
@@ -127,6 +136,7 @@ describe('PublishDraftButton', () => {
     expect(within(dialog).queryByRole('button', { name: 'Publish event' })).toBeNull();
     // The DRAFT badge and this card are stale behind the dialog: refresh them when it is dismissed.
     expect(refresh).not.toHaveBeenCalled();
+    await settled(dialog);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(push).not.toHaveBeenCalled();
@@ -164,6 +174,6 @@ describe('PublishDraftButton', () => {
     const classes = screen.getByRole('button', { name: 'Publish event' }).className;
     expect(classes).toMatch(/(^|\s)text-on-primary!(\s|$)/);
     expect(classes).toMatch(/(^|\s)text-label-md(\s|$)/);
-    expect(classes).toMatch(/(^|\s)min-h-11(\s|$)/);
+    expect(classes).toMatch(/(^|\s)h-11(\s|$)/);
   });
 });

@@ -30,7 +30,7 @@ export default async function ClaimPage() {
 
   return (
     <AccountShell>
-      <div className="mx-auto w-full max-w-2xl px-grid-margin py-xl">
+      <div className="mx-auto w-full max-w-reading px-grid-margin py-xl">
         <ClaimClient
           email={authRes.user.email ?? ''}
           emailVerified={emailVerified}

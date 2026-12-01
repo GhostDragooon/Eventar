@@ -1,6 +1,7 @@
 // Test clients + fixture users for real-DB integration tests.
 // Service-role client sets up fixtures (BYPASSRLS); per-user anon clients
 // authenticate with password sign-in to probe RLS as real JWTs.
+import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client as PgClient } from 'pg';
 import { loadEnvLocal } from './env';
@@ -133,4 +134,10 @@ export async function sqlSuperuserQuery<T = Record<string, unknown>>(
   } finally {
     await c.end();
   }
+}
+
+// Unique per call. Timestamp tails (4 to 6 digits) collided with rows earlier runs left behind: attended fixtures
+// carry permanent credit_ledger rows, so they cannot be deleted.
+export function fixtureCode(prefix: string): string {
+  return `WK-${prefix}${randomUUID().replaceAll('-', '').slice(0, 8).toUpperCase()}`;
 }

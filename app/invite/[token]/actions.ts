@@ -2,6 +2,7 @@
 
 import { isAuthSessionMissingError } from '@supabase/supabase-js';
 import { supabaseServer } from '@/lib/supabase/server';
+import { INVALID_INVITE_LINK } from './linkFailure';
 
 // Same three tables, same definition of "practitioner data", as D3
 // (2026-09-25): any professional profile, licence or event registration owned
@@ -26,10 +27,7 @@ type InviteFailure = {
 // matched as phrases because matching the bare word "expired" used to tell
 // someone holding a mistyped link that it had expired.
 const RPC_FAILURES: Array<[phrase: string, failure: InviteFailure]> = [
-  [
-    'invalid or expired',
-    { error: "This invite link isn’t valid. Check that you copied all of it, or ask your admin for a new one.", final: true },
-  ],
+  ['invalid or expired', { error: INVALID_INVITE_LINK, final: true }],
   [
     'already been used',
     { error: 'This invite link has already been used. Ask your admin for a new one.', final: true, used: true },

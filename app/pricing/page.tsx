@@ -9,7 +9,7 @@ export const metadata = {
 export default function PricingPage() {
   return (
     <SiteShell active="plan">
-      <div className="mx-auto max-w-5xl px-grid-margin py-xxl">
+      <div className="mx-auto max-w-workspace px-grid-margin py-xxl">
         <header className="mb-xl text-center">
           <h1 className="font-headline-lg text-headline-lg text-on-surface">Plans &amp; Pricing</h1>
           <p className="mt-sm font-body-lg text-body-lg text-on-surface-variant">

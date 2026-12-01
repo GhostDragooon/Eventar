@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { PersonRow } from '@/components/ui/PersonRow';
 import { createInviteLink } from './actions';
 
 type Member = {
@@ -41,21 +42,20 @@ export function TeamClient({
       <section>
         <h2 className="font-title-lg text-title-lg text-on-surface mb-md">Members</h2>
         <div className="overflow-x-auto rounded-card border border-outline-variant shadow-sm">
-          <table className="w-full text-left">
+          <table className="w-full text-left max-sm:table-fixed">
             <thead>
-              <tr className="border-b border-outline-variant bg-surface-container-lowest">
-                <th className="px-md py-sm font-label-md text-label-md text-on-surface-variant">Name</th>
-                <th className="px-md py-sm font-label-md text-label-md text-on-surface-variant">Email</th>
-                <th className="px-md py-sm font-label-md text-label-md text-on-surface-variant">Role</th>
+              <tr className="record-head border-b border-outline-variant bg-surface-container-lowest">
+                <th className="px-sm sm:px-md font-label-md text-label-md text-on-surface-variant max-sm:w-[64%]">Name</th>
+                <th className="px-sm sm:px-md font-label-md text-label-md text-on-surface-variant max-sm:hidden">Email</th>
+                <th className="px-sm sm:px-md font-label-md text-label-md text-on-surface-variant max-sm:text-right">Role</th>
               </tr>
             </thead>
             <tbody>
               {members.map((m) => (
-                <tr key={m.id} className="border-b border-outline-variant last:border-0">
-                  <td className="px-md py-sm text-body-md text-on-surface">{m.full_name ?? '—'}</td>
-                  <td className="px-md py-sm text-body-md text-on-surface-variant">{m.email}</td>
-                  <td className="px-md py-sm text-body-md text-on-surface-variant">{ROLE_LABELS[m.role] ?? m.role}</td>
-                </tr>
+                <PersonRow key={m.id} name={m.full_name} email={m.email} until="sm" className="record-row border-b border-outline-variant last:border-0">
+                  <td className="px-sm sm:px-md text-body-md text-on-surface-variant max-sm:hidden">{m.email}</td>
+                  <td className="px-sm sm:px-md text-body-md text-on-surface-variant max-sm:text-right">{ROLE_LABELS[m.role] ?? m.role}</td>
+                </PersonRow>
               ))}
             </tbody>
           </table>
@@ -84,7 +84,7 @@ export function TeamClient({
                   </span>
                 </div>
                 <span
-                  className={`rounded-full px-sm py-[0.125rem] text-label-sm font-medium ${
+                  className={`rounded-full px-sm py-[0.125rem] text-label-sm font-semibold ${
                     inv.accepted_at
                       ? 'bg-success-container text-on-success-container'
                       : new Date(inv.expires_at) < new Date()
@@ -123,11 +123,11 @@ function InviteLinkGenerator() {
   return (
     <section>
       <h2 className="font-title-lg text-title-lg text-on-surface mb-md">Invite a teammate</h2>
-      <div className="flex items-end gap-md">
+      <div className="flex flex-wrap items-end gap-md">
         <div className="space-y-xs">
           <span className="text-label-md text-on-surface">Role</span>
           <Select items={ROLE_LABELS} value={role} onValueChange={(v) => { if (v) setRole(v); }}>
-            <SelectTrigger className="min-h-11 w-48 border-outline-variant bg-surface-container-lowest">
+            <SelectTrigger className="w-48 border-outline-variant bg-surface-container-lowest">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

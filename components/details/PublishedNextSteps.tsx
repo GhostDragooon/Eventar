@@ -50,7 +50,7 @@ export function PublishedNextSteps({ eventId, origin, checkinOpens }: { eventId:
               <span className="block break-all font-body-md text-body-md text-on-surface-variant">{url}</span>
             </span>
             <span role="status" className="font-body-md text-body-md text-on-success-container empty:hidden">{copy === 'copied' ? 'Link copied' : ''}</span>
-            <Button type="button" variant="outline" className="min-h-11 px-md" onClick={copyLink}>
+            <Button type="button" variant="outline" className="px-md" onClick={copyLink}>
               Copy link
             </Button>
           </li>

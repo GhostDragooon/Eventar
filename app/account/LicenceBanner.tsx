@@ -14,7 +14,7 @@ export function LicenceBanner({ missing }: { missing: boolean }) {
         Account setup is not finished: no current licence is declared. Credit is released only for events you check in to after you
         declare one.
       </p>
-      <Link href="/account/profile" className="text-sm font-medium text-primary-ink hover:underline">
+      <Link href="/account/profile#licences" className="tap-44 text-base font-semibold text-primary-ink hover:underline">
         Add a licence
       </Link>
     </div>

@@ -1,6 +1,7 @@
 'use server';
 import { supabaseAnonServer } from '@/lib/supabase/server';
 import { getRequestOrigin } from '@/lib/origin';
+import { magicLinkRefusal } from '@/lib/doorRateLimit';
 import { safeNextPath } from '@/lib/authDoor';
 
 export async function sendMagicLink(
@@ -10,6 +11,10 @@ export async function sendMagicLink(
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
     return { error: 'Please enter a valid email address.' };
   }
+
+  // A limited caller is told how long to wait; the text is the same for any address.
+  const refusal = await magicLinkRefusal(email);
+  if (refusal) return { error: refusal };
 
   // Optional post-sign-in destination (e.g. the landing page's "Start an
   // Event" CTA → /login?next=/events/new). safeNextPath is the shared

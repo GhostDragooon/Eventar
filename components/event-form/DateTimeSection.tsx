@@ -52,7 +52,7 @@ export default function DateTimeSection({ value, onChange, venueTz }: Props) {
           visual; the accessible name comes from the calendar's own
           role="group" aria-label (set to the ariaLabel prop below). */}
       <div>
-        <span className="block font-label-md text-label-md uppercase tracking-wider text-on-surface mb-xs">
+        <span className="block font-label-md text-label-md text-on-surface mb-xs">
           Date<span className="text-error ml-xs" aria-label="required">*</span>
         </span>
         <DatePicker
@@ -110,7 +110,7 @@ export default function DateTimeSection({ value, onChange, venueTz }: Props) {
           </p>
         )}
 
-        <p className="font-body-md text-[calc(0.75rem*var(--text-scale))] text-on-surface-variant">
+        <p className="font-body-md text-label-md text-on-surface-variant">
           Times are in your local timezone. The event page will display them in
           the venue’s local time.
         </p>
@@ -161,7 +161,7 @@ function Labelled({
 }) {
   return (
     <label className="block">
-      <span className="block font-label-md text-label-md uppercase tracking-wider text-on-surface mb-xs">
+      <span className="block font-label-md text-label-md text-on-surface mb-xs">
         {label}{required && <span className="text-error ml-xs" aria-label="required">*</span>}
       </span>
       {children}

@@ -29,7 +29,7 @@ export function LedgerWindow() {
             label a visitor arriving from the hero could mistake it for their
             own live record — LedgerWindow reads as an app screenshot. Chip goes
             in the chrome bar so it survives even a first-glance skim. */}
-        <span className="ml-auto rounded-full bg-surface-container-high px-[0.4375rem] py-[0.0625rem] text-[calc(0.625rem*var(--text-scale))] font-semibold uppercase tracking-wider text-on-surface-variant">
+        <span className="ml-auto rounded-full bg-surface-container-high px-[0.4375rem] py-[0.0625rem] text-label-md font-semibold text-on-surface-variant">
           Sample
         </span>
       </div>
@@ -40,20 +40,20 @@ export function LedgerWindow() {
             Eventar-record panel showing what was released THROUGH Eventar.
             The row list is unchanged; only the header + counter change. */}
         <div className="flex items-baseline justify-between gap-sm">
-          <h2 className="text-[calc(0.9375rem*var(--text-scale))] font-semibold text-on-surface">Your Eventar record</h2>
-          <span className="rounded-full bg-primary-fixed px-sm py-[0.125rem] text-[calc(0.6875rem*var(--text-scale))] font-semibold text-primary-ink">
+          <h2 className="text-body-lg font-semibold text-on-surface">Your Eventar record</h2>
+          <span className="rounded-full bg-primary-fixed px-sm py-[0.125rem] text-label-md font-semibold text-primary-ink">
             3 events
           </span>
         </div>
-        <p className="mt-[0.1875rem] text-[calc(0.75rem*var(--text-scale))] text-on-surface-variant">
+        <p className="mt-[0.1875rem] text-label-md text-on-surface-variant">
           Dr. Chan Mei-ling · HKCR · Cycle 2024&ndash;26
         </p>
 
         <div className="mt-md flex items-baseline gap-sm">
-          <span className="text-[calc(2.125rem*var(--text-scale))] font-semibold leading-none text-on-surface tabular-nums">
+          <span className="text-headline-lg font-semibold leading-none text-on-surface tabular-nums">
             9.0
           </span>
-          <span className="text-[calc(0.8125rem*var(--text-scale))] text-on-surface-variant">pts released through Eventar</span>
+          <span className="text-body-sm text-on-surface-variant">pts released through Eventar</span>
         </div>
 
         <ul className="mt-md divide-y divide-outline-variant">
@@ -62,7 +62,7 @@ export function LedgerWindow() {
               {/* Provenance first — the artifact treats "how was this witnessed"
                   as the ledger's primary distinction, not a footnote. */}
               <span
-                className={`rounded-md px-sm py-[0.125rem] text-[calc(0.625rem*var(--text-scale))] font-bold ${
+                className={`rounded-md px-sm py-[0.125rem] text-label-md font-semibold ${
                   r.kind === 'Scanned'
                     ? 'bg-success-container text-success'
                     : 'bg-warning-container text-warning'
@@ -70,10 +70,10 @@ export function LedgerWindow() {
               >
                 {r.kind}
               </span>
-              <span className="min-w-0 flex-1 truncate text-[calc(0.8125rem*var(--text-scale))] text-on-surface">
+              <span className="min-w-0 flex-1 truncate text-body-sm text-on-surface">
                 {r.title}
               </span>
-              <span className="font-mono text-[calc(0.8125rem*var(--text-scale))] font-bold text-on-surface tabular-nums">
+              <span className="font-mono text-body-sm font-semibold text-on-surface tabular-nums">
                 {r.pts}
               </span>
             </li>

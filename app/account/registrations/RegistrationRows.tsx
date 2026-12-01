@@ -25,7 +25,7 @@ export function PageHeader({ title, lead }: { title: string; lead: string }) {
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section aria-label={title} className="rounded-card border border-outline-variant bg-surface-container-lowest p-lg shadow-sm">
-      <h2 className="mb-md font-headline-sm text-[calc(1.25rem*var(--text-scale))] text-on-surface">{title}</h2>
+      <h2 className="mb-md font-headline-sm text-title-lg text-on-surface">{title}</h2>
       {children}
     </section>
   );
@@ -53,7 +53,7 @@ export function EmptyState({ title, children, action }: { title: string; childre
 
 export function Rows({ items, mode, nowMs }: { items: AttendanceRecordView[]; mode: 'list' | 'pass'; nowMs: number }) {
   return (
-    <ul className="m-0 flex list-none flex-col gap-md p-0">
+    <ul className="m-0 flex list-none flex-col p-0">
       {items.map((r) => (
         <Row key={r.registration_id} r={r} mode={mode} nowMs={nowMs} />
       ))}
@@ -70,7 +70,7 @@ function Row({ r, mode, nowMs }: { r: AttendanceRecordView; mode: 'list' | 'pass
   const opensAt = !open && r.event_start ? formatInTzWithZone(new Date(startMs - CHECKIN_OPEN_MINUTES * 60_000).toISOString(), tz) : null;
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-md border-b border-outline-variant pb-md last:border-b-0 last:pb-0">
+    <li className="record-row flex flex-wrap items-center justify-between gap-md border-b border-outline-variant py-sm last:border-b-0">
       <div className="min-w-0 flex-1 basis-60 space-y-xs">
         <p className="m-0 text-body-md font-semibold text-on-surface">
           <Link href={`/events/${r.event_id}`} className="hover:underline">

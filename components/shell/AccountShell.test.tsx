@@ -88,7 +88,8 @@ describe('AccountShell: portal', () => {
     fireEvent.click(within(rail()).getByRole('button', { name: 'Sign out' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not sign out. Try again.');
     expect(loc.href).toBe('/account');
-    fireEvent.click(within(rail()).getByRole('button', { name: 'Sign out' }));
+    // The error can paint one frame before `pending` clears, while the label still reads "Signing out…".
+    fireEvent.click(await within(rail()).findByRole('button', { name: 'Sign out' }));
     await vi.waitFor(() => expect(loc.href).toBe('/'));
     expect(screen.queryByRole('alert')).toBeNull();
   });

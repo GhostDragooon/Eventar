@@ -1,9 +1,10 @@
 'use client';
 
+import { useId } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { Partner } from '@/app/events/new/schema';
-import { PARTNER_MAX } from '@/app/events/new/schema';
+import { PARTNER_MAX, partnerLinkError } from '@/app/events/new/schema';
 
 export type PartnerDraft = { name: string; url: string };
 
@@ -23,9 +24,27 @@ type Props = {
   emptyHint: string;
   value: PartnerDraft[];
   onChange: (next: PartnerDraft[]) => void;
+  /** Set after a refused save: each link that would be sent and cannot be accepted is marked until it is fixed. */
+  showLinkErrors?: boolean;
 };
 
-export function PartnersSection({ label, emptyHint, value, onChange }: Props) {
+/** Why a row's link cannot be saved. A nameless row is not sent (serializePartners), so its link would be lost. */
+const linkError = (p: PartnerDraft) =>
+  p.url.trim() === '' ? null
+  : p.name.trim() === '' ? 'Add a name for this link, or clear the link.'
+  : partnerLinkError(p.url);
+
+/** The first refused link of a list, as the sentence for the form's error banner. */
+export function partnerLinkProblem(label: string, rows: PartnerDraft[]): string | null {
+  for (const [i, row] of rows.entries()) {
+    const why = linkError(row);
+    if (why) return `${label} ${i + 1} link: ${why[0]!.toLowerCase()}${why.slice(1)}`;
+  }
+  return null;
+}
+
+export function PartnersSection({ label, emptyHint, value, onChange, showLinkErrors = false }: Props) {
+  const id = useId();
   function update(i: number, patch: Partial<PartnerDraft>) {
     onChange(value.map((p, idx) => (idx === i ? { ...p, ...patch } : p)));
   }
@@ -39,7 +58,7 @@ export function PartnersSection({ label, emptyHint, value, onChange }: Props) {
 
   return (
     <div className="space-y-sm">
-      <span className="block font-label-md text-label-md uppercase tracking-wider text-on-surface">
+      <span className="block font-label-md text-label-md text-on-surface">
         {label}
       </span>
 
@@ -49,7 +68,9 @@ export function PartnersSection({ label, emptyHint, value, onChange }: Props) {
         </p>
       )}
 
-      {value.map((p, i) => (
+      {value.map((p, i) => {
+        const why = showLinkErrors ? linkError(p) : null;
+        return (
         <div
           key={i}
           className="flex flex-col gap-xs sm:flex-row sm:items-start sm:gap-sm rounded-lg border border-outline-variant bg-surface-container-lowest p-sm"
@@ -61,28 +82,37 @@ export function PartnersSection({ label, emptyHint, value, onChange }: Props) {
             aria-label={`${label} ${i + 1} name`}
             className="sm:flex-1"
           />
-          <Input
-            value={p.url}
-            onChange={(e) => update(i, { url: e.target.value })}
-            placeholder="https://… (optional)"
-            inputMode="url"
-            aria-label={`${label} ${i + 1} URL`}
-            className="sm:flex-1"
-          />
+          <div className="flex flex-col gap-xs sm:flex-1">
+            <Input
+              value={p.url}
+              onChange={(e) => update(i, { url: e.target.value })}
+              placeholder="https://… (optional)"
+              inputMode="url"
+              aria-label={`${label} ${i + 1} URL`}
+              aria-invalid={why ? true : undefined}
+              aria-describedby={why ? `${id}-link-${i}` : undefined}
+            />
+            {why && (
+              <p id={`${id}-link-${i}`} className="font-body-md text-body-md text-error">
+                {why}
+              </p>
+            )}
+          </div>
           <Button
             type="button"
             variant="ghost"
             size="sm"
             onClick={() => remove(i)}
             aria-label={`Remove ${label} ${i + 1}`}
-            className="self-end sm:self-center"
+            className="self-end sm:self-start"
           >
             <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))]" aria-hidden>
               close
             </span>
           </Button>
         </div>
-      ))}
+        );
+      })}
 
       {value.length < PARTNER_MAX && (
         <Button type="button" variant="outline" size="sm" onClick={add}>

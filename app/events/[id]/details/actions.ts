@@ -44,7 +44,10 @@ export async function updateRegistrationClose(
     .eq('id', eventId)
     .maybeSingle();
 
-  if (readError) return { error: readError.message };
+  if (readError) {
+    console.error('[updateRegistrationClose] failed', { code: readError.code });
+    return { error: 'Could not save. Try again.' };
+  }
   if (!event) return { error: 'Event not found.' };
   // Q51: before any write. This action had only requireStaff, so body_admin and auditor could change it.
   if (!canWriteEvent(staff, event)) return { error: eventWriteRefusal(staff.role) };
@@ -68,7 +71,10 @@ export async function updateRegistrationClose(
     .select('id')
     .maybeSingle();
 
-  if (updateError) return { error: updateError.message };
+  if (updateError) {
+    console.error('[updateRegistrationClose] failed', { code: updateError.code });
+    return { error: 'Could not save. Try again.' };
+  }
   if (!updated) return { error: 'Update failed — event not found or not owned by you.' };
 
   // Without revalidatePath the Server Component keeps the stale event prop on

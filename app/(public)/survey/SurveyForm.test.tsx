@@ -106,8 +106,8 @@ describe('SurveyForm — intro line (Design Session Log §SV, supersedes pattern
 describe('SurveyForm — F.3 restyle (hints + footer)', () => {
   it('shows pick-one tags on Q1–Q4 and a pick-any tag on Q5', () => {
     const { getAllByText } = render(<SurveyForm {...baseProps} />);
-    expect(getAllByText('pick one')).toHaveLength(4);
-    expect(getAllByText('pick any')).toHaveLength(1);
+    expect(getAllByText('Pick one')).toHaveLength(4);
+    expect(getAllByText('Pick any')).toHaveLength(1);
   });
 
   it('selected pills use the green instructional treatment, not solid dark', () => {

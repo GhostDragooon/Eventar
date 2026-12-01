@@ -27,7 +27,7 @@ export function CategorySelectionForm({
     <form onSubmit={submit} className="space-y-md">
       <MultiSelectCombobox label="Categories" options={options} selected={selected} onChange={setSelected} />
       {invalid && <p role="alert" className="text-error">Select at least one category.</p>}
-      <Button type="submit" className="min-h-11 px-lg">Continue</Button>
+      <Button type="submit" className="px-lg">Continue</Button>
     </form>
   );
 }

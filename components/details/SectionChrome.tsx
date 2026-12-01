@@ -16,13 +16,13 @@ export function SectionShell({
   children: React.ReactNode;
 }) {
   return (
-    <section className="bg-surface-container-lowest border border-outline-variant rounded-card p-lg shadow-sm mb-lg">
-      <div className="flex items-center gap-sm mb-md">
+    <section className="bg-surface-container-lowest border border-outline-variant rounded-card p-lg shadow-sm mt-lg mb-lg">
+      <div className="flex flex-wrap items-center gap-sm mb-md">
         <SectionChip index={index} />
-        <h2 className="text-[calc(1.25rem*var(--text-scale))] font-extrabold tracking-[-0.025em] text-on-surface">{title}</h2>
+        <h2 className="text-title-lg font-semibold tracking-[-0.025em] text-on-surface">{title}</h2>
         {meta && (
           <span
-            className={`ml-auto font-label-md text-label-md normal-case tracking-normal ${
+            className={`ml-auto whitespace-nowrap font-label-md text-label-md normal-case tracking-normal ${
               metaTone === 'success' ? 'text-[color:var(--success)] font-semibold' : 'text-on-surface-variant'
             }`}
           >
@@ -47,13 +47,13 @@ export function SectionStub({
   meta?: string;
 }) {
   return (
-    <section className="flex items-center gap-sm border-b border-outline-variant py-md mb-lg">
+    <section className="flex flex-wrap items-center gap-sm border-b border-outline-variant py-md mt-sm mb-lg">
       <SectionChip index={index} muted />
-      <h2 className="text-[calc(1rem*var(--text-scale))] font-bold tracking-[-0.01em] text-on-surface-variant">
-        {title} <span className="font-medium">· {detail}</span>
+      <h2 className="text-body-lg font-semibold tracking-[-0.01em] text-on-surface-variant">
+        {title} <span className="font-semibold">· {detail}</span>
       </h2>
       {meta && (
-        <span className="ml-auto font-label-md text-label-md text-on-surface-variant normal-case tracking-normal tabular-nums">
+        <span className="ml-auto whitespace-nowrap font-label-md text-label-md text-on-surface-variant normal-case tracking-normal tabular-nums">
           {meta}
         </span>
       )}
@@ -64,7 +64,7 @@ export function SectionStub({
 function SectionChip({ index, muted }: { index: string; muted?: boolean }) {
   return (
     <span
-      className={`inline-flex items-center justify-center w-[1.875rem] h-[1.375rem] rounded-md text-[calc(0.6875rem*var(--text-scale))] font-bold tabular-nums ${
+      className={`inline-flex items-center justify-center w-[1.875rem] h-[1.375rem] rounded-md text-label-md font-semibold tabular-nums ${
         muted
           ? 'bg-surface-container-high text-on-surface-variant'
           : 'bg-primary-container text-on-primary-container'

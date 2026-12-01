@@ -125,18 +125,18 @@ export function DatePicker({
           aria-label={inline ? (ariaLabel ?? 'Choose date') : 'Choose date'}
           className={
             inline
-              ? 'w-full max-w-[22.5rem] bg-surface-container-lowest border border-outline-variant rounded-2xl p-md'
-              : 'mt-xs w-full max-w-[22.5rem] bg-surface-container-lowest border border-outline-variant rounded-2xl p-md'
+              ? 'w-full max-w-[22.5rem] bg-surface-container-lowest border border-outline-variant rounded-2xl p-md max-sm:p-2'
+              : 'mt-xs w-full max-w-[22.5rem] bg-surface-container-lowest border border-outline-variant rounded-2xl p-md max-sm:p-2'
           }
         >
           <div className="flex items-center justify-between mb-md">
-            <span className="font-headline-sm text-[calc(1.125rem*var(--text-scale))] text-on-surface">{monthLabel}</span>
+            <span className="font-headline-sm text-title-lg text-on-surface max-sm:whitespace-nowrap max-sm:pl-2">{monthLabel}</span>
             <div className="flex gap-xs">
               <button
                 type="button"
                 onClick={goPrev}
                 aria-label="Previous month"
-                className="w-8 h-8 rounded-full hover:bg-surface-container-high transition-colors flex items-center justify-center text-on-surface-variant"
+                className="w-11 h-11 rounded-full hover:bg-surface-container-high transition-colors flex items-center justify-center text-on-surface-variant"
               >
                 <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]" aria-hidden>chevron_left</span>
               </button>
@@ -144,21 +144,21 @@ export function DatePicker({
                 type="button"
                 onClick={goNext}
                 aria-label="Next month"
-                className="w-8 h-8 rounded-full hover:bg-surface-container-high transition-colors flex items-center justify-center text-on-surface-variant"
+                className="w-11 h-11 rounded-full hover:bg-surface-container-high transition-colors flex items-center justify-center text-on-surface-variant"
               >
                 <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]" aria-hidden>chevron_right</span>
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-7 gap-xs mb-xs" aria-hidden>
-            {['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'].map(d => (
-              <div key={d} className="font-label-md text-label-md text-on-surface-variant text-center uppercase tracking-wider">
+          <div className="grid grid-cols-7 gap-xs mb-xs max-sm:gap-0" aria-hidden>
+            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
+              <div key={d} className="font-label-md text-label-md text-on-surface-variant text-center">
                 {d}
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-7 gap-xs">
+          <div className="grid grid-cols-7 gap-xs max-sm:gap-0">
             {cells.map((cell, i) => {
               const isOtherMonth = cell.getMonth() !== viewMonth.getMonth();
               const isSelected = selected && sameDay(cell, selected);
@@ -169,9 +169,9 @@ export function DatePicker({
                   type="button"
                   onClick={() => pick(cell)}
                   className={
-                    'w-10 h-10 mx-auto rounded-full flex items-center justify-center font-body-lg text-body-lg transition-colors ' +
+                    'w-full max-w-11 h-11 mx-auto rounded-full flex items-center justify-center font-body-lg text-body-lg transition-colors ' +
                     (isSelected
-                      ? 'bg-primary text-on-primary font-bold'
+                      ? 'bg-primary text-on-primary font-semibold'
                       : isToday
                       ? 'ring-1 ring-primary text-on-surface hover:bg-surface-container-high'
                       : isOtherMonth

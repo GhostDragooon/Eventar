@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // rateLimit.ts has `import 'server-only'` which throws in non-server contexts.
 // Same neutralisation pattern as auth.test.ts.
 vi.mock('server-only', () => ({}));
@@ -7,12 +7,40 @@ const { mockRpc, mockRecordAbuseHit } = vi.hoisted(() => ({
   mockRpc: vi.fn(),
   mockRecordAbuseHit: vi.fn(),
 }));
-vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
+const { requestHeaders } = vi.hoisted(() => ({ requestHeaders: { current: {} as Record<string, string> } }));
+vi.mock('next/headers', () => ({ headers: async () => new Headers(requestHeaders.current) }));
 vi.mock('./supabase/admin', () => ({ supabaseAdmin: () => ({ rpc: mockRpc }) }));
 // rateLimitBySession imports this dynamically; vi.mock covers dynamic imports.
 vi.mock('./abuseTier', () => ({ recordAbuseHitAndMaybeRevoke: mockRecordAbuseHit }));
 
-import { composeRateKey, parseClientIp, rateLimit, rateLimitBySession, windowStartMs } from './rateLimit';
+import { composeRateKey, getClientIp, parseClientIp, rateLimit, rateLimitBySession, windowStartMs } from './rateLimit';
+
+describe('getClientIp behind a trusted proxy', () => {
+  const both = { 'cf-connecting-ip': '203.0.113.7', 'x-forwarded-for': '198.51.100.9' };
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    requestHeaders.current = {};
+  });
+
+  it('reads cf-connecting-ip when TRUSTED_PROXY=cloudflare', async () => {
+    vi.stubEnv('TRUSTED_PROXY', 'cloudflare');
+    requestHeaders.current = both;
+    expect(await getClientIp()).toBe('203.0.113.7');
+  });
+
+  it('ignores cf-connecting-ip when no proxy is trusted: any client can send that header', async () => {
+    vi.stubEnv('TRUSTED_PROXY', '');
+    requestHeaders.current = both;
+    expect(await getClientIp()).toBe('198.51.100.9');
+  });
+
+  it('falls back to the forwarded address when the request did not come through Cloudflare', async () => {
+    vi.stubEnv('TRUSTED_PROXY', 'cloudflare');
+    requestHeaders.current = { 'x-forwarded-for': '198.51.100.9' };
+    expect(await getClientIp()).toBe('198.51.100.9');
+  });
+});
 
 describe('parseClientIp', () => {
   it('returns the first IP from x-forwarded-for', () => {

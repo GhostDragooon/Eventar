@@ -128,7 +128,7 @@ export function TimePicker15({
                 className={
                   'mx-sm my-[0.125rem] rounded-full px-md py-sm cursor-pointer transition-colors text-center font-body-lg text-body-lg ' +
                   (isSelected
-                    ? 'bg-primary text-on-primary font-bold'
+                    ? 'bg-primary text-on-primary font-semibold'
                     : isHighlight
                     ? 'bg-surface-container-high text-on-surface'
                     : 'text-on-surface')

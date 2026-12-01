@@ -36,6 +36,20 @@ describe('ToastProvider / useToast', () => {
     expect(getByRole('status')).toHaveTextContent('3 events restored.');
   });
 
+  // A timer that fired after the page was gone broke a full test run (2026-11-15).
+  it('leaves no timer behind when it unmounts', () => {
+    vi.useFakeTimers();
+    const { getByText, unmount } = render(
+      <ToastProvider>
+        <Trigger tone="success" message="Saved." />
+      </ToastProvider>,
+    );
+    fireEvent.click(getByText('fire'));
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('auto-dismisses after the timeout', () => {
     vi.useFakeTimers();
     const { getByText, queryByRole } = render(

@@ -13,7 +13,8 @@
 // permanently undeletable (credit_ledger's NO ACTION FKs) — only the uncredited
 // control event is cleaned up.
 //
-// Gated: only runs under `pnpm test:rls` (RLS_TESTS=1).
+// Gated on RLS_TESTS. `pnpm test:rls` leaves this file out. It runs only in CI (job `ledger-tests`,
+// .github/workflows/replay-verify.yml).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { admin, createTestUser, type TestUser } from '../helpers/clients';
 import { mustDelete } from '../helpers/mustDelete';

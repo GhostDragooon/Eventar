@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
+import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import type { AgendaTopic } from '@/lib/agenda';
@@ -50,6 +51,8 @@ export default async function PublicEventPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  // A mistyped link is a permanent "no such event"; the database would refuse the id and show the crash page.
+  if (!z.guid().safeParse(id).success) notFound();
   const supabase = await supabaseServer();
   // Thrown, not swallowed: a discarded error fell through to notFound(), so a
   // practitioner opening the link from their confirmation email was told the
@@ -263,7 +266,7 @@ export default async function PublicEventPage({
 
       {/* §5 equal-gap rhythm: 480px column, every direct child shares 24px gap.
           Container padding matches the gap so page edges share the rhythm. */}
-      <div className="mx-auto flex w-full max-w-md flex-col gap-lg px-grid-margin py-xxl">
+      <div className="mx-auto flex w-full max-w-narrow flex-col gap-lg px-grid-margin py-xxl">
         {/* §9 status pill, top-left of its container, leading the title row. */}
         <StatusPill lifecycle={lifecycle} full={thisIsFull} />
 
@@ -460,7 +463,7 @@ function PartnerRow({
 }) {
   return (
     <div className="flex flex-col gap-xs">
-      <span className="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">
+      <span className="font-label-md text-label-md text-on-surface-variant">
         {label}
       </span>
       <div className="flex flex-wrap items-center gap-x-md gap-y-xs">

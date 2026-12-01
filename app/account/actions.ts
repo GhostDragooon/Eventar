@@ -20,6 +20,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { AVATAR_MAX_BYTES, isPicture } from '@/lib/imageSignature';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { rateLimitBySession } from '@/lib/rateLimit';
 import { getRequestOrigin } from '@/lib/origin';
@@ -821,7 +822,7 @@ export async function declareMyLicence(
 }
 
 // ---------------------------------------------------------------------------
-// uploadAvatar — optional, skippable photo at account creation (write-up
+// saveAvatar — optional, skippable photo at account creation (write-up
 // §3.2/§9). Uploads to the `avatars` bucket under the caller's own uid-
 // prefixed path (RLS on storage.objects scopes writes to that prefix —
 // migration 20260916010000) and stores the public URL on public.users.
@@ -835,12 +836,13 @@ export async function declareMyLicence(
 // before any surface actually displays these publicly.
 // ---------------------------------------------------------------------------
 
-const MAX_AVATAR_BYTES = 5 * 1024 * 1024; // 5MB
-const ALLOWED_AVATAR_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-
-export async function uploadAvatar(
-  formData: FormData,
-): Promise<AccountActionResult<{ avatar_url: string }>> {
+/**
+ * The browser uploads the photo straight to Storage (a 6 MB file is over the host's request limit for a Server
+ * Action), then calls this. It reads the stored object back, because the bucket checks only the declared type.
+ * ponytail: someone calling the Storage API directly skips the signature check; no surface shows avatars yet
+ * (docs/DEFERRED.md).
+ */
+export async function saveAvatar(): Promise<AccountActionResult<{ avatar_url: string }>> {
   const auth = await requirePractitionerSelf();
   if (!auth.ok) return { ok: false, error: auth.error };
 
@@ -854,29 +856,29 @@ export async function uploadAvatar(
       : { ok: false, error: 'rate_limited', retryAfterMs: rl.retryAfterMs };
   }
 
-  const file = formData.get('file');
-  if (!(file instanceof File) || file.size === 0) {
+  const supabase = await supabaseServer();
+  // Fixed, extension-less path (the object's content type carries the real MIME type): branching the path on the type
+  // left a same-user's old avatar.{other-ext} orphaned in storage forever on every re-upload.
+  const path = `${auth.userId}/avatar`;
+  const bucket = supabase.storage.from('avatars');
+
+  const { data: file, error: readError } = await bucket.download(path);
+  if (readError || !file) return { ok: false, error: 'db_error' };
+  if (file.size > AVATAR_MAX_BYTES || !(await isPicture(file))) {
+    const { error: removeError } = await bucket.remove([path]);
+    // An earlier photo lived at this path too, so the profile must not keep pointing at it.
+    const { error: clearError } = await supabase.from('users').update({ avatar_url: null }).eq('id', auth.userId);
+    if (removeError || clearError) {
+      console.error('[saveAvatar] cleanup failed', { userId: auth.userId, remove: removeError?.name, clear: clearError?.code });
+      return { ok: false, error: 'db_error' };
+    }
     return { ok: false, error: 'invalid_input' };
   }
-  if (file.size > MAX_AVATAR_BYTES) return { ok: false, error: 'invalid_input' };
-  if (!ALLOWED_AVATAR_TYPES.has(file.type)) return { ok: false, error: 'invalid_input' };
-
-  const supabase = await supabaseServer();
-  // Fixed, extension-less path (contentType carries the real MIME type,
-  // independent of the path string) — dev-review finding: branching the
-  // path on file.type left a same-user's old avatar.{other-ext} orphaned
-  // in storage forever on every re-upload with a different image type.
-  const path = `${auth.userId}/avatar`;
-
-  const { error: uploadError } = await supabase.storage
-    .from('avatars')
-    .upload(path, file, { upsert: true, contentType: file.type });
-  if (uploadError) return { ok: false, error: 'db_error' };
 
   // Cache-buster: the path is stable across re-uploads (upsert), so without
   // a varying query param the browser (or a CDN) may keep serving the prior
   // image at the same URL — dev-review finding.
-  const { data: publicUrlData } = supabase.storage.from('avatars').getPublicUrl(path);
+  const { data: publicUrlData } = bucket.getPublicUrl(path);
   const avatarUrl = `${publicUrlData.publicUrl}?v=${Date.now()}`;
 
   const { error: updateError } = await supabase

@@ -219,7 +219,7 @@ export default async function SurveyPage({
 
 function PageWrap({ children }: { children: React.ReactNode }) {
   return (
-    <div className="w-full max-w-md mx-auto px-grid-margin py-lg space-y-md">
+    <div className="w-full max-w-narrow mx-auto px-grid-margin py-lg space-y-md">
       {children}
     </div>
   );
@@ -243,7 +243,7 @@ function EmptyState({
       <div className="inline-flex items-center justify-center w-16 h-16 bg-secondary-container text-on-secondary-container rounded-full mb-sm" aria-hidden>
         <span className="material-symbols-outlined text-[calc(2rem*var(--text-scale))]">{icon}</span>
       </div>
-      <h1 className="font-headline-sm text-headline-sm text-on-surface">{title}</h1>
+      <h1 className="font-headline-lg text-headline-lg text-on-surface">{title}</h1>
       <p className="font-body-md text-body-md text-on-surface-variant max-w-sm mx-auto">
         {body}
       </p>

@@ -167,7 +167,7 @@ export function CreateEventWizard({ value, onChange, onReady }: Props) {
           )}
 
           <div className="flex justify-end pt-sm">
-            <Button type="button" onClick={handleBasicsContinue} className="min-h-11 font-label-md text-label-md">
+            <Button type="button" onClick={handleBasicsContinue} className="font-label-md text-label-md">
               Continue
             </Button>
           </div>
@@ -183,7 +183,7 @@ export function CreateEventWizard({ value, onChange, onReady }: Props) {
               type="button"
               variant="outline"
               onClick={() => setStepIndex(0)}
-              className="min-h-11 font-label-md text-label-md"
+              className="font-label-md text-label-md"
             >
               Back
             </Button>
@@ -191,7 +191,7 @@ export function CreateEventWizard({ value, onChange, onReady }: Props) {
               type="button"
               onClick={handleWhenContinue}
               disabled={!rangeComplete || Boolean(rangeError)}
-              className="min-h-11 font-label-md text-label-md"
+              className="font-label-md text-label-md"
             >
               Continue
             </Button>
@@ -227,11 +227,11 @@ export function CreateEventWizard({ value, onChange, onReady }: Props) {
               type="button"
               variant="outline"
               onClick={() => setStepIndex(1)}
-              className="min-h-11 font-label-md text-label-md"
+              className="font-label-md text-label-md"
             >
               Back
             </Button>
-            <Button type="button" onClick={handleCreate} className="min-h-11 font-label-md text-label-md">
+            <Button type="button" onClick={handleCreate} className="font-label-md text-label-md">
               Create event
             </Button>
           </div>
@@ -243,7 +243,7 @@ export function CreateEventWizard({ value, onChange, onReady }: Props) {
 
 function FieldLabel({ children, required }: { children: ReactNode; required?: boolean }) {
   return (
-    <span className="block font-label-md text-label-md uppercase tracking-wider text-on-surface mb-xs">
+    <span className="block font-label-md text-label-md text-on-surface mb-xs">
       {children}
       {required && (
         <span className="text-error ml-xs" aria-label="required">

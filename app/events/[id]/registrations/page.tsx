@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
+import { z } from 'zod';
 import Link from 'next/link';
 import { requireStaff, NotAuthorizedError, canManageEvent, canEditRegistrations, canEditRegistrationRoles, canRunDoor, canWriteEvent } from '@/lib/auth';
 import { NOT_EVENT_WRITER } from '@/lib/lifecycle/eventLifecycle';
@@ -42,6 +43,7 @@ export default async function RegistrationsPage({ params }: { params: Promise<{ 
     throw e;
   }
   const { id } = await params;
+  if (!z.guid().safeParse(id).success) notFound(); // a cut or mistyped address, not a database error
 
   const supabase = await supabaseServer();
   const { data: event, error: eventErr } = await supabase

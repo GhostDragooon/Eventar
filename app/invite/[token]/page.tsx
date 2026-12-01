@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { supabaseBrowser } from '@/lib/supabase/browser';
 import { signOutAndLeave } from '@/lib/signOut';
 import { acceptInvite } from './actions';
+import { INVALID_INVITE_LINK, isInviteToken } from './linkFailure';
 
 type View =
   | { kind: 'ready' }
@@ -29,7 +30,10 @@ export default function InviteAcceptPage() {
   const [email, setEmail] = useState<string | null>(null);
   const [view, setView] = useState<View>({ kind: 'ready' });
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<Failure | null>(null);
+  // A link that cannot be real is refused at once, not after the visitor signs in and presses Accept.
+  const [error, setError] = useState<Failure | null>(() =>
+    isInviteToken(token) ? null : { error: INVALID_INVITE_LINK, final: true },
+  );
   const headingRef = useRef<HTMLHeadingElement>(null);
   // The pressed button is disabled while the action runs, which drops keyboard
   // focus on <body>. When a retryable error lands, focus goes to the error itself:
@@ -135,27 +139,32 @@ export default function InviteAcceptPage() {
   // it, so say why and what to do next instead of leaving a live button.
   if (error?.final) {
     return (
-      <InviteFrame token={token}>
+      <InviteFrame>
         <span className="material-symbols-outlined text-[48px] text-on-surface-variant mb-md" aria-hidden>
           {error.alreadyMember ? 'group' : 'link_off'}
         </span>
-        <h1 ref={headingRef} tabIndex={-1} className="font-headline-md text-headline-md text-on-surface mb-sm text-balance outline-none">
+        <h1 ref={headingRef} tabIndex={-1} className="font-headline-lg text-headline-lg text-on-surface mb-sm text-balance outline-none">
           {error.alreadyMember ? "You’re already on this team" : "This invite can’t be used"}
         </h1>
-        <p className={cn('font-body-lg text-body-lg text-on-surface-variant', (error.alreadyMember || error.used) && 'mb-lg')}>
+        <p className="mb-lg font-body-lg text-body-lg text-on-surface-variant">
           {error.error}
         </p>
         {error.alreadyMember && (
-          <Button onClick={() => router.push('/dashboard')} className="min-h-11 w-full">
+          <Button onClick={() => router.push('/dashboard')} className="w-full">
             Go to dashboard
           </Button>
         )}
         {/* They may be the person who used this link: they joined, then reopened
             the email. "Ask your admin for a new one" is the wrong advice for them. */}
         {error.used && !error.alreadyMember && (
-          <Button variant="outline" onClick={() => router.push('/dashboard')} className="min-h-11 w-full">
+          <Button variant="outline" onClick={() => router.push('/dashboard')} className="w-full">
             Already joined? Go to your dashboard
           </Button>
+        )}
+        {!error.used && !error.alreadyMember && (
+          <Link href="/events" className={cn(buttonVariants(), 'min-h-11 w-full')}>
+            Browse events
+          </Link>
         )}
       </InviteFrame>
     );
@@ -165,12 +174,12 @@ export default function InviteAcceptPage() {
     return (
       <InviteFrame token={token}>
         <span className="material-symbols-outlined text-[48px] text-success mb-md" aria-hidden>check_circle</span>
-        <h1 ref={headingRef} tabIndex={-1} className="font-headline-md text-headline-md text-on-surface mb-sm text-balance outline-none">You’re in!</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="font-headline-lg text-headline-lg text-on-surface mb-sm text-balance outline-none">You’re in!</h1>
         <p className="font-body-lg text-body-lg text-on-surface-variant mb-lg [overflow-wrap:anywhere]">
           You’ve joined <strong>{view.orgName}</strong>
           {email ? ` as ${email}` : ''}.
         </p>
-        <Button onClick={() => router.push('/dashboard')} className="min-h-11 w-full">
+        <Button onClick={() => router.push('/dashboard')} className="w-full">
           Go to dashboard
         </Button>
       </InviteFrame>
@@ -181,7 +190,7 @@ export default function InviteAcceptPage() {
     return (
       <InviteFrame token={token}>
         <span className="material-symbols-outlined text-[48px] text-primary mb-md" aria-hidden>info</span>
-        <h1 ref={headingRef} tabIndex={-1} className="font-headline-md text-headline-md text-on-surface mb-md text-balance outline-none">
+        <h1 ref={headingRef} tabIndex={-1} className="font-headline-lg text-headline-lg text-on-surface mb-md text-balance outline-none">
           This email already has practitioner records
         </h1>
         <div className="mb-lg flex flex-col gap-md text-left font-body-lg text-body-lg text-on-surface-variant">
@@ -199,10 +208,10 @@ export default function InviteAcceptPage() {
         </div>
         {errorBlock}
         <div className="flex flex-col gap-sm">
-          <Button onClick={switchToAnotherEmail} disabled={pending} className="min-h-11 w-full">
+          <Button onClick={switchToAnotherEmail} disabled={pending} className="w-full">
             Use a different email
           </Button>
-          <Button variant="outline" onClick={() => accept(true)} disabled={pending} className="min-h-11 w-full">
+          <Button variant="outline" onClick={() => accept(true)} disabled={pending} className="w-full">
             Accept with this email anyway
           </Button>
         </div>
@@ -213,7 +222,7 @@ export default function InviteAcceptPage() {
   return (
     <InviteFrame token={token}>
       <span className="material-symbols-outlined text-[48px] text-primary mb-md" aria-hidden>group_add</span>
-      <h1 className="font-headline-md text-headline-md text-on-surface mb-sm text-balance">Join your team</h1>
+      <h1 className="font-headline-lg text-headline-lg text-on-surface mb-sm text-balance">Join your team</h1>
       <p className="font-body-lg text-body-lg text-on-surface-variant mb-lg">
         You’ve been invited to join an organisation on Eventar. Click below to accept.
         {signedIn === true && email && (
@@ -224,7 +233,7 @@ export default function InviteAcceptPage() {
       </p>
       {errorBlock}
       {signedIn === true && (
-        <Button onClick={() => accept(false)} disabled={pending} className="min-h-11 w-full">
+        <Button onClick={() => accept(false)} disabled={pending} className="w-full">
           {pending ? 'Joining…' : 'Accept invite'}
         </Button>
       )}
@@ -233,14 +242,15 @@ export default function InviteAcceptPage() {
   );
 }
 
-function InviteFrame({ token, children }: { token: string; children: React.ReactNode }) {
+/** `token` sends the header's Log in back to the invite; without it the header keeps its usual link. */
+function InviteFrame({ token, children }: { token?: string; children: React.ReactNode }) {
   return (
     // No `active` item: this page belongs to none of the nav entries, and
     // marking Home as "you are here" was wrong (as the organiser door, M1).
-    <SiteShell loginHref={`/login?next=${encodeURIComponent(`/invite/${token}`)}`}>
+    <SiteShell loginHref={token ? `/login?next=${encodeURIComponent(`/invite/${token}`)}` : undefined}>
       {/* py-xl, as the door pages have: the spacing token is xxl, so the py-2xl
           this had set no padding at all and the card sat under the sticky header. */}
-      <div className="mx-auto max-w-md px-md py-xl text-center">
+      <div className="mx-auto max-w-narrow px-md py-xl text-center">
         <div className="rounded-card border border-outline-variant bg-surface-container-lowest p-xl shadow-sm">
           {children}
         </div>

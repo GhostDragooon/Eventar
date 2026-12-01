@@ -43,7 +43,7 @@ export function MultiSelectCombobox({
                   variant="secondary"
                   size="sm"
                   onClick={() => toggle(id)}
-                  className="min-h-8 px-sm"
+                  className="px-sm"
                 >
                   {option.label}
                   <span className="ml-xs" aria-hidden>×</span>

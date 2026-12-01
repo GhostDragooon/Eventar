@@ -104,6 +104,12 @@ export default function RosterClient({
   initialSpeakerCheckins: SpeakerCheckinRow[];
 }) {
   const [roster, setRoster] = useState<RosterRow[]>(initialRoster);
+  // A check-in or walk-in revalidates this page: take the fresh rows, so the desk is right even when Realtime is not.
+  const [seen, setSeen] = useState(initialRoster);
+  if (seen !== initialRoster) {
+    setSeen(initialRoster);
+    setRoster(initialRoster);
+  }
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'attended' | 'registered'>('all');
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -138,29 +144,46 @@ export default function RosterClient({
 
   useEffect(() => {
     const client = supabaseBrowser();
-    const channel = client
-      .channel(`registrations:event=${eventId}`)
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'registrations', filter: `event_id=eq.${eventId}` },
-        payload => {
-          const next = payload.new as RosterRow;
-          setRoster(prev => prev.map(r => (r.id === next.id ? { ...r, ...next } : r)));
-        },
-      )
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'registrations', filter: `event_id=eq.${eventId}` },
-        payload => {
-          const newRow = payload.new as RosterRow;
-          setRoster(prev =>
-            [...prev, newRow].sort((a, b) => a.full_name.localeCompare(b.full_name)),
-          );
-        },
-      )
-      .subscribe();
+    let channel: ReturnType<typeof client.channel> | undefined;
+    let closed = false;
+    const join = () => {
+      if (closed) return;
+      channel = client
+        .channel(`registrations:event=${eventId}`)
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'registrations', filter: `event_id=eq.${eventId}` },
+          payload => {
+            const next = payload.new as RosterRow;
+            setRoster(prev => prev.map(r => (r.id === next.id ? { ...r, ...next } : r)));
+          },
+        )
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'registrations', filter: `event_id=eq.${eventId}` },
+          payload => {
+            const newRow = payload.new as RosterRow;
+            // Fresh server rows can arrive first. Then the desk already has this row, newer than the insert.
+            setRoster(prev =>
+              prev.some(r => r.id === newRow.id)
+                ? prev
+                : [...prev, newRow].sort((a, b) => a.full_name.localeCompare(b.full_name)),
+            );
+          },
+        )
+        .subscribe();
+    };
+    // Row security filters this feed by the token the join carries. A join sent before the session is read carries
+    // none and receives nothing, so the staff session goes on the socket first.
+    client.realtime
+      .setAuth()
+      .then(join)
+      .catch((error: unknown) => {
+        console.warn('[roster] live updates unavailable', error instanceof Error ? error.name : 'unknown');
+      });
     return () => {
-      client.removeChannel(channel);
+      closed = true;
+      if (channel) client.removeChannel(channel);
     };
   }, [eventId]);
 
@@ -231,18 +254,8 @@ export default function RosterClient({
         closedMessage={checkInClosed}
         onScanClick={() => setScannerOpen(true)}
         onManualSubmit={(code) => handleMark(code, 'manual')}
+        walkIn={{ onClick: () => setWalkInOpen(true), disabled: !canCheckIn }}
       />
-
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => setWalkInOpen(true)}
-        disabled={!canCheckIn}
-        aria-describedby={canCheckIn ? undefined : 'checkin-closed-note'}
-        className="self-start font-label-md text-label-md px-md py-sm"
-      >
-        + Walk-in
-      </Button>
 
       {walkInOpen && (
         <WalkInDialog
@@ -309,11 +322,11 @@ export default function RosterClient({
             />
           ) : (
             <>
-              <div className="grid grid-cols-[minmax(0,1fr)_110px_150px_90px] gap-md px-sm pb-xs font-label-md text-label-md text-on-surface-variant uppercase tracking-wider" aria-hidden>
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_6.875rem_9.375rem_5.625rem] record-head items-center gap-md px-sm font-label-md text-label-md text-on-surface-variant" aria-hidden>
                 <span>Attendee</span>
-                <span>Code</span>
+                <span className="max-sm:hidden">Code</span>
                 <span>Status</span>
-                <span>Method</span>
+                <span className="max-sm:hidden">Method</span>
               </div>
               <ul className="divide-y divide-surface-container-highest">
                 {filtered.map(r => (
@@ -392,14 +405,14 @@ function RosterRowItem({
   return (
     <li
       data-row-state={isRecent ? 'recent' : isAttended ? 'checked' : 'default'}
-      className={`grid grid-cols-[minmax(0,1fr)_110px_150px_90px] gap-md items-center py-sm px-sm transition-colors ${rowBg}`}
+      className={`grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_6.875rem_9.375rem_5.625rem] record-row gap-md items-center px-sm transition-colors ${rowBg}`}
     >
       <div className="min-w-0">
-        <p className="font-body-md text-body-md font-semibold text-on-surface truncate">
+        <p className="font-body-md text-body-md font-semibold text-on-surface break-words sm:truncate">
           {r.full_name}
         </p>
         {eligibility && ELIGIBILITY_NOTE[eligibility] && (
-          <p className="mt-[0.125rem] flex items-start gap-xs font-body-md text-[calc(0.75rem*var(--text-scale))] text-on-surface-variant">
+          <p className="mt-[0.125rem] flex items-start gap-xs font-body-md text-label-md text-on-surface-variant">
             <span
               className="material-symbols-outlined text-[calc(0.875rem*var(--text-scale))] leading-none mt-[0.125rem]"
               aria-hidden
@@ -410,7 +423,7 @@ function RosterRowItem({
           </p>
         )}
       </div>
-      <code className="font-body-md text-[calc(0.8125rem*var(--text-scale))] text-on-surface-variant tabular-nums">
+      <code className="font-body-md text-body-sm text-on-surface-variant tabular-nums max-sm:hidden">
         {r.registration_code}
       </code>
       {isAttended ? (
@@ -425,12 +438,12 @@ function RosterRowItem({
           onClick={onMark}
           disabled={isCancelled || checkInClosed != null}
           aria-describedby={checkInClosed && !isCancelled ? 'checkin-closed-note' : undefined}
-          className="justify-self-start min-h-11 px-md py-sm font-label-md text-label-md text-primary-ink"
+          className="justify-self-start px-md py-sm font-label-md text-label-md text-primary-ink"
         >
           Check in →
         </Button>
       )}
-      <span className="font-label-md text-label-md text-on-surface-variant normal-case tracking-normal">
+      <span className="font-label-md text-label-md text-on-surface-variant normal-case tracking-normal max-sm:hidden">
         {isAttended ? (r.check_in_method === 'qr' ? 'QR' : r.check_in_method === 'manual' ? 'Manual' : '\u2014') : '\u2014'}
       </span>
     </li>
@@ -539,7 +552,7 @@ function WalkInDialog({
           type="submit"
           disabled={submitting || closedMessage != null || missing != null}
           aria-describedby={missing && !closedMessage ? 'walkin-why' : undefined}
-          className="self-start min-h-11 px-md py-sm font-label-md text-label-md"
+          className="self-start px-md py-sm font-label-md text-label-md"
         >
           {submitting ? 'Registering…' : 'Register & check in'}
         </Button>

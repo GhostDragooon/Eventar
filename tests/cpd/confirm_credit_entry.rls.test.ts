@@ -7,12 +7,12 @@
 // Deliberately NOT in tests/cpd's test:rls-swept list. Every credit_earned
 // fixture this file creates via record_credit_entry becomes permanently
 // undeletable (credit_ledger's NO ACTION FKs) — same accepted-debt class as
-// attendance_issuance.rls.test.ts / event_freeze_trigger.rls.test.ts. Run
-// manually: RLS_TESTS=1 vitest run tests/cpd/confirm_credit_entry.rls.test.ts
-// — never against Seoul (tests/helpers/clients.ts hard-throws if
+// attendance_issuance.rls.test.ts / event_freeze_trigger.rls.test.ts.
+// Never run it against Seoul (tests/helpers/clients.ts hard-throws if
 // NEXT_PUBLIC_SUPABASE_URL isn't localhost).
 //
-// Gated: only runs under `pnpm test:rls`-style invocation (RLS_TESTS=1).
+// Gated on RLS_TESTS. `pnpm test:rls` leaves this file out. It runs only in CI (job `ledger-tests`,
+// .github/workflows/replay-verify.yml).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { admin, createTestUser, deleteTestUser, type TestUser } from '../helpers/clients';
 import { mustDelete } from '../helpers/mustDelete';

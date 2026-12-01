@@ -14,7 +14,7 @@
 //
 // Gated on RLS_TESTS. Local stack only: tests/helpers/clients.ts refuses otherwise.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { admin, createAnonClient, createTestUser, deleteTestUser, type TestUser } from '../helpers/clients';
+import { admin, createAnonClient, createTestUser, deleteTestUser, type TestUser, fixtureCode } from '../helpers/clients';
 import { mustDelete } from '../helpers/mustDelete';
 
 const ts = Date.now();
@@ -63,7 +63,7 @@ describe.skipIf(!process.env.RLS_TESTS)('get_org_participants — service-role o
       event_id: eventId,
       email: registrantEmail,
       full_name: 'Org Participants Registrant',
-      registration_code: `WK-OP${String(ts).slice(-5)}`,
+      registration_code: fixtureCode('OP'),
     });
     if (reg.error) throw new Error(`registration fixture: ${reg.error.message}`);
   }, 60_000);

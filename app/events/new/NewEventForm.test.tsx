@@ -833,7 +833,7 @@ describe('NewEventForm — create mode, publishing role and the saved-event link
   it('keeps every action-row button at a 44px touch target', () => {
     render(<NewEventForm {...createProps} submit={vi.fn(async () => ({ ok: true as const }))} />);
     for (const name of [/^cancel$/i, /save draft/i, /publish event/i]) {
-      expect(screen.getByRole('button', { name }).className, String(name)).toMatch(/(^|\s)min-h-11(\s|$)/);
+      expect(screen.getByRole('button', { name }).className, String(name)).toMatch(/(^|\s)h-11(\s|$)/);
     }
   });
 
@@ -1370,5 +1370,148 @@ describe('NewEventForm: Venue is marked required like its sibling fields', () =>
   it('shows the required asterisk on the Venue label', () => {
     render(<NewEventForm {...createBase} submit={okSubmit()} />);
     expect(screen.getByText('Venue').querySelector('[aria-label="required"]')).not.toBeNull();
+  });
+});
+
+// Ivan 2026-11-27, pick 1C: on a phone the progress block is a slim bar that says what still blocks a save.
+describe('NewEventForm: progress bar and ticks', () => {
+  const strip = () => screen.getByRole('list', { name: 'Form progress' });
+  const phoneBar = () => screen.getByRole('group', { name: 'Form progress' });
+  const ticks = () => strip().querySelectorAll('svg.lucide-check').length;
+  const edit = (extra: Partial<typeof initialEvent> & Record<string, unknown> = {}, blocks: InitialBlock[] = []) =>
+    render(
+      <NewEventForm
+        mode="edit"
+        eventId="11111111-2222-4333-8444-555555555555"
+        initialEvent={{ ...initialEvent, ...extra }}
+        initialBlocks={blocks}
+        submit={vi.fn(async () => ({ ok: true as const }))}
+      />,
+    );
+
+  it('ticks no section on an empty form, optional ones included', () => {
+    render(<NewEventForm mode="create" cpdBodies={[]} cpdBodiesUnavailable={false} submit={vi.fn()} />);
+    expect(ticks()).toBe(0);
+    expect(within(phoneBar()).getByText('0 of 2 required')).toBeInTheDocument();
+    expect(within(phoneBar()).getByRole('button', { name: 'Go to Basics' })).toBeInTheDocument();
+  });
+
+  it('names the next required section and scrolls to it', () => {
+    const scrolled: string[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.querySelector('h2')?.textContent ?? '');
+    };
+    try {
+      render(<NewEventForm mode="create" cpdBodies={[]} cpdBodiesUnavailable={false} submit={vi.fn()} />);
+      fireEvent.change(screen.getByPlaceholderText('e.g. Annual cardiology update'), { target: { value: 'Update' } });
+      expect(within(phoneBar()).getByText('1 of 2 required')).toBeInTheDocument();
+      fireEvent.click(within(phoneBar()).getByRole('button', { name: 'Go to Date & venue' }));
+      expect(scrolled).toHaveLength(1);
+      expect(scrolled[0]).toContain('Date & venue');
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  it('drops the Go button when both required sections are done', () => {
+    edit();
+    expect(within(phoneBar()).getByText('2 of 2 required')).toBeInTheDocument();
+    expect(within(phoneBar()).queryByRole('button')).toBeNull();
+    expect(ticks()).toBe(2);
+  });
+
+  it('ticks an optional section once it is filled', () => {
+    edit(
+      { hero_image_url: 'https://example.test/hero.png', registration_close_at: buildIso(EVENT_DATE, '08:00'), checkin_modes: { staff: true, self_serve: true } },
+      initialBlocks,
+    );
+    expect(ticks()).toBe(6);
+  });
+});
+
+// Walk r5 (pick 5A): "partner.example" came back as "hosted_by.0.url" with two messages, and no field was marked.
+describe('NewEventForm: a partner link that is not a web address', () => {
+  it('says which link in plain words, marks the field, and sends nothing until it is fixed', async () => {
+    const submit = vi.fn(async () => ({ ok: true as const }));
+    render(
+      <NewEventForm
+        mode="edit"
+        eventId="11111111-2222-4333-8444-555555555555"
+        initialEvent={{
+          ...initialEvent,
+          hosted_by: [{ name: 'Good Host', url: 'https://good.example' }, { name: 'Bad Host', url: 'partner.example' }],
+          organized_by: [{ name: 'Bad Organiser', url: 'ftp://files.example' }],
+        }}
+        initialBlocks={initialBlocks}
+        submit={submit}
+      />,
+    );
+    const bad = screen.getByRole('textbox', { name: 'Hosted by 2 URL' });
+    expect(bad).not.toHaveAttribute('aria-invalid');
+
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Hosted by 2 link: enter a full web address that starts with https:// or http://.',
+    );
+    expect(bad).toHaveAttribute('aria-invalid', 'true');
+    expect(bad).toHaveAccessibleDescription('Enter a full web address that starts with https:// or http://.');
+    expect(screen.getByRole('textbox', { name: 'Organised by 1 URL' })).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('textbox', { name: 'Hosted by 1 URL' })).not.toHaveAttribute('aria-invalid');
+    expect(submit).not.toHaveBeenCalled();
+
+    fireEvent.change(bad, { target: { value: 'https://bad.example' } });
+    expect(bad).not.toHaveAttribute('aria-invalid');
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/^.*Organised by 1 link:/);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Organised by 1 URL' }), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await waitFor(() => expect(submit).toHaveBeenCalledOnce());
+  });
+});
+
+// Review pick 2A, 2026-11-30: a long link was told it needs https, the page stayed by Save, a nameless link was dropped.
+describe('NewEventForm: partner link refusals', () => {
+  const withHost = (host: { name: string; url: string }, submit = vi.fn(async () => ({ ok: true as const }))) => {
+    render(
+      <NewEventForm
+        mode="edit"
+        eventId="11111111-2222-4333-8444-555555555555"
+        initialEvent={{ ...initialEvent, hosted_by: [host] }}
+        initialBlocks={initialBlocks}
+        submit={submit}
+      />,
+    );
+    return { submit, url: screen.getByRole('textbox', { name: 'Hosted by 1 URL' }) };
+  };
+  const save = () => fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+  it('moves to the bad field, and the message clears when the field is edited', async () => {
+    const { url } = withHost({ name: 'Bad Host', url: 'partner.example' });
+    save();
+    await waitFor(() => expect(url).toHaveFocus());
+    fireEvent.change(url, { target: { value: 'partner.exampl' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(url).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('says a long link is too long, not that it needs https', () => {
+    const { url, submit } = withHost({ name: 'Long Host', url: 'https://partner.example/' + 'a'.repeat(500) });
+    save();
+    expect(screen.getByRole('alert')).toHaveTextContent('Hosted by 1 link: use a web address of 500 characters or fewer.');
+    expect(url).toHaveAccessibleDescription('Use a web address of 500 characters or fewer.');
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('refuses a link with no partner name instead of dropping it', async () => {
+    const { url, submit } = withHost({ name: '', url: 'https://partner.example' });
+    save();
+    expect(screen.getByRole('alert')).toHaveTextContent('Hosted by 1 link: add a name for this link, or clear the link.');
+    expect(url).toHaveAccessibleDescription('Add a name for this link, or clear the link.');
+    expect(submit).not.toHaveBeenCalled();
+    fireEvent.change(url, { target: { value: '' } });
+    save();
+    await waitFor(() => expect(submit).toHaveBeenCalledOnce());
   });
 });

@@ -38,6 +38,12 @@ export function windowStartMs(nowMs: number, windowMs: number): number {
  * which needs the IP as a DB-function parameter, not just a rateLimit key. */
 export async function getClientIp(): Promise<string> {
   const h = await headers();
+  // Behind Cloudflare the forwarded address is Cloudflare's own, and cf-connecting-ip holds the client. Until
+  // TRUSTED_PROXY is set there, every per-IP limit is shared by many clients.
+  // Only trusted when TRUSTED_PROXY says so: it is safe only while the origin refuses non-Cloudflare traffic
+  // (docs/plans/stage8-launch-runbook.md).
+  const viaCloudflare = process.env.TRUSTED_PROXY === 'cloudflare' ? h.get('cf-connecting-ip') : null;
+  if (viaCloudflare) return viaCloudflare;
   return parseClientIp({
     xff: h.get('x-forwarded-for'),
     xRealIp: h.get('x-real-ip'),
@@ -103,6 +109,22 @@ export async function rateLimit(
     remaining: Math.max(0, opts.max - result.count),
     resetAt: new Date(winStart + opts.windowMs),
   };
+}
+
+/**
+ * An escalating wait for one key: 5 free tries, then 1, 5, 15 minutes between tries, starting again after a quiet
+ * hour. The rule lives in SQL (rate_limit_backoff) so it is atomic. Fails open, like rateLimit.
+ */
+export async function rateLimitBackoff(key: string): Promise<{ allowed: true } | { allowed: false; retryAfterMs: number }> {
+  const { data, error } = await supabaseAdmin().rpc('rate_limit_backoff', { p_key: key });
+  if (error) {
+    const e = error as { code?: string; message?: string };
+    // Scope only, never the full key (see rateLimit).
+    console.error('[rateLimit] check failed; failing open', { scope: key.split(':')[0], code: e.code, message: e.message });
+    return { allowed: true };
+  }
+  const result = data as { allowed: boolean; retry_after_ms: number };
+  return result.allowed ? { allowed: true } : { allowed: false, retryAfterMs: result.retry_after_ms };
 }
 
 /**

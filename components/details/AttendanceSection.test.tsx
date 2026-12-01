@@ -59,6 +59,19 @@ describe('AttendanceSection — live operator view', () => {
     expect(getByText(/Live · 3 of 10 checked in/)).toBeInTheDocument();
   });
 
+  // Ivan's screenshot, 2026-11-29: the rows read "0 QR / By QR", one thing twice, and the header meta broke in two.
+  it('names each split row once and keeps the header meta whole', () => {
+    const { queryByText, getByText, container } = render(
+      <AttendanceSection {...baseProps} lifecycle="live" attended={3} checkIns={checkIns} />,
+    );
+    expect(queryByText('QR', { exact: true })).toBeNull();
+    expect(queryByText('manual', { exact: true })).toBeNull();
+    const meta = getByText(/Live · 3 of 10 checked in/);
+    expect(meta.className).toContain('whitespace-nowrap');
+    expect(meta.parentElement!.className).toContain('flex-wrap');
+    expect(container.querySelector('section')!.className).toContain('mt-lg');
+  });
+
   it('renders the arrivals histogram with a peak label', () => {
     const { getByText } = render(
       <AttendanceSection {...baseProps} lifecycle="live" attended={3} checkIns={checkIns} />,

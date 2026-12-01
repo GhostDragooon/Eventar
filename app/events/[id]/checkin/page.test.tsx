@@ -7,7 +7,7 @@ const h = vi.hoisted(() => ({
   role: 'organiser_member' as string,
   rpcError: null as { code: string } | null,
   rosterProps: null as null | { eligibilityUnavailable: boolean },
-  event: { id: 'e1', title: 'Cardio Update 2026', start_time: '2026-11-10T01:00:00Z', end_time: '2026-11-10T03:00:00Z', timezone: 'Asia/Hong_Kong', venue_name: 'HKCC', status: 'published', max_attendees: null, registration_close_at: null, registration_open_at: null, organisation_id: 'org1', created_by: 'u1' },
+  event: { id: 'eeeeeeee-0000-4000-8000-000000000001', title: 'Cardio Update 2026', start_time: '2026-11-10T01:00:00Z', end_time: '2026-11-10T03:00:00Z', timezone: 'Asia/Hong_Kong', venue_name: 'HKCC', status: 'published', max_attendees: null, registration_close_at: null, registration_open_at: null, organisation_id: 'org1', created_by: 'u1' },
 }));
 
 vi.mock('server-only', () => ({}));
@@ -38,7 +38,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import StaffCheckinPage from './page';
 
 afterEach(cleanup);
-const open = async () => render(await StaffCheckinPage({ params: Promise.resolve({ id: 'e1' }) }));
+const open = async () => render(await StaffCheckinPage({ params: Promise.resolve({ id: 'eeeeeeee-0000-4000-8000-000000000001' }) }));
 
 describe('Check-in page header', () => {
   const EDIT_ALL = "Live capture only: scan, enter a code or add a walk-in. To edit a person’s details or roles, open Registrations.";
@@ -50,7 +50,7 @@ describe('Check-in page header', () => {
     h.role = role;
     await open();
     expect(screen.getByText(EDIT_ALL)).toBeTruthy();
-    expect(screen.getByRole('link', { name: /^Registrations/ })).toHaveAttribute('href', '/events/e1/registrations');
+    expect(screen.getByRole('link', { name: /^Registrations/ })).toHaveAttribute('href', '/events/eeeeeeee-0000-4000-8000-000000000001/registrations');
   });
 
   // Q51 (Ivan, 2026-11-07): an organiser_admin acts on every event in its organisation; a member only on its own.

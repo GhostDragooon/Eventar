@@ -311,7 +311,7 @@ export default async function SelfCheckinPage({
 
 function PageWrap({ children }: { children: React.ReactNode }) {
   return (
-    <div className="w-full max-w-md mx-auto px-grid-margin py-lg flex flex-col gap-lg">
+    <div className="w-full max-w-narrow mx-auto px-grid-margin py-lg flex flex-col gap-lg">
       {children}
     </div>
   );
@@ -380,7 +380,7 @@ function PassView({
     <>
       <header className="flex flex-col gap-xs">
         {/* Function-leads eyebrow: PASS · {event}. */}
-        <p className="text-label-md font-semibold uppercase tracking-[0.18em] m-0">
+        <p className="text-label-md font-semibold m-0">
           <span className="text-[color:var(--on-primary-container)]">Pass</span>
           <span className="text-on-surface-variant"> · {event.title}</span>
         </p>
@@ -399,7 +399,7 @@ function PassView({
             guesses a code (Phase-8 gate 1). The event above + QR below identify
             the pass without naming its holder. */}
         <div className="flex items-baseline justify-between px-lg pt-md pb-sm">
-          <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Check-in pass</span>
+          <span className="font-label-md text-label-md text-on-surface-variant">Check-in pass</span>
         </div>
 
         {/* Notched divider (ticket perforation). */}
@@ -420,13 +420,13 @@ function PassView({
             className="rounded-control border-2 border-[#4ADE80] bg-white p-xs"
           />
           <div className="text-center">
-            <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider mb-xs m-0">
+            <p className="font-label-md text-label-md text-on-surface-variant mb-xs m-0">
               Manual check-in code
             </p>
-            <code className="font-mono font-extrabold text-[calc(1.625rem*var(--text-scale))] tracking-[0.14em] text-[color:var(--on-primary-container)]">
+            <code className="font-mono font-bold text-headline-lg tracking-[0.14em] text-[color:var(--on-primary-container)]">
               {code}
             </code>
-            <p className="font-body-md text-[calc(0.75rem*var(--text-scale))] text-on-surface-variant mt-xs m-0">
+            <p className="font-body-md text-label-md text-on-surface-variant mt-xs m-0">
               If the QR won’t scan, give reception this code instead.
             </p>
           </div>
@@ -589,7 +589,7 @@ function CheckedInView({
           </span>
         </p>
       )}
-      <Link href="/events" className="text-primary-ink hover:underline font-semibold text-center">
+      <Link href="/events" className="tap-44 text-primary-ink hover:underline font-semibold text-center">
         Browse events
       </Link>
     </>

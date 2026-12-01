@@ -142,7 +142,7 @@ export function RegistrationSection({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">{label}</p>
+      <p className="font-label-md text-label-md text-on-surface-variant">{label}</p>
       <p className="font-title-lg text-title-lg text-on-surface">{value}</p>
     </div>
   );

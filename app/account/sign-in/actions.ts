@@ -14,6 +14,7 @@
 
 import { supabaseAnonServer } from '@/lib/supabase/server';
 import { getRequestOrigin } from '@/lib/origin';
+import { magicLinkRefusal } from '@/lib/doorRateLimit';
 import { attendeeNextPath } from './attendeeNext';
 
 export async function sendAttendeeMagicLink(
@@ -23,6 +24,10 @@ export async function sendAttendeeMagicLink(
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
     return { error: 'Please enter a valid email address.' };
   }
+
+  // A limited caller is told how long to wait; the text is the same for any address.
+  const refusal = await magicLinkRefusal(email);
+  if (refusal) return { error: refusal };
 
   // Optional post-sign-in destination the caller passed as a hidden form
   // field. attendeeNextPath (./attendeeNext.ts) is the open-redirect guard
@@ -37,8 +42,9 @@ export async function sendAttendeeMagicLink(
   const supabase = await supabaseAnonServer();
 
   // shouldCreateUser: true — attendees who have never signed in yet must
-  // be able to create their account from this door. Staff /login sets it
-  // to whatever the shared helper defaults to (also true) — same posture.
+  // be able to create their account from this door. Staff /login keeps the
+  // default (also true): a provisioned or invited staff member has no auth
+  // user until that first link, so turning it off would lock them out.
   // emailRedirectTo carries ?next=<path> so /auth/callback lands the
   // attendee where the caller intended (default /account); the callback
   // re-validates the param.

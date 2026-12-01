@@ -86,7 +86,7 @@ export function EmailDeliveryStrip({
   return (
     <section
       aria-labelledby="email-delivery-heading"
-      className="mt-md rounded-xl border border-outline-variant bg-surface-container-low p-md"
+      className="mt-lg mb-lg rounded-xl border border-outline-variant bg-surface-container-low p-md"
     >
       <div className="flex items-baseline gap-sm flex-wrap">
         <h3 id="email-delivery-heading" className="text-body-md font-semibold text-on-surface">
@@ -111,10 +111,10 @@ export function EmailDeliveryStrip({
       <div className="mt-sm overflow-x-auto">
         <table className="w-full text-body-sm">
           <thead>
-            <tr className="text-label-md text-on-surface-variant">
-              <th scope="col" className="text-left font-normal pb-xs pr-md">Purpose</th>
+            <tr className="record-head text-label-md text-on-surface-variant">
+              <th scope="col" className="text-left font-normal pr-xs sm:pr-md">Purpose</th>
               {STATUS_ORDER.map((s) => (
-                <th key={s} scope="col" className="text-right font-normal pb-xs px-md tabular-nums">
+                <th key={s} scope="col" className="text-right font-normal px-xs sm:px-md tabular-nums">
                   {STATUS_LABEL[s]}
                 </th>
               ))}
@@ -122,15 +122,15 @@ export function EmailDeliveryStrip({
           </thead>
           <tbody>
             {PURPOSES.map((p) => (
-              <tr key={p} className="border-t border-outline-variant">
-                <th scope="row" className="text-left font-normal py-xs pr-md text-on-surface">
+              <tr key={p} className="record-row border-t border-outline-variant">
+                <th scope="row" className="text-left font-normal pr-xs sm:pr-md text-on-surface">
                   {PURPOSE_LABEL[p]}
                 </th>
                 {STATUS_ORDER.map((s) => (
                   <td
                     key={s}
                     className={
-                      'text-right py-xs px-md tabular-nums ' +
+                      'text-right px-xs sm:px-md tabular-nums ' +
                       (counts[p][s] > 0 ? STATUS_TONE[s] : 'text-on-surface-variant')
                     }
                   >

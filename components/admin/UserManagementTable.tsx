@@ -29,9 +29,9 @@ export function UserManagementTable({
         <label className="relative">
           <span className="sr-only">Search users</span>
           <span className="material-symbols-outlined absolute left-sm top-1/2 -translate-y-1/2 text-on-surface-variant" aria-hidden>search</span>
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search users" className="min-h-11 w-full pl-xl pr-md" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search users" className="w-full pl-xl pr-md" />
         </label>
-        <Button type="button" onClick={onCreate} className="min-h-11 px-lg">
+        <Button type="button" onClick={onCreate} className="px-lg">
           <span className="material-symbols-outlined align-middle" aria-hidden>person_add</span>
           Create user
         </Button>
@@ -61,7 +61,7 @@ export function UserManagementTable({
                 <td className="p-md text-on-surface">{user.role}</td>
                 <td className="p-md"><StatusBadge status={user.status} /></td>
                 <td className="p-md text-right">
-                  <Button type="button" variant="ghost" onClick={() => onOpen(user.id)} className="min-h-11 px-md text-primary-ink">
+                  <Button type="button" variant="ghost" onClick={() => onOpen(user.id)} className="px-md text-primary-ink">
                     Open
                   </Button>
                 </td>

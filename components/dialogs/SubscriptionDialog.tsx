@@ -37,7 +37,7 @@ export function SubscriptionDialog({
     >
       <div className="space-y-xs">
         <label htmlFor={emailId} className="text-on-surface">Email address</label>
-        <Input id={emailId} type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="min-h-11" aria-invalid={Boolean(error) || undefined} />
+        <Input id={emailId} type="email" value={email} onChange={(event) => setEmail(event.target.value)} aria-invalid={Boolean(error) || undefined} />
       </div>
       {error && <p role="alert" className="mt-sm text-error">{error}</p>}
     </Dialog>

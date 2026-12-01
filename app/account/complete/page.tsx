@@ -18,8 +18,10 @@
 // reserved for /review-animations).
 //
 // This page does NOT run the isAccountComplete redirect guard itself (that
-// would infinite-loop). If the caller is ALREADY complete, it redirects
-// to /account instead of showing the flow again.
+// would infinite-loop). If the caller is ALREADY complete AND has declared a
+// licence, it redirects instead of showing the flow again. A complete account
+// with no licence stays and resumes at step 4: a reload there must keep the
+// licence and photo step, and the photo can be added nowhere else.
 //
 // That guard must not fire on a Server Action's own re-render of this same
 // route: whichever step saves last flips completeness to true (usually the
@@ -75,7 +77,7 @@ export default async function CompleteAccountPage({
   const emailConfirmed = authRes.user.email_confirmed_at != null;
   const completeness = await isAccountComplete(authRes.user.id, emailConfirmed);
   const isActionRerender = (await headers()).has('next-action');
-  if (completeness.complete && !isActionRerender) {
+  if (completeness.complete && completeness.licence && !isActionRerender) {
     redirect(landing ?? '/account/registrations');
   }
 
@@ -117,7 +119,7 @@ export default async function CompleteAccountPage({
 
   return (
     <AccountShell variant="onboarding" email={authRes.user.email ?? undefined}>
-      <div className="mx-auto w-full max-w-2xl px-grid-margin py-xl">
+      <div className="mx-auto w-full max-w-reading px-grid-margin py-xl">
         <CompleteClient
           initialStep={initialStep}
           initialAccount={accountResult.data.account}

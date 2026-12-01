@@ -56,10 +56,10 @@ export function FunnelCard({
                 color: 'var(--color-on-primary)',
               }}
             >
-              <p className="text-label-md font-label-md uppercase tracking-wide opacity-90">
+              <p className="text-label-md font-label-md opacity-90">
                 {step.label}
               </p>
-              <p className="font-display text-3xl font-bold leading-none">{step.count}</p>
+              <p className="font-display text-headline-lg font-bold leading-none">{step.count}</p>
               {step.pctOfPrev !== null && (
                 <p className="text-label-sm opacity-90">
                   {step.pctOfPrev}% of {steps[i - 1].label.toLowerCase()}

@@ -14,7 +14,7 @@
 // org-scoped policy WOULD have shown). Gated on RLS_TESTS; local stack only (tests/helpers/clients.ts).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { admin, createAnonClient, createTestUser, deleteTestUser, sqlSuperuserQuery, type TestUser } from '../helpers/clients';
+import { admin, createAnonClient, createTestUser, deleteTestUser, sqlSuperuserQuery, type TestUser, fixtureCode } from '../helpers/clients';
 import { mustDelete } from '../helpers/mustDelete';
 
 const ts = Date.now();
@@ -109,7 +109,7 @@ describe.skipIf(!process.env.RLS_TESTS)('cross-organisation read scope: people, 
       user_id: subject.id,
       email: subject.email,
       full_name: 'Read scope subject',
-      registration_code: `WK-XO${n}${String(ts).slice(-5)}`,
+      registration_code: fixtureCode(`XO${n}`),
     });
     if (reg.error) throw new Error(`registration fixture: ${reg.error.message}`);
   }

@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({
   staff: { id: 'u1', email: 'a@b.co', role: 'organiser_admin', organisation_id: 'org1' },
   roster: [] as Record<string, unknown>[],
   clientProps: null as null | { rows: { id: string }[] },
-  event: { id: 'e1', title: 'Cardio Update 2026', start_time: '2026-11-10T01:00:00Z', end_time: '2026-11-10T03:00:00Z', timezone: 'Asia/Hong_Kong', organisation_id: 'org1', created_by: 'u1', deleted_at: null as string | null },
+  event: { id: 'eeeeeeee-0000-4000-8000-000000000001', title: 'Cardio Update 2026', start_time: '2026-11-10T01:00:00Z', end_time: '2026-11-10T03:00:00Z', timezone: 'Asia/Hong_Kong', organisation_id: 'org1', created_by: 'u1', deleted_at: null as string | null },
 }));
 
 vi.mock('server-only', () => ({}));
@@ -55,19 +55,19 @@ afterEach(() => {
 
 describe('Registrations page header', () => {
   it('says what the page is for and points at Check-in, instead of repeating the event title', async () => {
-    render(await RegistrationsPage({ params: Promise.resolve({ id: 'e1' }) }));
+    render(await RegistrationsPage({ params: Promise.resolve({ id: 'eeeeeeee-0000-4000-8000-000000000001' }) }));
     expect(screen.getByRole('heading', { level: 1, name: 'Registrations' })).toBeTruthy();
     expect(screen.getByText('Everyone registered for this event. Edit contact details and roles here. To check people in, open Check-in.')).toBeTruthy();
     // The title still shows once, in the breadcrumb, not as a second subtitle.
     expect(screen.getAllByText('Cardio Update 2026')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: /^Check-in/ })).toHaveAttribute('href', '/events/e1/checkin');
+    expect(screen.getByRole('link', { name: /^Check-in/ })).toHaveAttribute('href', '/events/eeeeeeee-0000-4000-8000-000000000001/checkin');
   });
 
   // Instruction copy follows the same gate as the controls: a sentence that tells the viewer to edit or to check
   // people in is only shown to a role that can (canEditRegistrations / canEditRoles / canCheckIn).
   const subtitle = async (over: Partial<typeof h.staff>) => {
     h.staff = { ...h.staff, ...over };
-    const { container } = render(await RegistrationsPage({ params: Promise.resolve({ id: 'e1' }) }));
+    const { container } = render(await RegistrationsPage({ params: Promise.resolve({ id: 'eeeeeeee-0000-4000-8000-000000000001' }) }));
     return container.querySelector('header p')?.textContent;
   };
 
@@ -107,12 +107,12 @@ describe('Registrations page header', () => {
 describe('Registrations page data', () => {
   it('is not found for a soft-deleted event, so no edit can be tried against it (dev m3)', async () => {
     h.event.deleted_at = '2026-10-01T00:00:00Z';
-    await expect(RegistrationsPage({ params: Promise.resolve({ id: 'e1' }) })).rejects.toThrow('NEXT_NOT_FOUND');
+    await expect(RegistrationsPage({ params: Promise.resolve({ id: 'eeeeeeee-0000-4000-8000-000000000001' }) })).rejects.toThrow('NEXT_NOT_FOUND');
   });
 
   it('lists every registration past the 1000-row cap, not the first 1000 (dev m2)', async () => {
     h.roster = Array.from({ length: 2300 }, (_, i) => ({ id: `r${i}`, status: 'registered', registered_at: '2026-10-01T00:00:00Z', check_in_at: null, user_id: null }));
-    render(await RegistrationsPage({ params: Promise.resolve({ id: 'e1' }) }));
+    render(await RegistrationsPage({ params: Promise.resolve({ id: 'eeeeeeee-0000-4000-8000-000000000001' }) }));
     expect(h.clientProps?.rows).toHaveLength(2300);
     expect(new Set(h.clientProps?.rows.map((r) => r.id)).size).toBe(2300);
   });

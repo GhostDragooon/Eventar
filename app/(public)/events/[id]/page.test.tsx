@@ -289,3 +289,10 @@ describe('/events/[id] page — open events offered when this one is full', () =
     await expect(renderPage()).rejects.toThrow('boom');
   });
 });
+
+// A mistyped link reached the database as an invalid uuid and showed the crash page.
+describe('PublicEventPage: a link that is not an event id', () => {
+  it('is the 404 page', async () => {
+    await expect(PublicEventPage({ params: Promise.resolve({ id: 'not-a-uuid' }) })).rejects.toThrow('notFound');
+  });
+});

@@ -97,7 +97,7 @@ export default async function AccountPage() {
 
   return (
     <AccountShell>
-      <div className="mx-auto w-full max-w-2xl px-grid-margin py-xl">
+      <div className="mx-auto w-full max-w-reading px-grid-margin py-xl">
         <AccountClient
           initialAccount={result.data.account}
           initialProfile={result.data.profile}

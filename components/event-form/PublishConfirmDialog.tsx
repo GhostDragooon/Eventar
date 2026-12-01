@@ -45,13 +45,13 @@ export function PublishConfirmDialog({
       describedById={listId}
       footer={
         <>
-          <Button type="button" variant="outline" className="min-h-11 px-md" onClick={() => onOpenChange(false)} disabled={pending} focusableWhenDisabled>
+          <Button type="button" variant="outline" className="px-md" onClick={() => onOpenChange(false)} disabled={pending} focusableWhenDisabled>
             {blocked ? 'Close' : 'Keep editing'}
           </Button>
           {!blocked && (
             <Button
               type="button"
-              className="min-h-11 px-md font-label-md text-label-md text-on-primary! aria-disabled:opacity-50"
+              className="px-md font-label-md text-label-md text-on-primary! aria-disabled:opacity-50"
               onClick={() => { if (!pending) onConfirm(); }}
               disabled={pending}
               focusableWhenDisabled

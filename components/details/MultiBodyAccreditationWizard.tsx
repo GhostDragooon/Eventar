@@ -249,7 +249,7 @@ export function MultiBodyAccreditationWizard({ eventId, startTime, bodies, bodyD
               }`}
             >
               <span
-                className={`flex size-5 items-center justify-center rounded-full text-[11px] font-semibold ${
+                className={`flex size-5 items-center justify-center rounded-full text-label-md font-semibold ${
                   step === i ? 'bg-primary-ink text-on-primary' : 'bg-surface-container-high text-on-surface-variant'
                 }`}
               >
@@ -276,7 +276,7 @@ export function MultiBodyAccreditationWizard({ eventId, startTime, bodies, bodyD
               <li key={g.id} className="rounded-lg border border-outline-variant bg-surface px-md py-sm">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-body-md font-medium text-on-surface">{bodyLabel(bodyDirectory, g.bodyId)}</p>
+                    <p className="text-body-md font-semibold text-on-surface">{bodyLabel(bodyDirectory, g.bodyId)}</p>
                     <p className="text-label-md text-on-surface-variant">
                       {g.awardScheme === 'proportional' ? 'Proportional' : 'Explicit per-day schedule'} · {g.unit ?? 'hours'}
                       {g.categoryCode ? ` · category ${g.categoryCode}` : ''}
@@ -440,7 +440,7 @@ export function MultiBodyAccreditationWizard({ eventId, startTime, bodies, bodyD
           {groups.map((g) => (
             <div key={g.id} className="rounded-lg border border-outline-variant p-md">
               <div className="flex items-center gap-xs">
-                <span className="flex size-5 items-center justify-center rounded-full bg-primary-container text-[11px] font-semibold text-on-primary-container" aria-hidden="true">
+                <span className="flex size-5 items-center justify-center rounded-full bg-primary-container text-label-md font-semibold text-on-primary-container" aria-hidden="true">
                   ✓
                 </span>
                 <h3 className="text-body-md font-semibold text-on-surface">{bodyLabel(bodyDirectory, g.bodyId)}</h3>

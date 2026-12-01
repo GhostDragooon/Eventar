@@ -223,7 +223,7 @@ describe('no-licence banner (Registrations and Check-in)', () => {
     loaded.licenceMissing = true;
     render(await Page());
     expect(screen.getByText(/Account setup is not finished/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Add a licence' })).toHaveAttribute('href', '/account/profile');
+    expect(screen.getByRole('link', { name: 'Add a licence' })).toHaveAttribute('href', '/account/profile#licences');
   });
 });
 

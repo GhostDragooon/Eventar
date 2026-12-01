@@ -48,7 +48,7 @@ export function ClaimClient({
   return (
     <div className="space-y-md">
       <header className="space-y-xs">
-        <p className="text-label-md font-semibold uppercase tracking-[0.18em] m-0">
+        <p className="text-label-md font-semibold m-0">
           <span className="text-[color:var(--on-primary-container)]">Account</span>
         </p>
         <h1 className="font-headline-lg text-headline-lg text-on-surface m-0">
@@ -64,12 +64,12 @@ export function ClaimClient({
           >
             <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">link</span>
           </div>
-          <div className="flex-1">
-            <h2 className="font-headline-sm text-[calc(1.25rem*var(--text-scale))] text-on-surface m-0">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-headline-sm text-title-lg text-on-surface m-0 [overflow-wrap:anywhere]">
               Guest registrations under {email || 'your email'}
             </h2>
             <p className="font-body-md text-body-md text-on-surface-variant mt-xs">
-              Registrations you made as a guest move to this account, so held
+              Registrations you made as a guest move to this account, so held{' '}
               <abbr title="Continuing medical education">CME</abbr>/<abbr title="Continuing professional development">CPD</abbr> points can release.
             </p>
           </div>
@@ -86,7 +86,7 @@ export function ClaimClient({
             </span>
             <span className="flex-1">
               Verify your email first.{' '}
-              <Link href="/account" className="font-medium text-primary-ink underline">
+              <Link href="/account" className="font-semibold text-primary-ink underline">
                 Resend the link
               </Link>
             </span>
@@ -119,7 +119,7 @@ export function ClaimClient({
             </span>
             <span className="flex-1">
               No past guest registrations found under your email.{' '}
-              <Link href="/account" className="font-medium text-primary-ink underline">
+              <Link href="/account" className="font-semibold text-primary-ink underline">
                 Back to account
               </Link>
               .
@@ -137,10 +137,10 @@ export function ClaimClient({
           </div>
         )}
 
-        <div className="flex items-center justify-between flex-wrap gap-md">
+        <div className="flex items-center justify-between flex-wrap gap-x-md gap-y-lg">
           <Link
             href="/account"
-            className="text-sm font-medium text-primary-ink hover:underline"
+            className="tap-44 text-base font-semibold text-primary-ink hover:underline"
           >
             Back to account
           </Link>

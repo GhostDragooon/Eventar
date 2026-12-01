@@ -12,11 +12,13 @@ import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { supabaseBrowser } from '@/lib/supabase/browser';
+import { AVATAR_MAX_BYTES, isPicture, PICTURE_ACCEPT } from '@/lib/imageSignature';
 import {
   declareMyLicence,
   updateMyAccount,
   updateMyProfessionalProfile,
-  uploadAvatar,
+  saveAvatar,
 } from '../actions';
 import { acceptRequiredConsents } from './actions';
 import type { AccountView, AccreditingBodyView, LicenceRowView, ProfessionalProfileView } from '../schema';
@@ -265,26 +267,40 @@ export function CompleteClient({
   }
 
   function onUploadAvatar() {
-    if (!avatarFile) return;
+    const file = avatarFile;
+    if (!file) return;
     setAvatarStatus(null);
     startAvatarTransition(async () => {
-      const formData = new FormData();
-      formData.set('file', avatarFile);
-      const result = await uploadAvatar(formData);
-      if (result.ok) {
-        setAvatarStatus({ kind: 'success', message: 'Photo uploaded.' });
-      } else {
-        setAvatarStatus({
-          kind: 'error',
-          message:
-            isSignedOutError(result.error)
-              ? signedOutCopy(result.error)
-              : result.error === 'invalid_input'
-              ? 'That file is too large or not a supported image type (JPEG, PNG, or WebP, up to 5MB).'
+      const refuse = (message: string) => setAvatarStatus({ kind: 'error', message });
+      // Checked before the upload, so the visitor hears why at once; saveAvatar checks the stored file again.
+      if (file.size > AVATAR_MAX_BYTES) return refuse('That photo is over 6MB. Choose a smaller one.');
+      try {
+        if (!(await isPicture(file))) return refuse('Choose a JPEG, PNG, or WebP picture.');
+        // Straight to Storage: a photo this size is over the host's request limit for a Server Action.
+        const supabase = supabaseBrowser();
+        const { data: auth, error: authError } = await supabase.auth.getUser();
+        // A lost connection is not a signed-out visitor.
+        if (authError?.name === 'AuthRetryableFetchError') return refuse('Could not upload right now. Please try again.');
+        if (!auth.user) return refuse(signedOutCopy('not_authorized'));
+        const { error: uploadError } = await supabase.storage
+          .from('avatars')
+          .upload(`${auth.user.id}/avatar`, file, { upsert: true, contentType: file.type });
+        if (uploadError) return refuse('Could not upload right now. Please try again.');
+
+        const result = await saveAvatar();
+        if (result.ok) return setAvatarStatus({ kind: 'success', message: 'Photo uploaded.' });
+        refuse(
+          isSignedOutError(result.error)
+            ? signedOutCopy(result.error)
+            : result.error === 'invalid_input'
+              ? 'Choose a JPEG, PNG, or WebP picture, up to 6MB.'
               : result.error === 'rate_limited'
                 ? 'Too many attempts in a short window. Please wait a moment.'
                 : 'Could not upload right now. Please try again.',
-        });
+        );
+      } catch {
+        // An unreadable file or a cut connection throws; without this the whole page is replaced by the error screen.
+        refuse('Could not upload right now. Please try again.');
       }
     });
   }
@@ -296,7 +312,7 @@ export function CompleteClient({
   return (
     <div className="space-y-md">
       <header className="space-y-xs">
-        <p className="text-label-md font-semibold uppercase tracking-[0.18em] m-0">
+        <p className="text-label-md font-semibold m-0">
           <span className="text-[color:var(--on-primary-container)]">Account</span>
           <span className="text-on-surface-variant"> · Complete your profile</span>
         </p>
@@ -348,7 +364,7 @@ export function CompleteClient({
                   <select
                     value={account.salutation ?? ''}
                     onChange={(e) => setAccount((prev) => ({ ...prev, salutation: e.target.value || null }))}
-                    className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+                    className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
                   >
                     <option value="">—</option>
                     {SALUTATIONS.map((s) => (
@@ -413,7 +429,7 @@ export function CompleteClient({
                       setProfile((prev) => ({ ...prev, profession_code: e.target.value, specialty_code: '' }))
                     }
                     required
-                    className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+                    className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
                   >
                     <option value="">Select…</option>
                     {professions.map((p) => (
@@ -426,7 +442,7 @@ export function CompleteClient({
                     value={profile.specialty_code}
                     onChange={(e) => setProfile((prev) => ({ ...prev, specialty_code: e.target.value }))}
                     disabled={!profile.profession_code || filteredSpecialties.length === 0}
-                    className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm disabled:opacity-50"
+                    className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base disabled:opacity-50"
                   >
                     <option value="">
                       {filteredSpecialties.length === 0 && profile.profession_code ? 'Not listed yet — use the field below' : 'Select…'}
@@ -460,7 +476,7 @@ export function CompleteClient({
                     value={profile.position_code}
                     onChange={(e) => setProfile((prev) => ({ ...prev, position_code: e.target.value }))}
                     required={!profile.position_other.trim()}
-                    className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+                    className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
                   >
                     <option value="">Select…</option>
                     {positions.map((p) => (
@@ -518,9 +534,9 @@ export function CompleteClient({
                 Declare a licence to release CME/CPD points at that accrediting body.
               </p>
               {hasLicence ? (
-                <ul className="flex flex-col gap-sm m-0 p-0 list-none mb-md">
+                <ul className="flex flex-col m-0 p-0 list-none mb-md">
                   {licences.map((l) => (
-                    <li key={l.id} className="flex items-center gap-sm">
+                    <li key={l.id} className="record-row flex flex-wrap items-center gap-sm">
                       <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] text-[color:var(--on-primary-container)]" aria-hidden data-fill="1">
                         check_circle
                       </span>
@@ -538,7 +554,7 @@ export function CompleteClient({
                         onChange={(e) => setBodyId(e.target.value)}
                         required
                         disabled={licencePending}
-                        className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+                        className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
                       >
                         <option value="">Select a body…</option>
                         {activeBodies.map((b) => (
@@ -574,12 +590,12 @@ export function CompleteClient({
 
             <SectionCard icon="account_circle" title="Photo (optional)">
               <p className="font-body-md text-body-md text-on-surface-variant m-0 mb-md">
-                Skippable — add one now or later from your profile. JPEG, PNG, or WebP, up to 5MB.
+                Optional. JPEG, PNG, or WebP, up to 6MB.
               </p>
               <div className="flex items-center gap-md flex-wrap">
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept={PICTURE_ACCEPT}
                   onChange={(e) => setAvatarFile(e.target.files?.[0] ?? null)}
                   disabled={avatarPending}
                   className="font-body-md text-body-md text-on-surface-variant"
@@ -672,7 +688,7 @@ function StepIndicator({ current }: { current: number }) {
             <div className="flex items-center gap-xs flex-1 sm:flex-none min-w-0">
               <span
                 aria-current={active ? 'step' : undefined}
-                className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold ${
+                className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-label-md font-semibold ${
                   done
                     ? 'bg-primary-fixed text-primary-ink'
                     : active
@@ -713,7 +729,7 @@ function SectionCard({ icon, title, children }: { icon: string; title: string; c
         <div aria-hidden className="w-10 h-10 rounded-full bg-primary-fixed text-primary-ink flex items-center justify-center">
           <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">{icon}</span>
         </div>
-        <h2 className="font-headline-sm text-[calc(1.25rem*var(--text-scale))] text-on-surface">{title}</h2>
+        <h2 className="font-headline-sm text-title-lg text-on-surface">{title}</h2>
       </div>
       {children}
     </section>
@@ -738,7 +754,7 @@ function ContinueWithHint({ missing, children }: { missing: string[]; children: 
 function FieldGroup({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="block font-label-md text-label-md text-on-surface-variant uppercase tracking-wider mb-xs">
+      <span className="block font-label-md text-label-md text-on-surface-variant mb-xs">
         {label}
         {required && <span className="text-error ml-xs" aria-label="required">*</span>}
       </span>

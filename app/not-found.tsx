@@ -10,8 +10,8 @@ export const metadata = { title: 'Page not found' };
 export default function NotFound() {
   return (
     <SiteShell>
-      <div className="max-w-[35rem] mx-auto px-grid-margin py-xxl text-center">
-        <p className="text-label-md font-semibold uppercase tracking-[0.18em] text-[color:var(--on-primary-container)] mb-sm">
+      <div className="max-w-reading mx-auto px-grid-margin py-xxl text-center">
+        <p className="text-label-md font-semibold text-[color:var(--on-primary-container)] mb-sm">
           404
         </p>
         <h1 className="font-headline-lg text-headline-lg text-on-surface mb-sm">

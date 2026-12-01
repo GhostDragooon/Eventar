@@ -6,7 +6,7 @@
 // filtered (not errored) — same shape as tests/rls/practitioner_licences.rls.test.ts.
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { admin, createAnonClient, createTestUser, deleteTestUser, type TestUser } from '../helpers/clients';
+import { admin, createAnonClient, createTestUser, deleteTestUser, type TestUser, fixtureCode } from '../helpers/clients';
 
 const DEFAULT_ORG = '00000000-0000-0000-0000-000000000001';
 const ts = Date.now();
@@ -63,7 +63,7 @@ describe.skipIf(!process.env.RLS_TESTS)('registrations self-read RLS', () => {
         event_id: eventId,
         email: userA.email,
         full_name: 'User A',
-        registration_code: `WK-SR${String(ts).slice(-4)}A`,
+        registration_code: fixtureCode('SRA'),
         user_id: userA.id,
       })
       .select('id')
@@ -78,7 +78,7 @@ describe.skipIf(!process.env.RLS_TESTS)('registrations self-read RLS', () => {
         event_id: eventId,
         email: `guest-${ts}@rls-test.invalid`,
         full_name: 'Guest',
-        registration_code: `WK-SR${String(ts).slice(-4)}G`,
+        registration_code: fixtureCode('SRG'),
       })
       .select('id')
       .single();

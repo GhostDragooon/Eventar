@@ -73,7 +73,7 @@ export default function GlobalError({
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-background text-on-surface px-grid-margin text-center">
-      <p className="text-label-md font-semibold uppercase tracking-[0.18em] text-[color:var(--error)] mb-sm">
+      <p className="text-label-md font-semibold text-[color:var(--error)] mb-sm">
         Something broke
       </p>
       <h1 className="font-headline-lg text-headline-lg mb-sm">
@@ -105,7 +105,7 @@ export default function GlobalError({
             }, RETRY_MEMORY_MS);
             unstable_retry();
           }}
-          className="min-h-11 gap-xs font-label-md text-label-md text-on-primary! py-sm px-lg"
+          className="gap-xs font-label-md text-label-md text-on-primary! py-sm px-lg"
         >
           <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>refresh</span>
           Try again

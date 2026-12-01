@@ -13,12 +13,7 @@
 //
 // Gated: only runs under `pnpm test:rls` (RLS_TESTS=1).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import {
-  admin,
-  createTestUser,
-  deleteTestUser,
-  type TestUser,
-} from '../helpers/clients';
+import { admin, createTestUser, deleteTestUser, type TestUser, fixtureCode } from '../helpers/clients';
 import { mustDelete } from '../helpers/mustDelete';
 
 const DEFAULT_ORG = '00000000-0000-0000-0000-000000000001';
@@ -93,7 +88,7 @@ describe.skipIf(!process.env.RLS_TESTS)('transition_dsr RLS + audit', () => {
       user_id: nonStaff.id,
       email: nonStaff.email,
       full_name: 'DSR audited subject',
-      registration_code: `WK-DA${String(Date.now()).slice(-6)}`,
+      registration_code: fixtureCode('DA'),
     });
     if (reg.error) throw new Error(`registration fixture: ${reg.error.message}`);
   }, 60_000);

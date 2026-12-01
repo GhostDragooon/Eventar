@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { rateLimitByIp } from '@/lib/rateLimit';
 import { getRequestOrigin } from '@/lib/origin';
@@ -16,6 +17,9 @@ export async function GET(
 
   const limit = await rateLimitByIp('calendarIcs', { windowMs: 60_000, max: 60 });
   if (!limit.allowed) return new NextResponse('Too many requests', { status: 429 });
+
+  // A malformed id is a permanent "no such event"; the database would refuse it and read as a 503.
+  if (!z.guid().safeParse(id).success) return new NextResponse('Not found', { status: 404 });
 
   const supabase = await supabaseServer();
   const { data: event, error: eventErr } = await supabase

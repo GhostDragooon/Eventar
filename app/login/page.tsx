@@ -25,7 +25,7 @@ export default function LoginPage() {
 function LoginLayout({ children }: { children: React.ReactNode }) {
   return (
     <SiteShell>
-      <div className="mx-auto w-full max-w-md px-grid-margin py-xl">
+      <div className="mx-auto w-full max-w-narrow px-grid-margin py-xl">
         <div className="flex flex-col gap-lg bg-surface-container-lowest border border-outline-variant rounded-card p-lg shadow-sm">
           {children}
         </div>
@@ -157,10 +157,10 @@ function LoginForm() {
       />
 
       <details className="group">
-        <summary className="cursor-pointer font-body-md text-body-md text-[color:var(--on-primary-container)] hover:underline list-none">
+        <summary className="flex min-h-11 cursor-pointer items-center font-body-md text-body-md text-[color:var(--on-primary-container)] hover:underline list-none">
           Trouble logging in?
         </summary>
-        <ul className="mt-sm font-body-md text-[calc(0.8125rem*var(--text-scale))] text-on-surface-variant leading-relaxed list-disc pl-lg flex flex-col gap-xs">
+        <ul className="mt-sm font-body-md text-body-sm text-on-surface-variant leading-relaxed list-disc pl-lg flex flex-col gap-xs">
           <li>
             {isInvite
               ? 'Log-in links expire after 15 minutes and work once. Request a fresh one above.'

@@ -36,7 +36,8 @@ export async function createInviteLink(role: string): Promise<{ url: string } | 
     if (error.message.includes('too many active invites')) {
       return { error: 'Too many active invites (max 10). Wait for some to expire or be used.' };
     }
-    return { error: error.message };
+    console.error('[createInviteLink] failed', { code: error.code });
+    return { error: 'Could not create the invite link. Try again.' };
   }
 
   const origin = await getRequestOrigin();

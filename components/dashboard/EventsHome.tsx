@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useScrollFade } from '@/lib/useScrollFade';
+import { csvEscape } from '@/lib/csv';
 import { StatusChip } from './StatusChip';
 import type { ProgrammeEvent } from './programmeEvent';
 import type { TabKey } from './eventTabs';
@@ -60,12 +61,6 @@ const SORT_ITEMS: Record<SortKey, string> = Object.fromEntries(SORTS.map((s) => 
 
 // fetchDecoratedEvents reads the newest 300 events; a list that long may have older ones behind it.
 const FETCH_CAP = 300;
-
-// A leading = + - @ makes Excel run the cell as a formula; an apostrophe keeps it text.
-function csvEscape(v: string): string {
-  const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
 
 export type EventsHomeProps = {
   events: ProgrammeEvent[];
@@ -312,14 +307,14 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
   }
 
   const btn = 'min-h-11 gap-xs px-md font-label-md text-label-md';
-  const icon16 = 'text-[calc(1rem*var(--text-scale))]';
+  const icon16 = 'text-body-lg';
 
   return (
     <>
       <header className="mb-md flex flex-wrap items-center justify-between gap-md">
         <div>
           <h1 className="font-headline-lg text-headline-lg text-on-surface">Events</h1>
-          <p className="text-[calc(0.8125rem*var(--text-scale))] text-on-surface-variant">
+          <p className="text-body-sm text-on-surface-variant">
             {counts.active} active event{counts.active === 1 ? '' : 's'}. Finished events are in <Link href="/analytics" className="underline underline-offset-2 hover:text-on-surface">History</Link>.
           </p>
         </div>
@@ -329,10 +324,10 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
           </Link>
         ) : (
           <div className="flex flex-col items-start gap-xs sm:ml-auto sm:items-end">
-            <Button disabled aria-describedby="new-event-why" className="h-11 gap-xs px-lg font-label-md text-label-md">
+            <Button disabled aria-describedby="new-event-why" className="gap-xs px-lg font-label-md text-label-md">
               <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))]" aria-hidden>add</span>New event
             </Button>
-            <p id="new-event-why" className="m-0 max-w-[20rem] text-[calc(0.8125rem*var(--text-scale))] text-on-surface-variant sm:text-right">
+            <p id="new-event-why" className="m-0 max-w-[20rem] text-body-sm text-on-surface-variant sm:text-right">
               Your role can’t create events. Ask an organiser admin or member.
             </p>
           </div>
@@ -350,7 +345,7 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
               {t.label}
               <span className="sr-only">, </span>
               {/* bg-primary + text-on-primary, not the shipped text-white on --on-primary-container (1.32:1 in dark). */}
-              <span className={cn('ml-xs inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full px-1 text-[calc(0.6875rem*var(--text-scale))] font-semibold', on ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface-variant')}>{n}</span>
+              <span className={cn('ml-xs inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full px-1 text-label-md font-semibold', on ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface-variant')}>{n}</span>
               {on && <span className="absolute -bottom-px left-0 right-0 h-[0.125rem] rounded-full bg-[color:var(--on-primary-container)]" aria-hidden />}
             </button>
           );
@@ -363,12 +358,12 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
           <Input
             type="text" value={query} onChange={(e) => setQuery(e.target.value)}
             placeholder="Search events" aria-label="Search events"
-            className="h-11 w-full py-sm pl-[2.625rem] pr-md text-body-md"
+            className="w-full py-sm pl-[2.625rem] pr-md text-body-md"
           />
         </div>
         <div className="inline-flex min-h-11 shrink-0 items-center gap-sm rounded-lg border border-outline-variant bg-surface-container-lowest px-md">
           <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant" aria-hidden>swap_vert</span>
-          <span className="font-label-md text-label-md uppercase text-on-surface-variant">Sort</span>
+          <span className="font-label-md text-label-md text-on-surface-variant">Sort</span>
           <Select
             items={SORT_ITEMS}
             value={sort}
@@ -455,7 +450,7 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
       )}
 
       {events.length >= FETCH_CAP && (
-        <p className="mt-lg text-[calc(0.8125rem*var(--text-scale))] text-on-surface-variant">
+        <p className="mt-lg text-body-sm text-on-surface-variant">
           Only the {FETCH_CAP} events with the latest dates are loaded, so older ones may be missing here and from the tab counts. Finished events are in History.
         </p>
       )}
@@ -522,17 +517,17 @@ function EventRow({ e, nowMs, selected, onToggle, onRestore, inBin, pending, rea
       </div>
       <div className={cn('grid grid-cols-[56px_minmax(0,1fr)] gap-xs rounded-card border bg-surface-container-lowest p-xs shadow-sm', selected ? 'border-[color:var(--primary-fixed-dim)]' : 'border-outline-variant')}>
         <div className="flex flex-col items-center justify-center rounded-control bg-surface-container text-center">
-          <span className="text-[calc(1.375rem*var(--text-scale))] font-bold leading-none tabular-nums text-on-surface">{day}</span>
-          <span className="mt-xs text-[calc(0.75rem*var(--text-scale))] leading-none text-on-surface-variant">{weekday} {month}</span>
-          {otherYear && <span className="mt-[0.125rem] text-[calc(0.6875rem*var(--text-scale))] leading-none tabular-nums text-on-surface-variant">{year}</span>}
+          <span className="text-title-lg font-semibold leading-none tabular-nums text-on-surface">{day}</span>
+          <span className="mt-xs text-label-md leading-none text-on-surface-variant">{weekday} {month}</span>
+          {otherYear && <span className="mt-[0.125rem] text-label-md leading-none tabular-nums text-on-surface-variant">{year}</span>}
         </div>
         <div className="flex min-w-0 flex-col rounded-control bg-surface-container p-xs">
           <div className="flex min-w-0 flex-wrap items-center gap-x-sm">
             <span className="flex h-11 items-center"><StatusChip lifecycle={e.lifecycle} deleted={e.deleted} full={e.maxAttendees != null && e.registered >= e.maxAttendees} /></span>
-            <Link href={`/events/${e.id}/details`} className="line-clamp-3 font-title-lg text-title-lg font-semibold text-on-surface transition-colors hover:text-[color:var(--on-primary-container)]">{e.title}</Link>
+            <Link href={`/events/${e.id}/details`} className="tap-44 block font-title-lg text-title-lg font-semibold text-on-surface transition-colors hover:text-[color:var(--on-primary-container)]"><span className="line-clamp-3">{e.title}</span></Link>
           </div>
           <div className="-mt-xs pb-xs">
-            <div className="mt-xs flex flex-wrap items-center gap-x-md gap-y-xs text-[calc(0.78125rem*var(--text-scale))] text-on-surface-variant">
+            <div className="mt-xs flex flex-wrap items-center gap-x-md gap-y-xs text-body-sm text-on-surface-variant">
               <span className="inline-flex items-center gap-xs tabular-nums"><span className="material-symbols-outlined text-[calc(0.875rem*var(--text-scale))]" aria-hidden>schedule</span>{e.timeLabel}</span>
               {e.venueName && <span className="inline-flex min-w-0 items-center gap-xs"><span className="material-symbols-outlined text-[calc(0.875rem*var(--text-scale))]" aria-hidden>location_on</span><span className="truncate">{e.venueName}</span></span>}
               {e.category && CATEGORY_LABEL[e.category] && <span>{CATEGORY_LABEL[e.category]}</span>}
@@ -542,7 +537,7 @@ function EventRow({ e, nowMs, selected, onToggle, onRestore, inBin, pending, rea
                 </span>
               )}
             </div>
-            {passed && <p className="mt-xs text-[calc(0.78125rem*var(--text-scale))] font-medium text-on-surface">The date has passed. Edit the date to publish this draft.</p>}
+            {passed && <p className="mt-xs text-body-sm font-semibold text-on-surface">The date has passed. Edit the date to publish this draft.</p>}
           </div>
           <div className={cn('mt-xs grid gap-sm', e.lifecycle === 'drafted' || e.lifecycle === 'cancelled' ? 'grid-cols-2' : 'grid-cols-2 min-[24rem]:grid-cols-3 [&>:nth-child(3):last-child]:max-[24rem]:col-span-2')}>
             {inBin ? (

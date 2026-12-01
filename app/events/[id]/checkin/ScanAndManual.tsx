@@ -12,8 +12,10 @@ import { shake } from '@/lib/motion/shake';
  * owns; the code path opens a dialog here.
  *
  * The code dialog's behaviour follows the OTP reference Ivan supplied:
- *   - it submits the moment a complete, well-formed code is present, so a
- *     receptionist working a queue never has to reach for a confirm button;
+ *   - it submits at the 6th character, so a receptionist working a queue never
+ *     has to reach for a confirm button. Older 4-character codes are still
+ *     accepted, from the Check in button or Enter: sending at 4 would cut every
+ *     6-character code short (Ivan, 2026-11-26);
  *   - a rejected code re-selects the field so the next attempt overwrites it,
  *     and states the reason in an assertive live region;
  *   - a success swaps the icon and moves focus to Done, so the operator can
@@ -31,6 +33,7 @@ export function ScanAndManual({
   onScanClick,
   onManualSubmit,
   closedMessage = null,
+  walkIn,
 }: {
   onScanClick: () => void;
   onManualSubmit: (code: string) => Promise<SubmitResult>;
@@ -40,6 +43,8 @@ export function ScanAndManual({
    * server will refuse.
    */
   closedMessage?: string | null;
+  /** The third door action. Disabled by role only: the walk-in dialog handles the time window itself. */
+  walkIn?: { onClick: () => void; disabled: boolean };
 }) {
   const [codeOpen, setCodeOpen] = useState(false);
 
@@ -54,14 +59,14 @@ export function ScanAndManual({
       >
         {closedMessage ?? 'Check-in is open.'}
       </p>
-      <div className="grid grid-cols-1 gap-grid-gutter sm:grid-cols-2">
+      <div className={`grid grid-cols-1 gap-grid-gutter ${walkIn ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
         <Button
           type="button"
-          size="lg"
+          size="door"
           onClick={onScanClick}
           disabled={closedMessage != null}
           aria-describedby={closedMessage ? 'checkin-closed-note' : undefined}
-          className="min-h-[4rem] w-full gap-sm text-[calc(1rem*var(--text-scale))] font-bold"
+          className="w-full gap-sm text-body-lg font-semibold"
         >
           <span className="material-symbols-outlined text-[calc(1.375rem*var(--text-scale))]" aria-hidden>
             qr_code_scanner
@@ -71,18 +76,35 @@ export function ScanAndManual({
 
         <Button
           type="button"
-          size="lg"
+          size="door"
           variant="outline"
           onClick={() => setCodeOpen(true)}
           disabled={closedMessage != null}
           aria-describedby={closedMessage ? 'checkin-closed-note' : undefined}
-          className="min-h-[4rem] w-full gap-sm text-[calc(1rem*var(--text-scale))] font-bold"
+          className="w-full gap-sm text-body-lg font-semibold"
         >
           <span className="material-symbols-outlined text-[calc(1.375rem*var(--text-scale))]" aria-hidden>
             keyboard
           </span>
           Enter code
         </Button>
+
+        {walkIn && (
+          <Button
+            type="button"
+            size="door"
+            variant="outline"
+            onClick={walkIn.onClick}
+            disabled={walkIn.disabled}
+            aria-describedby={walkIn.disabled ? 'checkin-closed-note' : undefined}
+            className="w-full gap-sm text-body-lg font-semibold"
+          >
+            <span className="material-symbols-outlined text-[calc(1.375rem*var(--text-scale))]" aria-hidden>
+              person_add
+            </span>
+            Walk-in
+          </Button>
+        )}
       </div>
 
       {/* Mounted only while open, so each opening starts from fresh state.
@@ -135,13 +157,18 @@ function ManualCodeDialog({
     setValue('');
   }
 
+  // The characters of the code itself, without the older `WK-` prefix.
+  const typed = value.trim().replace(/^WK-/, '').length;
+  const sendable = isValidRegistrationCode(value.trim());
+
   function handleChange(raw: string) {
     const next = raw.toUpperCase();
     setValue(next);
     if (state.kind === 'error') setState({ kind: 'idle' });
 
-    // Auto-submit the instant the code is complete and well-formed.
-    if (isValidRegistrationCode(next.trim())) void submit(next.trim());
+    // Auto-submit only at full length (6): a 4-character code is also well-formed, and may be half of a new one.
+    const code = next.trim();
+    if (isValidRegistrationCode(code) && code.replace(/^WK-/, '').length === 6) void submit(code);
   }
 
   const submitting = state.kind === 'submitting';
@@ -159,8 +186,7 @@ function ManualCodeDialog({
           </span>
         ) : (
           <span>
-            Type the attendee’s code. It checks them in as soon as it’s complete &mdash; no need to press
-            anything.
+            Type the attendee’s code. It checks them in at the 6th character.
           </span>
         )
       }
@@ -192,7 +218,13 @@ function ManualCodeDialog({
         </div>
 
         {state.kind !== 'ok' && (
-          <>
+          <form
+            className="flex w-full flex-col items-center gap-md"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (sendable && !submitting) void submit(value.trim());
+            }}
+          >
             <label htmlFor="manual-code-input" className="sr-only">
               Registration code
             </label>
@@ -209,7 +241,7 @@ function ManualCodeDialog({
               aria-invalid={state.kind === 'error' || undefined}
               aria-describedby={state.kind === 'error' ? 'manual-code-error' : 'manual-code-hint'}
               className={
-                'w-full rounded-lg border-2 bg-surface-container-lowest px-md py-sm text-center font-mono text-[calc(1.5rem*var(--text-scale))] uppercase tracking-[0.16em] text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50 ' +
+                'w-full rounded-lg border-2 bg-surface-container-lowest px-md py-sm text-center font-mono text-headline-lg uppercase tracking-[0.16em] text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50 ' +
                 (state.kind === 'error' ? 'border-error' : 'border-outline-variant')
               }
             />
@@ -228,10 +260,17 @@ function ManualCodeDialog({
                 id="manual-code-hint"
                 className="text-center font-label-md text-label-md text-on-surface-variant"
               >
-                {submitting ? 'Checking in…' : '6 characters (no 0, O, 1, I, or L).'}
+                {submitting
+                  ? 'Checking in…'
+                  : typed > 0 && typed < 6
+                    ? `${typed} of 6 typed. Older 4-character code: press Check in.`
+                    : '6 characters (no 0, O, 1, I, or L).'}
               </p>
             )}
-          </>
+            <Button type="submit" disabled={!sendable || submitting}>
+              Check in
+            </Button>
+          </form>
         )}
       </div>
     </Dialog>

@@ -4,13 +4,24 @@ import { vi } from 'vitest';
 // Spec 001 FR-005: the wizard's last step ("Done") hands the visitor on to the
 // destination the page gave it, defaulting to the portal home. Only the hand-off
 // is under test here; the actions are stubbed because nothing submits.
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+const { push, saveAvatar, upload, getUser } = vi.hoisted(() => ({
+  push: vi.fn(),
+  getUser: vi.fn(async () => ({ data: { user: { id: 'u1' } as { id: string } | null }, error: null as Error | null })),
+  saveAvatar: vi.fn(async () => ({ ok: true as const, data: { avatar_url: 'x' } })),
+  upload: vi.fn(async () => ({ error: null })),
+}));
+vi.mock('@/lib/supabase/browser', () => ({
+  supabaseBrowser: () => ({
+    auth: { getUser },
+    storage: { from: () => ({ upload }) },
+  }),
+}));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn() }) }));
 vi.mock('../actions', () => ({
   declareMyLicence: vi.fn(),
   updateMyAccount: vi.fn(),
   updateMyProfessionalProfile: vi.fn(),
-  uploadAvatar: vi.fn(),
+  saveAvatar,
 }));
 vi.mock('./actions', () => ({ acceptRequiredConsents: vi.fn() }));
 
@@ -260,5 +271,72 @@ describe('CompleteClient: Done and a half-filled licence', () => {
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'b1' } });
     expect(screen.getByRole('button', { name: 'Done' })).toBeDisabled();
     expect(screen.getByText(GUARD)).toBeInTheDocument();
+  });
+});
+
+// Ivan 2026-11-25: 6 MB, pictures only. A 6 MB photo crashed the page, because it travelled through the server action.
+describe('CompleteClient — the photo', () => {
+  const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0];
+  const choose = (bytes: BlobPart, type: string) => {
+    atLicenceStep();
+    const input = document.querySelector('input[type=file]') as HTMLInputElement;
+    expect(input.accept).toBe('image/jpeg,image/png,image/webp');
+    fireEvent.change(input, { target: { files: [new File([bytes], 'a', { type })] } });
+    fireEvent.click(screen.getByRole('button', { name: /^upload$/i }));
+  };
+  beforeEach(() => {
+    upload.mockClear();
+    saveAvatar.mockClear();
+  });
+
+  it('says the limit and promises nothing later', () => {
+    atLicenceStep();
+    expect(screen.getByText('Optional. JPEG, PNG, or WebP, up to 6MB.')).toBeTruthy();
+  });
+
+  it('uploads a picture to the caller\u2019s own path, then has the server save it', async () => {
+    choose(new Uint8Array(PNG), 'image/png');
+    expect(await screen.findByText('Photo uploaded.')).toBeTruthy();
+    expect(upload).toHaveBeenCalledWith('u1/avatar', expect.any(File), { upsert: true, contentType: 'image/png' });
+    expect(saveAvatar).toHaveBeenCalledOnce();
+  });
+
+  it('says the upload failed, not that you are signed out, when the sign-in check cannot reach the server', async () => {
+    const offline = Object.assign(new Error('Failed to fetch'), { name: 'AuthRetryableFetchError' });
+    getUser.mockResolvedValueOnce({ data: { user: null }, error: offline });
+    choose(new Uint8Array(PNG), 'image/png');
+    expect(await screen.findByText('Could not upload right now. Please try again.')).toBeTruthy();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  // Review pick 6A, 2026-11-30: a connection cut during the save showed the crash page.
+  it('keeps the step and says the upload failed when the save throws', async () => {
+    saveAvatar.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    choose(new Uint8Array(PNG), 'image/png');
+    expect(await screen.findByText('Could not upload right now. Please try again.')).toBeTruthy();
+  });
+
+  it('keeps the step when the chosen file can no longer be read', async () => {
+    const gone = vi.spyOn(Blob.prototype, 'slice').mockImplementationOnce(() => {
+      throw new DOMException('gone', 'NotReadableError');
+    });
+    choose(new Uint8Array(PNG), 'image/png');
+    expect(await screen.findByText('Could not upload right now. Please try again.')).toBeTruthy();
+    expect(upload).not.toHaveBeenCalled();
+    gone.mockRestore();
+  });
+
+  it('refuses a file over 6 MB before it leaves the browser', async () => {
+    const big = new Uint8Array(6 * 1024 * 1024 + 1);
+    big.set(PNG);
+    choose(big, 'image/png');
+    expect(await screen.findByText('That photo is over 6MB. Choose a smaller one.')).toBeTruthy();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('refuses a file that is not a picture before it leaves the browser', async () => {
+    choose('<html>', 'image/png');
+    expect(await screen.findByText('Choose a JPEG, PNG, or WebP picture.')).toBeTruthy();
+    expect(upload).not.toHaveBeenCalled();
   });
 });

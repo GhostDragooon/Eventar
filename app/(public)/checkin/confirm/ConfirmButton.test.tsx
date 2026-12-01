@@ -17,12 +17,12 @@ describe('ConfirmButton', () => {
     expect(screen.getByRole('button', { name: /Confirm I’m here/ })).toBeEnabled();
   });
 
-  it('after a final refusal, disables the button and drops the arrival hint', async () => {
+  it('after a final refusal, removes the button and drops the arrival hint', async () => {
     selfCheckInMock.mockResolvedValue({ error: 'Check-in for this event has closed. Please see a member of staff.', final: true });
     render(<ConfirmButton code="WK-AAAAAA" />);
     fireEvent.click(screen.getByRole('button', { name: /Confirm I’m here/ }));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('has closed'));
-    expect(screen.getByRole('button', { name: /Confirm I’m here/ })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Confirm I’m here/ })).toBeNull();
     expect(screen.queryByText(/Tap when you arrive/)).toBeNull();
   });
 

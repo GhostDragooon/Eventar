@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BrandMark } from './BrandMark';
@@ -8,7 +8,6 @@ import { SiteFooter } from './SiteFooter';
 import { firstName } from '@/lib/name';
 import { ROLE_LABELS } from '@/lib/roleLabels';
 import { signOutAndLeave } from '@/lib/signOut';
-import { useScrollFade } from '@/lib/useScrollFade';
 import { Tip } from '@/components/ui/tooltip';
 
 // Organiser shell — rebuilt 2026-08-09 to `docs/plans/2026-07-12-organiser-ia-spec.md`.
@@ -84,23 +83,43 @@ export function NavRow({
   icon,
   count,
   active,
+  accent = false,
 }: {
   label: string;
   href: string | null;
   icon: string;
   count?: number;
   active: boolean;
+  /** The highlighted tab of the phone bottom bar (option 1C: Check-in). No effect from md up. */
+  accent?: boolean;
 }) {
   const inner = (
     <>
-      <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]" aria-hidden>
-        {icon}
+      {/* Current phone tab: a line as well as colour (WCAG 1.4.1), as on the attendee bar. */}
+      {active && <span aria-hidden data-current-rule className="absolute inset-x-1 -top-xs h-[0.125rem] rounded-full bg-primary-ink md:hidden" />}
+      {/* On a phone every icon sits in the same 56x28 box, so the labels share one line. On the web the box does
+          not exist (md:contents), so the sidebar row is unchanged. */}
+      <span
+        aria-hidden
+        data-accent={accent || undefined}
+        className={`md:contents max-md:grid max-md:h-7 max-md:w-14 max-md:place-items-center max-md:rounded-full${
+          accent ? ' max-md:bg-primary max-md:text-on-primary' : ''
+        }`}
+      >
+        <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">{icon}</span>
       </span>
       {/* No `truncate`: at 248px every label fits, and truncating clipped
           "Communications" to "Communicati…" once the Soon chip took its space. */}
-      <span className="reserve-bold flex-1 whitespace-nowrap text-left" data-text={label}>{label}</span>
+      <span
+        className={`reserve-bold flex-1 whitespace-nowrap text-left max-md:flex-none${
+          accent && active ? ' max-md:underline max-md:underline-offset-4' : ''
+        }`}
+        data-text={label}
+      >
+        {label}
+      </span>
       {count !== undefined && (
-        <span className="rounded-full bg-surface-container-high px-sm py-[0.0625rem] text-[calc(0.6875rem*var(--text-scale))] font-semibold text-on-surface-variant">
+        <span className="rounded-full bg-surface-container-high px-sm py-[0.0625rem] text-label-md font-semibold text-on-surface-variant">
           {count}
         </span>
       )}
@@ -108,7 +127,9 @@ export function NavRow({
   );
 
   const base =
-    'nav-item flex w-full items-center gap-sm rounded-full px-md py-sm text-[calc(0.84375rem*var(--text-scale))] font-medium';
+    'nav-item flex min-h-11 items-center md:w-full gap-sm rounded-full px-md py-sm text-body-sm font-semibold ' +
+    // Phone bottom bar: icon over a small label, 3rem tall.
+    'max-md:relative max-md:min-h-12 max-md:min-w-11 max-md:flex-col max-md:justify-center max-md:gap-[0.125rem] max-md:rounded-none max-md:px-[0.125rem] max-md:py-0 max-md:text-label-md';
 
   if (!href) {
     return (
@@ -121,7 +142,7 @@ export function NavRow({
         className={`${base} cursor-default text-on-surface-variant/45`}
       >
         {inner}
-        <span className="rounded-full border border-outline-variant px-sm py-[0.0625rem] text-[calc(0.625rem*var(--text-scale))] font-semibold uppercase tracking-[.06em] text-on-surface-variant/70">
+        <span className="rounded-full border border-outline-variant px-sm py-[0.0625rem] text-label-md font-semibold text-on-surface-variant/70">
           Soon
         </span>
       </span>
@@ -135,8 +156,8 @@ export function NavRow({
       aria-current={active ? 'page' : undefined}
       className={`${base} ${
         active
-          ? 'bg-primary-container font-semibold text-on-primary-container'
-          : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
+          ? 'font-semibold md:bg-primary-container md:text-on-primary-container max-md:text-primary-ink'
+          : `text-on-surface-variant md:hover:bg-surface-container-high md:hover:text-on-surface${accent ? ' max-md:text-primary-ink' : ''}`
       }`}
     >
       {inner}
@@ -147,8 +168,6 @@ export function NavRow({
 export function StaffShell(props: StaffShellProps) {
   const { staff, children, backHref, backLabel, navItems = NAV, activeHref } = props;
   const pathname = usePathname() ?? '';
-  const navRef = useRef<HTMLElement>(null);
-  useScrollFade(navRef);
   // The one sign-out (lib/signOut.ts): leaves for /login only after the server revoke worked, else says so.
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
@@ -163,7 +182,7 @@ export function StaffShell(props: StaffShellProps) {
     <div className="app-atmo flex min-h-dvh w-full flex-col text-on-surface">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-md focus:top-md focus:z-50 focus:rounded-full focus:bg-primary focus:px-md focus:py-sm focus:text-[calc(0.8125rem*var(--text-scale))] focus:font-semibold focus:text-on-primary"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-md focus:top-md focus:z-50 focus:rounded-full focus:bg-primary focus:px-md focus:py-sm focus:text-body-sm focus:font-semibold focus:text-on-primary"
       >
         Skip to content
       </a>
@@ -171,65 +190,73 @@ export function StaffShell(props: StaffShellProps) {
       <div className="flex flex-1 flex-col md:flex-row">
         {/* SIDEBAR — the navigation, per the IA spec. Sticky and viewport-tall
             on desktop so Settings at the foot stays reachable at any scroll
-            position; a horizontal strip below md, which is what the pre-2026-08-08
-            shell did too (the spec's real mobile answer is a bottom nav with
-            Scan as the centre action — that is its own piece of work). */}
+            position. Below md it is a one-row header (logo, back link, Sign out)
+            and the same <nav> is fixed to the bottom of the screen, with
+            Check-in highlighted (Ivan, 2026-11-27, option 1C; the spec's mobile
+            answer). Phones and web differ on purpose. */}
         <aside className="shrink-0 bg-sidebar md:sticky md:top-0 md:h-dvh md:w-[15.5rem] md:self-start">
-          <div className="flex h-full flex-col gap-md p-md">
+          <div className="flex h-full flex-col gap-md p-md max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-sm max-md:py-sm">
             {/* Brand mark. Reinstated 2026-08-09 per the mockup. Staff shell
                 points at /dashboard (BrandMark's own docblock already specified
                 this — the earlier default of "/" ejected the organiser to the
                 marketing landing). Fixed 2026-09-07 as part of the programme
                 calendar pass. */}
             <BrandMark compact href="/dashboard" />
+            <span aria-hidden className="flex-1 md:hidden" />
 
             {backHref && backLabel && (
               <Link
                 href={backHref}
-                className="nav-item block max-w-full truncate px-md text-[calc(0.8125rem*var(--text-scale))] text-on-surface-variant hover:text-on-surface"
+                // Named in full: a phone shows only the destination.
+                aria-label={`Back to ${backLabel}`}
+                className="nav-item block max-w-full truncate px-md text-body-sm text-on-surface-variant hover:text-on-surface max-md:min-h-11 max-md:min-w-0 max-md:rounded-full max-md:border max-md:border-outline-variant max-md:leading-[2.625rem]"
               >
                 <span aria-hidden>← </span>
-                Back to {backLabel}
+                <span className="max-md:sr-only">Back to </span>
+                {backLabel}
               </Link>
             )}
 
             <nav
               aria-label="Primary"
-              ref={navRef}
-              className="scroll-fade md:[mask-image:none] md:[-webkit-mask-image:none] flex gap-xs overflow-x-auto md:flex-1 md:flex-col md:overflow-x-visible md:overflow-y-auto"
+              // globals.css keys the toast offset and focus scroll padding off this attribute.
+              data-bottom-bar
+              className="flex gap-xs md:flex-1 md:flex-col md:overflow-y-auto max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:grid max-md:grid-flow-col max-md:auto-cols-fr max-md:gap-0 max-md:border-t max-md:border-outline-variant max-md:bg-surface max-md:px-xs max-md:pt-xs max-md:pb-[max(0.25rem,env(safe-area-inset-bottom))]"
             >
               {navItems.map((item) => (
                 <NavRow
                   key={item.label}
                   {...item}
+                  accent={item.href === '/checkin'}
                   active={item.href ? (activeHref !== undefined ? item.href === activeHref : isActive(pathname, item.href)) : false}
                 />
               ))}
 
               {/* ADMIN group, per the mockup. */}
-              <p className="mt-md hidden px-md text-[calc(0.625rem*var(--text-scale))] font-semibold uppercase tracking-[.1em] text-on-surface-variant/70 md:block">
+              <p className="mt-md hidden px-md text-label-md font-semibold text-on-surface-variant/70 md:block">
                 Admin
               </p>
               <NavRow label="Settings" href="/settings" icon="settings" active={pathname === '/settings' || pathname.startsWith('/settings/')} />
             </nav>
 
             {/* Sign out: a quiet row under the nav, same shape as the attendee rail (UX-02 pick 2a; no-silence area 6,
-                pick 6b). A button, not a link: it acts. */}
-            <div>
+                pick 6b). A button, not a link: it acts. On a phone it is the icon at the end of the header, and the
+                error takes its own line. */}
+            <div className="max-md:contents">
               <button
                 // ui-primitive-allow: rail row, shaped like the nav rows above it (quiet row under the nav)
                 type="button"
                 disabled={signingOut}
                 onClick={signOut}
-                className="nav-item flex w-full items-center gap-sm rounded-full px-md py-sm text-[calc(0.84375rem*var(--text-scale))] font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+                className="nav-item flex w-full items-center gap-sm rounded-full px-md py-sm text-body-sm font-semibold text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface max-md:size-11 max-md:justify-center max-md:p-0"
               >
                 <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]" aria-hidden>
                   logout
                 </span>
-                <span className="flex-1 whitespace-nowrap text-left">{signingOut ? 'Signing out…' : 'Sign out'}</span>
+                <span className="flex-1 whitespace-nowrap text-left max-md:sr-only">{signingOut ? 'Signing out…' : 'Sign out'}</span>
               </button>
               {signOutError && (
-                <p role="alert" className="m-0 px-md pt-xs text-[calc(0.8125rem*var(--text-scale))] text-error">
+                <p role="alert" className="m-0 px-md pt-xs text-body-sm text-error max-md:w-full max-md:px-0">
                   {signOutError}
                 </p>
               )}
@@ -241,33 +268,33 @@ export function StaffShell(props: StaffShellProps) {
                 and this chip carries the signed-in person and their role.
                 Static on purpose (no hover fill, no pointer): it has no
                 handler; Settings and Sign out are the rows above. */}
-            <div className="mt-auto flex items-center gap-sm rounded-control px-md py-sm">
+            <div className="mt-auto flex items-center gap-sm rounded-control px-md py-sm max-md:hidden">
               <span
-                className="grid h-[1.875rem] w-[1.875rem] flex-shrink-0 place-items-center rounded-full bg-primary-container text-[calc(0.75rem*var(--text-scale))] font-semibold text-on-primary-container"
+                className="grid h-[1.875rem] w-[1.875rem] flex-shrink-0 place-items-center rounded-full bg-primary-container text-label-md font-semibold text-on-primary-container"
                 aria-hidden
               >
                 {staff.email.slice(0, 2).toUpperCase()}
               </span>
               <div className="min-w-0">
-                <div className="truncate text-[calc(0.8125rem*var(--text-scale))] font-semibold leading-tight text-on-surface">
+                <div className="truncate text-body-sm font-semibold leading-tight text-on-surface">
                   {firstName(staff.full_name) || staff.email.split('@')[0]}
                 </div>
                 <Tip label={staff.email}>
-                  <div className="max-w-[10rem] truncate text-[calc(0.71875rem*var(--text-scale))] text-on-surface-variant">
+                  <div className="max-w-[10rem] truncate text-label-md text-on-surface-variant">
                     {staff.email}
                   </div>
                 </Tip>
-                <div className="text-[calc(0.71875rem*var(--text-scale))] text-on-surface-variant">{ROLE_LABELS[staff.role]}</div>
+                <div className="text-label-md text-on-surface-variant">{ROLE_LABELS[staff.role]}</div>
               </div>
             </div>
           </div>
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col bg-sidebar">
+        <div className="flex min-w-0 flex-1 flex-col bg-sidebar max-md:pb-[4.5rem]">
           <main
             id="main-content"
             tabIndex={-1}
-            className="w-full max-w-[90rem] flex-1 p-grid-margin pb-xxl"
+            className="w-full max-w-workspace flex-1 p-grid-margin pb-xxl"
           >
             {children}
           </main>

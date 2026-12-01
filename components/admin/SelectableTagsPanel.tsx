@@ -26,7 +26,7 @@ export function SelectableTagsPanel({
             variant={active ? 'default' : 'outline'}
             aria-pressed={active}
             onClick={() => toggle(tag.id)}
-            className="min-h-11 px-md font-label-md text-label-md"
+            className="px-md font-label-md text-label-md"
           >
             {active && <span aria-hidden>✓ </span>}
             {tag.label}

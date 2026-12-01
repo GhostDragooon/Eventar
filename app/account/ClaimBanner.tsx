@@ -15,7 +15,7 @@ export function ClaimBanner({ count }: { count: number }) {
           ? '1 guest registration found under your email.'
           : `${count} guest registrations found under your email.`}
       </p>
-      <Link href="/account/claim" className="text-sm font-medium text-primary-ink hover:underline">
+      <Link href="/account/claim" className="text-base font-semibold text-primary-ink hover:underline">
         Link past registrations
       </Link>
     </div>

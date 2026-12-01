@@ -15,7 +15,7 @@
 // Issues at most one credit, on its own disposable fixtures.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { admin, createTestUser, deleteTestUser, sqlSuperuser, type TestUser } from '../helpers/clients';
+import { admin, createTestUser, deleteTestUser, sqlSuperuser, type TestUser, fixtureCode } from '../helpers/clients';
 import { mustDelete } from '../helpers/mustDelete';
 
 const DEFAULT_ORG = '00000000-0000-0000-0000-000000000001';
@@ -152,10 +152,10 @@ describe.skipIf(!process.env.RLS_TESTS)('event_registration_eligibility', () => 
     const { error: verErr } = await bodyAdmin.client.rpc('verify_licence', { p_licence_id: lic!.id });
     if (verErr) throw new Error(`verify_licence: ${verErr.message}`);
 
-    codes.licensed = `WK-EL${String(ts).slice(-4)}`;
-    codes.unlicensed = `WK-EU${String(ts).slice(-4)}`;
-    codes.noAccount = `WK-EN${String(ts).slice(-4)}`;
-    codes.cancelled = `WK-EC${String(ts).slice(-4)}`;
+    codes.licensed = fixtureCode('EL');
+    codes.unlicensed = fixtureCode('EU');
+    codes.noAccount = fixtureCode('EN');
+    codes.cancelled = fixtureCode('EC');
     ids.licensed = await register(codes.licensed, licensed.email);
     ids.unlicensed = await register(codes.unlicensed, unlicensed.email);
     ids.noAccount = await register(codes.noAccount, `nobody-${ts}@nowhere.invalid`);

@@ -37,10 +37,10 @@ export function EventCard({ event, saved = false, onSaveChange, href, onOpen }: 
       className="flex w-[4rem] shrink-0 flex-col items-center justify-center rounded-control border border-outline-variant bg-surface-container-low py-sm"
       aria-hidden
     >
-      <span className="text-[calc(1.375rem*var(--text-scale))] font-extrabold leading-none tabular-nums text-on-surface">
+      <span className="text-title-lg font-semibold leading-none tabular-nums text-on-surface">
         {event.dateBlock.day}
       </span>
-      <span className="mt-[0.125rem] text-[calc(0.6875rem*var(--text-scale))] font-semibold uppercase tracking-wider text-on-surface-variant">
+      <span className="mt-[0.125rem] text-label-md font-semibold text-on-surface-variant">
         {event.dateBlock.month}
       </span>
     </div>
@@ -64,7 +64,7 @@ export function EventCard({ event, saved = false, onSaveChange, href, onOpen }: 
 
       <div className={event.dateBlock ? 'flex min-w-0 flex-1 flex-col gap-xs' : 'flex flex-1 flex-col gap-sm p-lg'}>
         {event.format && (
-          <p className="font-label-md text-label-md uppercase tracking-wider text-primary-ink">{event.format}</p>
+          <p className="font-label-md text-label-md text-primary-ink">{event.format}</p>
         )}
 
         <h3
@@ -104,8 +104,8 @@ export function EventCard({ event, saved = false, onSaveChange, href, onOpen }: 
           </p>
         )}
 
-        <div className="mt-auto flex items-center justify-between gap-sm pt-sm">
-          <div className="flex items-center gap-sm">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-sm pt-sm">
+          <div className="flex flex-wrap items-center gap-sm">
             {href ? (
               // A navigating action is a link, not a button — routing it through
               // <Button render={<Link/>}> makes base-ui stamp role="button" on the
@@ -122,14 +122,14 @@ export function EventCard({ event, saved = false, onSaveChange, href, onOpen }: 
                 type="button"
                 variant="outline"
                 onClick={() => onOpen?.(event.id)}
-                className="min-h-11 font-label-md text-label-md"
+                className="font-label-md text-label-md"
               >
                 View details
               </Button>
             )}
             {event.status && (
               <span
-                className={`text-trim inline-flex items-center gap-xs rounded-full px-sm py-[0.1875rem] text-[calc(0.6875rem*var(--text-scale))] font-semibold uppercase tracking-wide ${
+                className={`text-trim inline-flex items-center gap-xs rounded-full px-sm py-[0.1875rem] text-label-md font-semibold ${
                   event.status.tone === 'success'
                     ? 'bg-success-container text-on-success-container'
                     : 'bg-surface-container-high text-on-surface-variant'
@@ -149,7 +149,7 @@ export function EventCard({ event, saved = false, onSaveChange, href, onOpen }: 
               variant="ghost"
               aria-pressed={saved}
               onClick={() => onSaveChange(event.id, !saved)}
-              className="min-h-11 font-label-md text-label-md text-primary-ink hover:bg-primary-container hover:text-primary-ink"
+              className="font-label-md text-label-md text-primary-ink hover:bg-primary-container hover:text-primary-ink"
             >
               <span
                 className="material-symbols-outlined align-middle text-[18px]"

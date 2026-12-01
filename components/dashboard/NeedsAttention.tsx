@@ -49,7 +49,7 @@ function AttentionRow({ it }: { it: AttentionItem }) {
     <li>
       <Link
         href={it.href}
-        className="nav-item flex items-start gap-md px-lg py-md hover:bg-surface-container-high"
+        className="nav-item flex items-start gap-md px-lg py-md hover:bg-surface-container-high max-sm:flex-wrap"
       >
         <span
           className={`mt-[0.125rem] grid h-[1.625rem] w-[1.625rem] shrink-0 place-items-center rounded-lg ${TONE[it.tone].chip}`}
@@ -61,20 +61,21 @@ function AttentionRow({ it }: { it: AttentionItem }) {
         </span>
 
         <span className="min-w-0 flex-1">
-          <span className="block text-[calc(0.84375rem*var(--text-scale))] font-semibold leading-snug text-on-surface">
+          <span className="block text-body-sm font-semibold leading-snug text-on-surface">
             {it.title}
           </span>
-          <span className="mt-[0.125rem] block text-[calc(0.78125rem*var(--text-scale))] leading-snug text-on-surface-variant">
+          <span className="mt-[0.125rem] block text-body-sm leading-snug text-on-surface-variant">
             {it.detail}
           </span>
         </span>
 
-        <span className="shrink-0 text-right">
-          <span className="block text-[calc(0.78125rem*var(--text-scale))] font-semibold tabular-nums text-on-surface">
+        {/* On a phone the timing takes its own line, so the title keeps the width. */}
+        <span className="shrink-0 text-right max-sm:order-last max-sm:w-full max-sm:pl-[2.625rem] max-sm:text-left">
+          <span className="block text-body-sm font-semibold tabular-nums text-on-surface">
             {it.meta}
           </span>
           {it.metaSub && (
-            <span className="block text-[calc(0.71875rem*var(--text-scale))] text-on-surface-variant">
+            <span className="block text-label-md text-on-surface-variant">
               {it.metaSub}
             </span>
           )}
@@ -102,11 +103,11 @@ export function NeedsAttention({ items, limit }: { items: AttentionItem[]; limit
       <header className="flex flex-wrap items-baseline justify-between gap-sm border-b border-outline-variant px-lg py-md">
         <h2
           id="needs-attention-heading"
-          className="text-[calc(0.9375rem*var(--text-scale))] font-semibold text-on-surface"
+          className="text-body-lg font-semibold text-on-surface"
         >
           Needs attention
         </h2>
-        <p className="text-[calc(0.75rem*var(--text-scale))] text-on-surface-variant">
+        <p className="text-label-md text-on-surface-variant">
           {items.length === 0
             ? 'nothing right now'
             : `${items.length} item${items.length === 1 ? '' : 's'} · every row links to its fix`}
@@ -116,7 +117,7 @@ export function NeedsAttention({ items, limit }: { items: AttentionItem[]; limit
       {items.length === 0 ? (
         // Spec rule 6: every empty state names the next action. This one is a
         // genuinely good state, so it says so rather than inventing a task.
-        <p className="px-lg py-xl text-center text-[calc(0.8125rem*var(--text-scale))] text-on-surface-variant">
+        <p className="px-lg py-xl text-center text-body-sm text-on-surface-variant">
           Nothing needs attention.
         </p>
       ) : (
