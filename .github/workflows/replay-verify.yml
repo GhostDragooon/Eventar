@@ -1,13 +1,48 @@
 name: replay-verify
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   replay:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
-        with: { version: latest }
+      # Pinned to the commit `@v1` resolved to on 2026-11-25; the CLI matches the local stack.
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
+        with: { version: 2.109.1 }
       - run: supabase start
       - run: bash scripts/ci/replay-and-verify.sh
+      - if: always()
+        run: supabase stop
+  # The four test files that write permanent credit_ledger rows. `pnpm test:rls` leaves them out, and nobody sets
+  # RLS_TESTS for them on a developer stack. This job is the one exception (Ivan, 2026-11-30): its database lives only
+  # as long as the runner. Never copy this command to a local run.
+  ledger-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
+        with: { version: 2.109.1 }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with: { version: 10.17.1 }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: supabase start
+      - name: Run the ledger test files
+        run: |
+          eval "$(supabase status -o env)"
+          [[ "$API_URL" == http://127.0.0.1:* ]] || { echo "not the local stack: $API_URL"; exit 1; }
+          files=(
+            tests/cpd/attendance_issuance.rls.test.ts
+            tests/cpd/event_freeze_trigger.rls.test.ts
+            tests/cpd/set_event_cpd_config.rls.test.ts
+            tests/cpd/confirm_credit_entry.rls.test.ts
+          )
+          ls "${files[@]}"  # a renamed file must fail the job, not drop out of the run
+          touch .env.local  # tests/helpers/env.ts reads this file; the values come from the exports below
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          RLS_TESTS=1 pnpm exec vitest run --no-file-parallelism "${files[@]}"
       - if: always()
         run: supabase stop

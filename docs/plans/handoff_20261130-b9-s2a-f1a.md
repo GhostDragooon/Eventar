@@ -15,7 +15,13 @@ Prior handoff: `handoff_20261130-b9-r3-forms-test-flag-ci.md`. Session task: "re
 
 **Decide (recommendation first)**
 1. **Commit the two cards.** Done 2026-11-30.
-2. **Older document version after a newer one.** Not checked: whether a map on an older template document version may supersede the approved map of a newer version. Recommend: refuse.
+2. **Older document version after a newer one.** Refused as of 2026-11-30 (your go; `20261126130000`, local only, **uncommitted**), inside one document only. Three questions follow from its reviews (detail `rag/B9-F1-A.md`):
+   - a. **Publisher revision.** Done 2026-12-01 (your go: "Yes, link them"; `20261126140000`, local only, **uncommitted**). Card F2-A has `register --supersedes <template-id>`. Your veto-able choices are listed in `rag/B9-F1-A.md`.
+   - a2. **Unlink.** Done 2026-12-01 (your go: "Yes, add unlink"; `20261126150000`, local only, **uncommitted**).
+   - a3. **A withdrawn revision keeps an approved map.** Recommend: a staff command that retires it, together with 2b. Alternative: record the withdrawal only.
+   - a4. **Restoring a cited map is impossible** (no citation command, no map export). Recommend: add `cite` to card F2-A before it runs.
+   - b. **Withdrawn newer version** blocks the older one with no recovery. Recommend: a withdrawn version stops blocking.
+   - c. **Undated versions** can invert the order. Recommend: refuse approval when two versions cannot be ordered by `effective_from`, and `register` takes `--effective-from`.
 3. **Direct write to `review_status`.** `service_role` can `UPDATE document_versions.review_status`, which skips the audited approval (Stage 1; Seoul privilege not read). A grep of `services/rag_api/src`, `app`, `lib` and `scripts` found no caller. Recommend: revoke (table revoke, then re-grant the other columns) with a matrix row.
 4. **Advance approval and dates (veto-able).** Approval refuses a template version that starts tomorrow, and dates are UTC, so "today" in Hong Kong starts at 08:00. Recommend: keep the refusal; decide the date rule from the organiser-timezone rule before staff use it.
 5. **Rejected evaluation cases** are still scored (S2-A). Recommend: exclude them and report the count.
@@ -35,7 +41,7 @@ Prior handoff: `handoff_20261130-b9-r3-forms-test-flag-ci.md`. Session task: "re
 5. Re-probe the five R3 cards; read the first `ledger-tests` CI run after a push.
 
 **Other sessions**
-- [MVP readiness plan] stopped its `:3100` server and finished with the `ZZ-RT` rows. It waits for this session's "consistent" message before its final test rounds (snapshot, `test-rls.lock` for about 20 minutes, browser walk), and edits `PROJECT_STATE.md` and `DEFERRED.md` after that message. It earlier fixed its half-edit that failed 6 tests in `RegistrationsClient.test.tsx`.
+- [MVP readiness plan] reported on 2026-11-30: its `:3100` server is stopped and it runs no further tests or database work.
 - `tests/rls/rag_read_scope.rls.test.ts` and `supabase/seed.sql` also hold other sessions' hunks.
 
 ---
@@ -87,6 +93,10 @@ Static gates ran on a copy of the whole uncommitted tree, so they include the pr
 - `lsof` shows another session's server on `:3100`: run `next build` on a copy.
 - A `cd` into a subfolder makes the autoharness hook write marker files there. Use absolute paths.
 
-Next: Ivan answers Decide 2.
+Addendum 2026-11-30 (Decide 2): graphs and the vault note are not refreshed for it.
+
+Addendum 2026-12-01 (revision links and unlink): `test:rls` 729 of 729; gates and reviews in `rag/B9-F1-A.md`; everything uncommitted. Vault note updated 2026-12-01. Repo graph and vault graph are **not** refreshed for it: session [MVP readiness walk] is snapshotting and committing the tree; refresh them after its commit.
+
+Next: Ivan answers Decide a3.
 
 Closing: repo graph done (2026-11-30) · vault note done (/Users/ivan/Desktop/Eventar/20 — Roadmap/B9 R3 — Official-Form Fill (2026-11-29).md) · vault graph done (2026-11-30)

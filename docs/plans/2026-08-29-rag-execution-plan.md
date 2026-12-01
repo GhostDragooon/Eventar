@@ -23,6 +23,8 @@ _Scope set by Ivan, 2026-11-16: revise this plan in place; borrow patterns from 
 
 **Revision R2 — 2026-11-16, same day.** A cross-check against ADR-0003 and Decisions Log Q48 found four conflicts with the guideline. Ivan ruled on all four. R2 reverses D3, adds a digest stage, narrows who may query, and lets Stages 1 and 2 start now. **Where R2 and an older passage of this file disagree, R2 wins.** Rulings, fixed parameters and the agent cards are in "Revision R2" near the end of this file. Agents: start there.
 
+**Revision R3 — 2026-11-29. The primary v1 target is now official-form fill.** Where R3 and an older passage disagree, R3 wins. The goal, new stage order, agent cards and open items are in "Revision R3". Agents: start there, then read the R2 parts your card names. Short version: [v0.1 brief](2026-11-29-rag-execution-plan-v0.1-brief.md).
+
 **What R1 does not change**: the block (B9), the boundary (no B3 write, no generation in Phase 1), the security design (Hard Rule 11 matrix with `42501` tests, forwarded JWT, privileged client confined to `services/rag_api/privileged/`), the stage count, and the kick-off gate.
 
 ## The five running invariants
@@ -372,6 +374,8 @@ The table below is the record of what was asked and why. Recommendation first.
 
 ### R2.2 Stage map and start conditions
 
+R3: the order below is replaced by R3.6. Stages 3 to 9 keep their content; stages D and WB move after the attendee form screen.
+
 | Stage | Content | May start when | Cards |
 |---|---|---|---|
 | Pre-work | P2, P6 (P1 moves to before Stage 9; P4 dropped; P5 closed) | now | B9-P |
@@ -401,7 +405,7 @@ P4 (pg_cron) is dropped: the worker polls the database (R2.6). P5 is closed for 
 5. No model, vendor API or network call to an outside service is added by any Stage 1 or Stage 2 card.
 6. The words `kmeans`, `k-means` and `KMeans` never appear in `services/rag_api/` (test in B9-S1-B).
 7. Skills to invoke by name: `eventar-migration-replay-rollback` and `eventar-grant-guard-proof` (B9-S1-A); `eventar-static-gates` (every card, before hand-back); `eventar-fixture-leak-cleanup` (any card that creates test users); `rag-engine-planning` (any edit to this plan).
-8. Gate order for a B9 card: `uv run pytest -q` in `services/rag_api/` (Python cards) → `pnpm exec tsc --noEmit` → `pnpm exec eslint .` → `pnpm exec vitest run` → `pnpm exec next build` → `pnpm test:rls` under the lock (S1-A only). Sequential, never in parallel.
+8. Gate order for a B9 card: `uv run pytest -q` in `services/rag_api/` (Python cards) → `pnpm exec tsc --noEmit` → `pnpm exec eslint .` → `pnpm exec vitest run` → `pnpm exec next build` → `pnpm test:rls` under the lock (S1-A only; R3: also any B9 card whose "Done when" names it). Sequential, never in parallel.
 
 **Lanes:** SQL cards run one at a time (B9-S1-A first). B9-S1-B and B9-S2-A are self-contained Python and suit a Codex or Sonnet lane; B9-S2-A needs only B9-S1-B's `pyproject.toml`, so it can start as soon as that file exists. B9-S2-B needs Ivan's corpus files, then a person to review the cases.
 
@@ -675,6 +679,8 @@ A case whose pipeline returned nothing counts as zero in every formula. It is ne
 
 #### B9-S2-B — corpus manifest and seed cases (`content`; needs Ivan's files, see R2.8 item 1)
 
+R3: corpus files now include Allied Health board documents. Read the R3.7 note for this card first.
+
 **Files you may create or edit:** `docs/plans/rag/B9-S2-B.md` (hand-back), `services/rag_api/evaluation/tools/__init__.py`, `services/rag_api/evaluation/tools/build_manifest.py`, `services/rag_api/evaluation/tools/check_quotes.py`, `services/rag_api/evaluation/corpus_manifest.json`, the case files under `evaluation/cases/development/`, `docs/plans/rag-evaluation-cases-seed.md`, and `services/rag_api/pyproject.toml` plus `uv.lock` for one change only: a dependency group `corpus` containing `pypdf` and `python-docx`.
 
 - The corpus files stay **outside git**, in `<repo root>/scratch-demo/rag-corpus/` (gitignored). The agent does not download anything. If the folder is empty, write `STATUS: BLOCKED`.
@@ -759,6 +765,8 @@ Heading regex table (`hk-regulator-v1`), tried in this order; level 1 is the top
 
 ### R2.7 Stage D — document digest (outline; cards written when Stage 6 closes)
 
+R3: this stage is second priority. It starts after stage F6 (R3.6).
+
 - **Purpose:** for each approved document version, a local LLM proposes rule statements that a human author can accept or reject while writing a rule pack. It supports the pack. It never produces the pack and never awards anything (Q48, ADR-0003).
 - **Runs** offline, in the worker, as a batch job per document version. Never inside `/retrieve`. Local model only.
 - **Input:** one parent chunk at a time, with its heading chain.
@@ -791,7 +799,440 @@ Heading regex table (`hk-regulator-v1`), tried in this order; level 1 is the top
 5. Python 3.12, `httpx`, no `supabase-py`.
 6. Stage 8 (external observability) is folded into Stage 9, because E1 rules out an outside platform.
 
+## Revision R3 — 2026-11-29 (official-form fill is the primary v1 target)
+
+_Ivan changed the goal on 2026-11-29. B9 now ingests official rules **and official template forms**, builds an approved field map per template, and fills the official PDF from Eventar records. The attendee reviews and approves the form. Organiser form help is second. Board Pack authoring (Stage D and stage WB) moves behind forms._
+
+**Precedence:** R3 → R2 → ADR-0003 and Q48 → guideline v0.5.3 → older text. If two of these still disagree, write `STATUS: BLOCKED`.
+
+### R3.1 Rulings (Ivan, 2026-11-29)
+
+P1 to P4 are plan rulings; G1 to G4 are product rulings. F1 to F6 below are build stages.
+
+| # | Question | Ruling |
+|---|---|---|
+| P1 | Plan shape | Revise this file as R3. A short brief ([v0.1](2026-11-29-rag-execution-plan-v0.1-brief.md)) points into it. No second plan. |
+| P2 | "No hard-coded rule packs" | Cited, not invented. Every rule-pack value traces to an approved passage and a human approval (R3.8). `CONTEXT.md` does not change. |
+| P3 | Generation | E3 stays. No model output before gate calibration, and every model claim passes a verbatim-quote check. |
+| P4 | Corpus v1 | HKCP and MCHK manuals, plus Allied Health board documents. |
+| G1 | Live path | **Offline field map.** RAG works offline per template. Staff approve the map. The attendee's form fills from the approved map and Eventar records. No live retrieval. ADR-0003 §5 holds. |
+| G2 | Start scope | **Back end first.** Evaluation, field map, template extraction and fill engine start now. The attendee screen waits for Ivan's explicit go and runs the frontend pipeline. |
+| G3 | Value source | **Eventar records only**, plus fields the attendee types. No personal data enters a B9 table. |
+| G4 | Template types | Fillable PDF, flat PDF, DOCX. Scanned images stay out. |
+
+Defaults chosen in R3, open to veto: a staff member converts a DOCX template to PDF once, by hand, and it is then treated as a flat PDF; flat-PDF field boxes are written as JSON with a grid picture as the aid (no editor screen); the PDF fill library is `@cantoo/pdf-lib`; event facts are read through a narrow service-role lookup like the account history's; values already typed into a fillable template are cleared before filling; the full name stays blank when the first or last name is blank (R3.9).
+
+### R3.2 What B9 sits on
+
+```
+Next.js on Vercel      attendee fill + approve (stage F6) · staff tools are a command line first
+                       value resolvers + PDF fill are plain code. They never call the B9 service.
+Supabase Postgres      K1 identity/RLS · K2 audit_events · B1/B2/B3 records
+                       B9: documents → document_versions → parse_runs → chunks → embedding tables
+                           form_templates → form_fields → form_field_citations
+                           processing_jobs · retrieval_traces
+B9 Python service      FastAPI /retrieve (staff JWT) + worker and CLI tools. Local models only.
+```
+
+B9 sits beside the event spine, not under it. It reads identity and writes audit rows through definer functions. It never writes a B1 to B4 table. Its only product output is an **approved, versioned field map**.
+
+| Boundary | Already built (Stage 1) | R3 adds |
+|---|---|---|
+| Asynchronous | `processing_jobs`: idempotency key, lease, heartbeat, retries | `job_type = 'template_extract'`. F2 runs as a staff command; it moves onto the queue when the Stage 3 worker exists. The PDF fill is plain code and stays synchronous. |
+| Kept apart from deterministic logic | no B3 write; gate reason codes; digest claims are proposals | A map is `draft` until an `eventar_staff` actor approves it. Values come only from the code registry (R3.4). |
+| Tenant and source limits applied early | RLS on every table; scope types; staff-only reads | `rag_citation_eligible` runs in the database before a citation is stored and again at approval: same accrediting body, global or same-organisation scope, approved and in-effect version, usable parse run. |
+| Every artefact versioned | parser, chunk and index versions; `retrieval_traces` | `map_version`, `map_sha256`, `value_registry_version`, `extraction_tool_version`, citation `retrieval_query_id`, and `model_id`, `model_revision`, `prompt_version` for model proposals. Approved maps are immutable. |
+
+Pipeline: ingest template → extract fields (F2) → staff edit the draft map → link rule passages (F4) → staff approve the map → resolve values and fill (F3) → attendee reviews and approves (F6).
+
+### R3.3 Schema
+
+[`rag/B9-F1-A-schema-spec.sql`](rag/B9-F1-A-schema-spec.sql) is authoritative: three tables (`form_templates`, `form_fields`, `form_field_citations`), three widened check constraints, three read policies, one internal guard and four definer functions. All writes go through the functions (Hard Rule 11). On 2026-11-29 the whole file was applied to the local stack inside a rolled-back transaction: 44 of 44 smoke checks passed (`42501` on direct writes for `service_role`, positive and negative calls of every function, RLS read results for staff and non-staff) and the database was clean afterwards. The smoke scripts were session scratch files and are not committed, so a card re-proves the file when it applies it.
+
+### R3.4 Value-source registry (version `vr-1`)
+
+Each resolver reads through the **attendee's own** Supabase client, so RLS applies. One exception: the `events` row. An attendee can read only `published` events, so the event named by the caller's own registration is read with a service-role lookup like those in `app/account/actions.ts`, narrowed to that one id, not deleted, status `published` or `completed`. No row means no value: the field stays blank and is reported. A query error throws. Dates print as `DD/MM/YYYY`; timestamps use `events.timezone`; date columns are not shifted.
+
+| `value_source` | Read from |
+|---|---|
+| `attendee_entered` | the caller's input |
+| `practitioner.full_name`, `.first_name`, `.last_name`, `.salutation` | `users` (same column names) where `id` = user |
+| `practitioner.email` | the signed-in session's email, only when confirmed |
+| `practitioner.phone` | `users.phone` alone when `phone_country_code` is null or blank, else code, space, `phone`; blank if `phone` is null or blank |
+| `profile.workplace`, `profile.department` | `professional_profiles.workplace_text`, `.department_text` |
+| `licence.number`, `.type`, `.track` | `practitioner_licences.licence_number`, `.licence_type`, `.track` |
+| `licence.cycle_started_on` | `practitioner_licences.cycle_started_on` |
+| `event.title`, `event.venue_name` | `events.title`, `.venue_name` |
+| `event.organiser_name` | the `name` values in `events.organized_by`, joined with `, ` |
+| `event.start_date`, `event.end_date` | `events.start_time`, `.end_time` |
+| `attendance.check_in_date` | `registrations.check_in_at` (trigger-maintained earliest check-in; an attendee cannot read `registration_checkins`) |
+
+`practitioner.full_name` is blank when the first name or the last name is blank. The sign-up default is the email prefix, and the account page rewrites `full_name` only when both names are saved.
+
+Licence rows: `user_id` = user, `body_id` = the template's body, `status = 'verified'`, ordered by `is_primary` descending then `verified_at` descending, first row. Event and attendance rows come from the registration the caller names, filtered by `user_id`.
+
+**Not in `vr-1`: any ledger points value.** No net-points function exists, and adding one is practitioner compliance math (Q26 gated). Such a field is `attendee_entered` until Q26 is resolved. A new source needs a new registry version, a migration that widens the check constraint, and both code lists.
+
+### R3.5 Evaluation (built before the pipeline)
+
+| Metric | Formula | Eligible | Status |
+|---|---|---|---|
+| `field_extraction_recall` | gold fields matched ÷ gold fields | all templates | advisory |
+| `field_map_accuracy` | matched gold fields whose `field_type`, `required`, `value_source` and `condition` all agree ÷ gold fields | all templates | advisory |
+| `citation_coverage` | gold fields with `needs_citation` that are matched, and whose matched field has a citation with `review_status` approved and `verbatim` true ÷ gold fields with `needs_citation` | such fields | advisory |
+| `citation_support_rate` | predicted citations with `verbatim` true and `supports` true ÷ predicted citations | predicted citations | advisory |
+| `citation_verbatim` | predicted citations with `verbatim` true ÷ predicted citations | predicted citations | **blocking, 1.0** |
+| `fill_exact_match` | filled fields whose read-back equals the expected value ÷ filled fields | F3 tests | **blocking, 1.0** (measured by F3's tests, not by the Python runner) |
+| `passage_recall_at_k` | unchanged from R2 | retrieval cases | advisory until Stage 6 |
+
+All counts are pooled over templates. No eligible item gives `null`. Advisory thresholds are `pending_baseline` until F4 has run on the first three templates.
+
+**Match rule:** a predicted field can match a gold field only on the same page. `acroform`: equal `pdf_field_name`. `overlay`: rectangle intersection-over-union of at least 0.5. Pairs are taken greedily, highest overlap first, ties by gold order, then by predicted order; each field is used once. The predicted `needs_citation` is ignored by every metric. `citation_support_rate` and `citation_verbatim` count every predicted citation, whatever its review status or field match; `supports` null counts as not supporting. A condition agrees when both are null, or when `equals` is equal and the predicted referenced field matched the gold referenced field.
+
+Worked example: gold has 4 fields, all `needs_citation` except one. The prediction matches 3, of which 2 agree on all four attributes. It carries 3 approved citations, all verbatim, 2 judged supporting, on 2 of the 3 fields that need one, both matched. Recall 3/4 = 0.75; map accuracy 2/4 = 0.50; coverage 2/3 = 0.667; support 2/3 = 0.667; verbatim 3/3 = 1.0.
+
+### R3.6 Stage map (replaces R2.2 order)
+
+| Stage | Content | May start when | Card |
+|---|---|---|---|
+| S2 | Retrieval evaluation scaffold, seed cases | now (S2-B needs corpus files) | B9-S2-A, B9-S2-B (R3 note in R3.7) |
+| S2 forms | Field model + field metrics | B9-S2-A DONE | **B9-S2-C** |
+| S2 gold | Gold field maps for three templates | B9-S2-C and B9-F2-A DONE, template files supplied, package go | **B9-S2-D** |
+| F1 | Forms migration and grant tests | now | **B9-F1-A** |
+| F2 | Template extraction and staff command line | B9-F1-A and B9-S2-C DONE | **B9-F2-A** |
+| F3 | Value resolvers and fill engine | B9-F1-A DONE (parallel with F2) | **B9-F3-A** |
+| 3, 4 | Lexical then hybrid retrieval (R2.6) | Ivan's go (E4 unchanged) | written at S2 hand-back |
+| F4 | Staff link rule passages to fields | Stage 3 DONE | written at Stage 3 hand-back |
+| 5, 7, 6 | Formats, reranker, calibration (R2.6) | as R2 | as R2 |
+| F5 | Local model proposes field guidance (verbatim-checked) | Stage 6 DONE and a model chosen | not written |
+| F6 | Attendee review and approval screen, submissions | Ivan's explicit go, frontend pipeline | not written |
+| D, WB | Board Pack digest, staff workbench | after F6 | R2.7 |
+| 9 | Release | F6 and its dependencies | not written |
+
+### R3.7 Cards
+
+The rules in R2.3 bind every card, with these changes:
+
+1. Hand-backs for B9 cards stay in `docs/plans/rag/`.
+2. Run each card in the shared checkout `/Users/ivan/Eventar`. The R3 files are not committed, so a new worktree does not have them (R3.9 item 10).
+3. Python environment: `eval "$(supabase status -o env)"`; stop unless `API_URL` starts `http://127.0.0.1`; then `export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"`.
+4. The Python project is not installed as a package. Every `python -m` command runs from `services/rag_api/` with `PYTHONPATH=src` (`pytest` sets its own path).
+5. `pnpm` gates, every card. Run the setup and the gate in **one shell invocation**, every time, because shell variables do not carry over between tool calls:
+
+   ```bash
+   eval "$(supabase status -o env)" && [[ "$API_URL" == http://127.0.0.1* ]] && export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" && unset RLS_TESTS && pnpm exec next build
+   ```
+
+   Use the same prefix for `tsc`, `eslint`, `vitest run` and `pnpm test:rls`. **Only `pnpm test:rls` sets the RLS test flag (Ivan, 2026-11-30: "Only pnpm test:rls").** Never export `RLS_TESTS`, never put it in front of a `vitest run`, and never pass file names to `pnpm test:rls`. A flagged `vitest run` without file paths would load `tests/cpd/` files that the script leaves out (`attendance_issuance`, `event_freeze_trigger`, `confirm_credit_entry`, `set_event_cpd_config`; MVP plan §4, Never rule 3, forbids the first two). `pnpm test:rls` still runs `award_f1_f5_gate` and `roster_eligibility`, which leave permanent local ledger rows (accepted residue, MVP plan §4, Fixtures): run it only where a card says to, under the lock. This overrides any instruction in `eventar-static-gates` to set the flag on a `vitest run`. The one exception (Ivan, 2026-11-30: "Yes, add to CI"): the CI job `ledger-tests` in `.github/workflows/replay-verify.yml` sets the flag for the four left-out files on its own throwaway database. Never copy that command to a local run. Other values in `.env.local` still load, as with the MVP §4 recipe (R3.9 item 13).
+
+**R3 note on B9-S2-B:** corpus files now include Allied Health board documents. A Physiotherapists Board file gets `body_short_name = "PTB"`. A board with no `accrediting_bodies` row gets `null` and is listed in the hand-back; the agent adds no body row. If any Allied Health file is supplied, at least 4 of the 24 cases use Allied Health files. Strata counts do not change.
+
+#### B9-S2-C — field model and field metrics (`python`)
+
+**Needs:** B9-S2-A DONE (it creates `services/rag_api/evaluation/`). No database, no template files. In this card, a path that does not start with `docs/` is relative to `services/rag_api/`.
+
+**Create:** `src/rag_api/forms/__init__.py`, `src/rag_api/forms/models.py`; `evaluation/forms/__init__.py`, `evaluation/forms/metrics.py`, `evaluation/forms/runner.py`, `evaluation/forms/gold/.gitkeep`; `tests/test_form_models.py`, `tests/test_form_metrics.py`, `tests/test_form_runner.py`; `docs/plans/rag/B9-S2-C.md`.
+
+**`forms/models.py`** (pydantic, `extra="forbid"` on every model). A key with no default shown here is required. A nullable key is present with the value `null`.
+- `VALUE_SOURCES`: the tuple of the 19 strings in the `value_source` check constraint of the spec SQL, same order.
+- `Rect(x: float >= 0, y: float >= 0, w: float > 0, h: float > 0)`, PDF points, origin bottom-left.
+- `Condition(field_key: str, equals: str)`.
+- `FieldSpec(field_key: str matching ^[a-z0-9_]{1,64}$, pdf_field_name: str | None, page: int >= 1, rect: Rect | None, label_text: str non-blank, field_type: "text"|"date"|"number"|"checkbox"|"signature", required: bool, condition: Condition | None, value_source: one of VALUE_SOURCES, needs_citation: bool = True)`. Validators: `pdf_field_name` or `rect` present; `signature` implies `attendee_entered`.
+- `FieldMap(template_sha256: 64 lower-case hex, template_filename: str, fill_method: "acroform"|"overlay", page_count: int >= 1, extraction_tool_version: str, value_registry_version: "vr-1", fields: list[FieldSpec], at least 1)`. Validators: unique `field_key`; no non-null `pdf_field_name` appears twice; `acroform` needs every `pdf_field_name`; `overlay` needs every `rect`; every `page <= page_count`; every condition names another existing `field_key`.
+- `GoldCitation(field_key: str, source_sha256: hex64, quote: str 1..240)`.
+- `GoldMap(FieldMap)` adds `body_short_name: str | None`, `expected_citations: list[GoldCitation]`, `reviewer: str | None`, `review_status: "pending"|"approved"|"rejected"`, `dataset_version: str`.
+- `PredictedCitation(field_key: str, source_sha256: hex64, quote: str 1..240, review_status: "pending"|"approved"|"rejected", verbatim: bool, supports: bool | None)`.
+- `PredictedMap(FieldMap)` adds `citations: list[PredictedCitation]`.
+- `GoldMap` and `PredictedMap` reject a citation whose `field_key` is not a field of that map.
+
+**`evaluation/forms/metrics.py`:** `match_fields(gold: GoldMap, predicted: PredictedMap) -> dict[str, str]` (gold `field_key` → predicted `field_key`), by the match rule in R3.5. Then exactly five functions, each taking `list[tuple[GoldMap, PredictedMap]]` and returning `float | None`: `field_extraction_recall`, `field_map_accuracy`, `citation_coverage`, `citation_support_rate`, `citation_verbatim`. The counting rules are those of R3.5. `passage_recall_at_k` stays in the B9-S2-A registry. `fill_exact_match` is measured by the B9-F3-A tests. This card implements neither.
+
+**`evaluation/forms/runner.py`:** `PYTHONPATH=src uv run python -m evaluation.forms.runner --predicted <dir> [--gold <dir>] [--validate-only] [--out <file>]`.
+- `--gold` default `evaluation/forms/gold`. In both directories only `*.json` files are read. Each is named `<template_sha256>.json`; the name must equal the field inside.
+- Every gold template needs a predicted file. An extra predicted file is an error. No gold file is an error. All gold files share one `dataset_version`.
+- A predicted map whose `fill_method` or `page_count` differs from its gold map is invalid.
+- Any invalid file: print `<file name>: <error>` to stderr, write no report, exit `1`.
+- `--validate-only` validates the gold files only, needs no `--predicted`, prints the gold file count and writes no report. Without it, `--predicted` is required. Argument errors, a missing `--predicted` included, exit `1`.
+- Report keys, exactly: `dataset_version`, `template_count`, `field_count` (total gold fields), `metrics` (the five names above, each a number or `null`), `blocking_failures` (list of metric names), `per_template` (list of `{template_sha256, field_extraction_recall, field_map_accuracy}`, sorted by `field_map_accuracy` ascending, null last, then hash).
+- Default `--out`: `<repo root>/scratch-demo/rag-eval/forms-<UTC YYYYMMDDTHHMMSSZ>.json`, with repo root = `Path(__file__).resolve().parents[4]`. Create the folder.
+- Exit `0`; `1` on an invalid file, or when `citation_verbatim` is below 1.0 (write the report first). A `null` metric is not a failure.
+
+**Tests:** the R3.5 worked example as one test with its five numbers; one test per validator that it rejects; IoU 0.49 does not match and 0.5 does; `VALUE_SOURCES` equals the quoted strings parsed from the `value_source` list in `docs/plans/rag/B9-F1-A-schema-spec.sql`; runner exit codes `0` and `1` on temporary directories.
+
+**Done when:** `uv run pytest -q` passes and the other R2.3 item 8 gates pass. If the stack is down, run `uv run pytest -q -m "not integration"`, then hand back `STATUS: PARTIAL`, naming the `pnpm` gates not run.
+
+#### B9-S2-D — gold field maps (`content`)
+
+**Needs:** B9-S2-C and B9-F2-A DONE (this card uses the F2-A grid helper and its `forms-tools` group). Ivan's go for the Python packages (R3.9 item 3) in the dispatch message; without it, `STATUS: BLOCKED`.
+
+**Inputs:** template files in `<repo root>/scratch-demo/rag-forms/`; rule files, if present, in `<repo root>/scratch-demo/rag-corpus/`. Target set: one fillable PDF, one flat PDF, and one DOCX with a PDF copy of the same base name; the flat PDF is a different file from that copy. The agent downloads no document and converts nothing (`uv` may fetch packages). Map every PDF found. A `.docx` pairs with the `.pdf` of the same base name. A `.docx` with no pair, any other file type, a PDF with no text layer, a PDF that has form fields but none to include, and a flat PDF with a rotated page or a crop box not starting at (0,0) (B9-F3-A cannot fill it) are listed in the hand-back and skipped. No usable PDF: `STATUS: BLOCKED`. At least one map but a target kind missing: `STATUS: PARTIAL`, naming the missing kind.
+
+**Create or edit:** `services/rag_api/evaluation/forms/gold/<sha>.json`; `docs/plans/rag-form-gold-review.md`; `docs/plans/rag/B9-S2-D.md`; `services/rag_api/pyproject.toml` and `uv.lock` only if dependency group `corpus` is absent (add it as B9-S2-B states: `uv add --group corpus pypdf python-docx`). Run the commands below from `services/rag_api/`.
+
+**Top-level values:** `template_sha256` = SHA-256 of the file bytes; `template_filename` = base name; `page_count` from the PDF; `fill_method` = `acroform` if the PDF has any form field, else `overlay`; `extraction_tool_version` = `manual-gold+pypdf-<version>`; `value_registry_version` = `vr-1`; `dataset_version` = `forms-2026-11-v1`; `body_short_name` = the seeded short name (`HKCP`, `MCHK`, `PTB`) of the body that issued the form, else `null` and list it; `review_status` = `pending`; `reviewer` = `null`. The agent never approves its own map.
+
+**Which fields**
+- `acroform`: walk widget annotations in page order, then annotation order. `pdf_field_name` = the `/T` values from root to leaf joined with `.`. Write one field per name, with `page` and `rect` from its first widget; push buttons are excluded. `rect` is in unrotated user space: lower-left corner plus absolute width and height; if `w <= 0`, `h <= 0`, `x < 0` or `y < 0`, set `rect` to `null`. A printed blank with no widget is left out and listed in the hand-back.
+- `overlay`: every fillable blank on every page, one field per table cell, including signature and office-use blanks. `rect` covers the writing blank only: the cell interior, the tick box, or the full length of a ruled line with `y` on the line and `h` = 14. An open blank has `y` on its label's text baseline, runs from the end of the label to the next printed item or margin, and has `h` = 14. A row of character boxes is one field. An unlabelled cell takes its column and row headings as `label_text`. Read coordinates from grid pictures: `PYTHONPATH=src uv run --group corpus --group forms-tools python -m rag_api.forms.grid --pdf <file> --out <repo root>/scratch-demo/rag-forms/grid/<sha>`.
+
+**Per field**
+- `field_type`: `signature` for a signature blank or `/Sig`; `checkbox` for a tick box; `date` where a date is asked; `number` only for a count or an amount; everything else `text`, including radio groups and dropdowns.
+- `required`: `true` only when the AcroForm Required flag (`Ff & 2`) is set, or the form prints a mandatory word or mark for that blank. Signature and office-use blanks are always `false`.
+- `condition`: only when the form prints it (for example "if yes"). `field_key` names the controlling field. `equals` is `"true"` for a ticked box, else the printed option text.
+- `label_text`: the full printed label. `field_key`: the English label in snake_case, characters `a-z0-9_`, cut to 60; a repeat gets `_2`, `_3`; a blank with no English label gets `field_<n>`. Sort the fields by page, then `y + h` descending, then `x` ascending; fields with a `null` rect come last on their page, in walk order. `n` is the 1-based position.
+- The gold map records the printed form, even where B9-F2-A or B9-F3-A treats a field differently (radio groups, dropdowns, a Required flag on a signature). List each such field in the hand-back.
+- `value_source`: a registry source only when the meaning matches exactly; otherwise `attendee_entered`. A Chinese-name blank, a signature date and a points blank are `attendee_entered`. Signature and office-use blanks are `attendee_entered`; mark office-use blanks in the review table.
+- `needs_citation`: `true` only for a licence, CPD category, points or attendance-evidence blank, or a field with an expected citation; else `false`.
+
+**`expected_citations`:** add one only when a sentence in a supplied rule file states a requirement for that field's value or evidence: at most one per field, the shortest such sentence, 240 characters or fewer. Use only rule files issued by the form's body. No such file, no such sentence, or `body_short_name` `null`: no citation. Extract rule text as B9-S2-B states. A quote must be a substring of that text after `" ".join(s.split())` on both sides. `source_sha256` is the SHA-256 of the rule file bytes. If a quote matches the banned-algorithm test (R2.3 item 6), pick another quote. If a printed label matches it: `STATUS: BLOCKED`.
+
+**Verify by script** (kept out of git) before the hand-back: each hash and page count against its file; each `acroform` `pdf_field_name` is produced by the widget walk above; each quote against its rule file.
+
+**`rag-form-gold-review.md`:** one table per template: field key, printed label, page, type, required, value source, needs citation, PDF field name, rect, condition.
+
+**Done when:** `PYTHONPATH=src uv run python -m evaluation.forms.runner --validate-only` exits `0`; the review table is written; the R2.3 item 8 gates pass, `uv run pytest -q` included. If the stack is down, run `uv run pytest -q -m "not integration"`, then hand back `STATUS: PARTIAL`, naming the `pnpm` gates not run. **No template file, grid picture or filled form is committed.**
+
+#### B9-F1-A — forms schema and grant tests (`sql`)
+
+**Needs:** the eight `20261117*` B9 migrations applied locally.
+
+**Create or edit only these files** (step 10 may add names to others): two migrations; `supabase/seed.sql` (append only); `scripts/ci/replay-and-verify.sh` (one check, step 6); `tests/rls/rag_audited_table_writes.rls.test.ts`; `tests/rls/rag_read_scope.rls.test.ts`; `docs/db/SCHEMA_SUMMARY.md` (generated); `docs/plans/rag/B9-F1-A.md`. `seed.sql` and `rag_read_scope.rls.test.ts` may already hold uncommitted edits from other work: keep them, and list your own hunks in the hand-back.
+
+**Test runs (steps 3, 9 and 12 only):** `pnpm test:rls`, with the R3.7 item 5 prefix, in one shell invocation, under `scratch-demo/locks/test-rls.lock`. It runs the whole RLS suite, both RAG files included. The output must list `rag_audited_table_writes.rls.test.ts` and `rag_read_scope.rls.test.ts` as run; a skipped or missing file is not green. Each run adds permanent local ledger rows, so repeat one only after a fix, and give the number of runs in the hand-back.
+
+1. Skills: `eventar-grant-guard-proof`, `eventar-static-gates`, `eventar-fixture-leak-cleanup`. (R2.3 also names `eventar-migration-replay-rollback`; no such skill exists. Use step 4.)
+2. `ts1` = the date of the newest file in `supabase/migrations` (untracked files count) plus one day, time `100000`; `ts2` = same date, `110000`. On 2026-11-29 `ts1` is `20261126100000`. Write `<ts1>_rag_forms_schema.sql` and `<ts2>_rag_forms_definer_functions.sql`. Each holds a first line `-- B9-F1-A: schema.` or `-- B9-F1-A: definer functions.`, then, unchanged, every line after its `-- FILE:` marker in the spec up to the next marker or the end.
+3. Fail first. Make the test edits of steps 7 and 8. Take `scratch-demo/locks/test-rls.lock` by the lock rule in MVP plan §4. Run `pnpm test:rls`. Expected failures before the migrations, in the two RAG files: direct writes `PGRST205`, function calls `PGRST202`, new fixtures `23514` (`documents_family_check`), and the new seed-parity test. Copy the name and message of any failure in another file into the hand-back.
+4. Still under the lock, replay first: `(echo "begin;"; cat supabase/migrations/<ts1>_rag_forms_schema.sql supabase/migrations/<ts2>_rag_forms_definer_functions.sql; echo "rollback;") | /opt/homebrew/opt/libpq/bin/psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -q`. Silence means success. Then `supabase migration up --local`, apply step 5, and do step 9. Release the lock. Never `db reset`, never `db push`.
+5. Append to `seed.sql`, after the B9 block:
+
+```sql
+-- B9 forms. Mirror of the forms migration: no API role writes these tables directly.
+revoke all on public.form_templates, public.form_fields, public.form_field_citations from anon;
+revoke insert, update, delete on public.form_templates, public.form_fields, public.form_field_citations from authenticated;
+revoke insert, update, delete on public.form_templates, public.form_fields, public.form_field_citations from service_role;
+```
+
+6. In `scripts/ci/replay-and-verify.sh`, add before the final `echo "REPLAY + TAMPER GATE: PASS"` line (do not run the script locally; this query was proven on 2026-11-29 inside a rolled-back transaction, empty without grants and non-empty after a test grant):
+
+```bash
+# 7) B9 forms: no API role writes the form tables directly (definer functions only)
+HELD_FORMS=$(q "select coalesce(string_agg(r.role || ' ' || p.priv || ' ' || t.name, ', '), '') from (values ('anon'),('authenticated'),('service_role')) r(role)
+ cross join (values ('INSERT'),('UPDATE'),('DELETE')) p(priv)
+ cross join (values ('public.form_templates'),('public.form_fields'),('public.form_field_citations')) t(name)
+ where case when p.priv = 'DELETE' then has_table_privilege(r.role, t.name, p.priv)
+            else has_any_column_privilege(r.role, t.name, p.priv) end")
+[ -z "$HELD_FORMS" ] || { echo "API roles hold DML on form tables: $HELD_FORMS"; exit 1; }
+```
+
+7. `rag_audited_table_writes.rls.test.ts` (this is the only B9 grant matrix; do not edit `audited_table_writes.rls.test.ts`):
+   - Add `const FORM_TABLES = ['form_templates', 'form_fields', 'form_field_citations'] as const;`. Do **not** add them to `AUDITED`: the seed-parity test checks `AUDITED` against the first seed block. Run the existing direct-write loop over `[...AUDITED, ...FORM_TABLES]`, and beside each `42501` code assertion add one that the message contains `permission denied for table`.
+   - Add the four functions to the existing `calls` array, each with all its non-default arguments (`BOGUS` for ids, `[]` for `p_fields`, `'x'` for free text, `'acroform'`, `1`, `'vr-1'`, `'staff'`, `'field'`, `'approved'` where the spec needs them). That loop asserts `42501` and a message containing `permission denied for function`.
+   - New `describe` for the forms functions. Declare the two body ids in the outer `describe`. Create fixtures with `sqlSuperuserQuery`: bodies `B9S1A-F-<ts>` and `B9S1A-G-<ts>` with `organisation_id = DEFAULT_ORG` (other columns as `mkBody` in `rag_read_scope.rls.test.ts`); for each body one `body_rule_source` document (`global_authority`, that `body_id`, `storage_path rag/B9S1A/w-rule-<F|G>-<ts>`), version, parse run and one chunk with text `B9S1A rule text <F|G>`, inserted with `returning id` (columns as the read-scope test inserts them); approve each rule version with `rag_record_document_approval(version, 'approved', 'B9S1A fixture')`. Then one template document for body F, inserted directly (not with `mkDoc`): `global_authority`, `body_id` F, `owner_organisation_id` null, `family template_form`, `storage_path rag/B9S1A/w-tpl-<ts>`; plus its version, not yet approved.
+   - Create arguments: `p_fill_method 'acroform'`, `p_page_count 1`, `p_extraction_tool_version 'fixture'`, `p_value_registry_version 'vr-1'`, and `p_fields` with two fields, `name` (`needs_citation true`) and `note` (`needs_citation false`), each `{field_key: <name>, pdf_field_name: <name>, page: 1, rect: null, label_text: <name>, field_type: 'text', required: true, condition: null, value_source: 'attendee_entered', needs_citation}`.
+   - Round trip through `admin.rpc`, `p_actor` = the staff fixture's user id, `p_actor_role 'eventar_staff'`: create template → `rag_add_form_field_citation` on `name` quoting `B9S1A rule text F`, `p_proposed_by_kind 'staff'` → review both fields and the citation `approved` → approve the template's document version → approve the map. Read audit rows back with `auditTypes`: template id has `rag_form_template_created` and `rag_form_map_approved`; citation id has `rag_form_citation_added` and `rag_form_item_reviewed`; each field id has `rag_form_item_reviewed`.
+   - Negative calls. Assert code `22023` **and** the message:
+
+| Call | Setup | Message |
+|---|---|---|
+| add citation, quote not in the chunk | new template | `quote is not verbatim in the chunk` |
+| add citation, chunk of body G | new template | `chunk is not an eligible source for this template` |
+| add citation, chunk of body F | new template; `update public.document_versions set lifecycle_status='superseded'` on rule version F, restore `'draft'` after | `chunk is not an eligible source for this template` |
+| approve map with a pending field | new template, after the round trip approved the template version | `every field must be approved` |
+| approve map with `p_actor_role 'body_admin'` | any template | `approval needs an eventar_staff actor` |
+| review a field after approval | the round-trip template | `template map is not a draft` |
+
+   - Seed parity: change `block` to `seed.slice(seed.indexOf('-- B9 RAG.'), seed.indexOf('-- B9 forms.'))`, and add a test that the text from `-- B9 forms.` names all three `FORM_TABLES` in its `from anon`, `from authenticated` and `from service_role` statements.
+   - Cleanup. First statement of the existing `afterAll` superuser block: `do $$ begin if to_regclass('public.form_templates') is not null then <delete form_field_citations, then form_fields, then form_templates, for versions of documents with storage_path like 'rag/B9S1A/w-%'> end if; end $$;`. The existing lines then remove chunks, parse runs, versions and documents. After that block, delete the two bodies with `mustDelete` (import it from the test helpers).
+8. `rag_read_scope.rls.test.ts`: in `beforeAll`, after the X and Y fixtures, add per body one template document, inserted directly (`global_authority`, that `body_id`, `owner_organisation_id` null, `family template_form`, `storage_path rag/B9S1A/r-tpl-<X|Y>-<ts>`), version, one `form_templates` row, one `form_fields` row and one `form_field_citations` row citing that body's existing chunk, all with `sqlSuperuserQuery` (column names from the spec SQL). `eventar_staff` sees both of each; the X `body_admin` sees X only; the organiser admin, organiser member, auditor and suspended `body_admin` see none; anon gets `42501`. The existing `seenDocs` assertions filter on the ids in `doc`, so do not add the template documents to `doc`. In `afterAll`, delete the three form tables' rows first, inside the same `to_regclass` guard.
+9. Mutation proof, under the lock, as three separate commands: `grant insert on public.form_templates to service_role`; then `pnpm test:rls`; then `revoke insert on public.form_templates from service_role`, whatever the test exit code. `has_table_privilege` then returns `f`. Expected: the run fails, and in the two RAG files the only failure is `form_templates: no API role writes directly > service_role INSERT is 42501`. This is also the first run after the migrations: fix any other RAG failure and repeat this step. Copy the name and message of any failure in another file into the hand-back. This is the only mutation proof the card requires. Run the grant, the revoke and every `has_table_privilege` check with `/opt/homebrew/opt/libpq/bin/psql postgresql://postgres:postgres@127.0.0.1:54322/postgres`, never through a Supabase MCP tool.
+10. If an existing test lists tables or function grants by name and fails for that reason only, add the new names there and say so.
+11. Regenerate the summary: `node scripts/db/schema-summary.mjs` (never hand-edit the file).
+12. Gates, sequential, per R2.3 item 8 and R3.7 item 5: `tsc`, `eslint`, `vitest run` and `next build`; then take the lock again, run `pnpm test:rls`, and release it. This last run must pass; if it does not, report `STATUS: PARTIAL` with each failure message.
+
+**Done when:** migrations applied; the step 12 `pnpm test:rls` run passes with both RAG files run, not skipped; the hand-back gives the number of `pnpm test:rls` runs and shows `has_table_privilege('service_role', t, 'insert')` = `f` for all three. **Stop** if a spec statement does not apply.
+
+#### B9-F2-A — template extraction and staff command line (`python`)
+
+**Needs:** B9-F1-A applied locally, including `20261126140000_rag_forms_revision_link.sql` and `20261126150000_rag_forms_revision_unlink.sql`; B9-S2-C DONE. Ivan's go for the Python packages (R3.9 item 3) in the dispatch message; without it, or if a package does not resolve, `STATUS: BLOCKED`. Skills: `eventar-static-gates`, `eventar-fixture-leak-cleanup`. In this card, a path that does not start with `docs/` is relative to `services/rag_api/`.
+
+**Create or edit:** `src/rag_api/forms/extract.py`, `src/rag_api/forms/grid.py`; `src/rag_api/worker/__init__.py`, `src/rag_api/worker/forms.py`; `tests/test_forms_extract.py`, `tests/test_forms_cli.py`, `tests/test_forms_integration.py` (marked `integration`, skipped like `tests/test_two_org_isolation.py` without a service key); `pyproject.toml` and `uv.lock` (add `pypdf>=7.2,<8` to dependencies; add `reportlab` to group `dev`; add group `forms-tools` with `pypdfium2` and `pillow`); `README.md` (one section "Forms", commands written with `PYTHONPATH=src`); `docs/plans/rag/B9-F2-A.md`.
+
+**`extract.py`**
+- `class ExtractError(Exception)` with attribute `code`: `encrypted_pdf`, `unreadable_pdf` or `no_acroform_use_overlay`.
+- `extract_acroform(pdf_bytes: bytes, filename: str) -> tuple[FieldMap, list[dict]]`:
+  - Walk widget annotations in page order, then annotation order. Field name = the `/T` values from the root parent down, joined with `.`. Read `/FT`, `/Ff` (default 0) and `/TU` from the widget, else from the nearest parent that has it. A widget with no `/FT` or no name is skipped with warning `unsupported_field`.
+  - `/FT /Tx` → `text`. `/FT /Btn` with neither the radio flag (`Ff & 32768`) nor the pushbutton flag (`Ff & 65536`) → `checkbox`. `/FT /Sig` → `signature`. Radio, pushbutton and `/Ch` are skipped with warning `unsupported_field`.
+  - `required` = `Ff & 2`. `rect` from `/Rect`: `x = min x`, `y = min y`, `w`, `h`. If `w <= 0`, `h <= 0`, `x < 0` or `y < 0`: `rect = null`, warning `no_rect`.
+  - `pdf_field_name` = field name. `label_text` = `/TU` if non-blank, else the field name.
+  - A second widget with an emitted name is ignored, warning `repeated_widget`.
+  - `field_key`: lower-case the name, replace each run of characters outside `[a-z0-9]` with `_`, strip `_`, cut to 60. Empty → `field_<n>`, n = count of emitted fields including this one. If the key is taken, add `_2`, `_3`, raising the number until it is unused.
+  - Every field: `value_source = "attendee_entered"`, `needs_citation = true`, `condition = null`. Staff set `date` and `number`; the code never guesses them.
+  - Map values: `template_sha256`, `template_filename = filename` (the CLI passes the base name of `--pdf`, for both fill methods), `page_count`, `fill_method "acroform"`, `value_registry_version "vr-1"`, `extraction_tool_version = "forms-extract-v1+pypdf-<version>"`.
+  - A warning is `{"code": ..., "name": <field name or "">}`, at most one per name per code.
+  - Encrypted file → `encrypted_pdf`. A file pypdf cannot read → `unreadable_pdf`. No supported field → `no_acroform_use_overlay`.
+- `build_overlay_map(pdf_bytes: bytes, filename: str, spec_json: str) -> tuple[FieldMap, list]`: `spec_json` is a JSON list of `FieldSpec` objects. The code adds hash, file name and page count from the PDF, `fill_method "overlay"`, `vr-1`, `extraction_tool_version = "forms-overlay-v1+pypdf-<version>"`, and validates the `FieldMap`. The second element is always `[]`. Encrypted and unreadable files raise as above; a bad spec raises pydantic `ValidationError`.
+
+**`grid.py`:** `PYTHONPATH=src uv run --group forms-tools python -m rag_api.forms.grid --pdf <file> --out <dir>`. Creates `<dir>`; writes `page-<n>.png` (n from 1) at 144 dpi with a line every 36 points, labelled in points from the lower-left corner of the crop box. A rotated page prints `{"code":"page_rotated","page":n}` on stderr. Exit `0`, or `1` for an unreadable file or bad arguments.
+
+**`worker/forms.py`:** `main(argv: list[str]) -> int`; run with `PYTHONPATH=src uv run python -m rag_api.worker.forms <command>`.
+
+| Command | Arguments | Action and standard output |
+|---|---|---|
+| `extract` | `--pdf --fill-method acroform\|overlay [--spec] --out` | no network. `--spec` is required for `overlay` and forbidden for `acroform`. Overwrites `--out` with the draft map JSON. Each warning is one JSON line on stderr. |
+| `register` | `--map --pdf --body <short_name> --declared-version <text> [--supersedes <template-id>]` | see "Register steps"; `--supersedes` names the template of the form that this PDF replaces; prints only the template id |
+| `approve-document` | `--template-id --basis <text>` | `GET /rest/v1/form_templates?id=eq.<id>&select=document_version_id` (no row: exit `1`), then `rpc/rag_record_document_approval` with `p_document_version_id`, `p_approval_status "approved"`, `p_approval_basis`, `p_actor`, `p_actor_role "eventar_staff"`; prints nothing |
+| `show` | `--template-id` | `GET /rest/v1/form_templates?id=eq.<id>&select=id,map_status,document_versions(review_status,declared_version,documents(source_filename)),form_fields(id,ordinal,field_key,label_text,field_type,value_source,needs_citation,review_status,form_field_citations(id,chunk_id,quote,review_status))`; prints `{template_id, map_status, document_review_status, source_filename, declared_version, fields:[{id, ordinal, field_key, label_text, field_type, value_source, needs_citation, review_status, citations:[{id, chunk_id, quote, review_status}]}]}`, fields by `ordinal`, citations by `id` |
+| `review` | `--item field\|citation --id --decision approved\|rejected` | `rpc/rag_review_form_item` with `p_item_kind`, `p_item_id`, `p_decision`, `p_actor`, `p_actor_role "eventar_staff"`; prints nothing |
+| `unlink` | `--template-id <id that was passed to --supersedes> --reason <text>` | `rpc/rag_unlink_form_revision` with `p_superseded_template_id`, `p_reason`, `p_actor`, `p_actor_role "eventar_staff"`. Before the call, read the links it will remove: the template's `document_versions(document_id)`, that document's version ids, then `GET /rest/v1/document_relationships?relationship_type=eq.supersedes&target_document_version_id=in.(<ids>)&select=id,new:document_versions!source_document_version_id(declared_version,documents(source_filename)),old:document_versions!target_document_version_id(declared_version,documents(source_filename))`. After success, print one stderr line for each returned id: `{"code":"unlinked","new_file","new_version","old_file","old_version"}`. Standard output stays empty |
+| `approve` | `--template-id` | `rpc/rag_approve_form_map` with `p_template_id`, `p_actor`, `p_actor_role "eventar_staff"`; prints only the hex hash |
+
+**Register steps**, in order, with `privileged_client()` (PostgREST):
+1. Validate the map (`FieldMap`); the SHA-256 of `--pdf` must equal `template_sha256`, else exit `1`.
+2. `GET /rest/v1/accrediting_bodies?short_name=eq.<name>&select=id`; not exactly one row: exit `1`.
+3. `GET /rest/v1/documents?storage_path=eq.rag/templates/<sha>.pdf&select=id,body_id,family`. A row with another `body_id` or family: exit `1` (`template already registered for another body`). No row: `POST /rest/v1/documents` with `{"scope_type":"global_authority","body_id":"<id>","family":"template_form","source_filename":"<base name of --pdf>","source_mime":"application/pdf","source_sha256":"\\x<sha>","storage_path":"rag/templates/<sha>.pdf"}` and `Prefer: return=representation`.
+4. `GET /rest/v1/document_versions?document_id=eq.<id>&declared_version=eq.<text>&select=id`. More than one row: exit `1`. No row: `POST` `{"document_id","declared_version","parser_policy_version":"forms-v1"}` with `Prefer: return=representation`.
+5. Only with `--supersedes`: `POST /rest/v1/rpc/rag_link_form_revision` with `p_document_version_id` (the id from step 4), `p_superseded_template_id`, `p_actor`, `p_actor_role: "eventar_staff"`. On an error, exit `3` and create no template. On success, read the old form: `GET /rest/v1/form_templates?id=eq.<superseded id>&select=document_versions(document_id)`, then `GET /rest/v1/form_templates?map_status=eq.approved&select=id,document_versions!inner(document_id)&document_versions.document_id=eq.<document id>`. Print one stderr line `{"code":"superseded_form","document_id":"<document id>","approved_template_ids":[...]}`. A non-empty list means the old form stays in use until the new map is approved. Older forms further back in the chain are not listed. A second run returns the same link.
+6. `POST /rest/v1/rpc/rag_create_form_template` with `p_document_version_id`, `p_fill_method`, `p_page_count`, `p_extraction_tool_version`, `p_value_registry_version`, `p_fields` (the map's `fields`), `p_actor`, `p_actor_role: "eventar_staff"`.
+
+**Revised forms (`README.md`, section "Forms", says all of this):**
+- A publisher's revised PDF is a new document. Register it with `--supersedes <template id of the old form>`. Without the flag the two forms are not linked, and both can hold an approved map.
+- Before `register --supersedes`, run `show --template-id <old>` and check `source_filename` and `declared_version`.
+- Keep the `--out` map file of every registered form. No command exports a map from the database.
+- Every procedure below ends with `show` on each form: check which template is `approved`.
+- A forgotten flag: run `register` again with it. This also creates one more draft map of the new form.
+- A wrong link: (1) `unlink --template-id <the id that was passed to --supersedes> --reason <why>`; check the `unlinked` line names the two files you meant; (2) `register` the new PDF with `--supersedes <correct old template id>`; (3) restore the wrongly replaced form (below); (4) approve a draft of the new form.
+- A link in the wrong direction: (1) `unlink` as above; (2) `register` the NEWER PDF with `--supersedes <template id of the OLDER form>`; (3) review and approve a draft of the newer form. The older form stays in use until step 3.
+- Restore a retired map, only after `unlink`: (1) `register` the same PDF and map with exactly the `declared_version` that `show` prints; (2) review every field; (3) `approve`. Citations are not copied, and this card has no command that adds one: a map with a field that needs a citation cannot be restored, so stop and tell Ivan. If `approve` says the version is superseded, withdrawn or out of effect, stop and tell Ivan. Never use another `declared_version` to get past a refusal.
+- A withdrawn revision: stop and tell Ivan before any command. No command retires or blocks the withdrawn form's map, so restoring the old form leaves both approved. Do not run `register --supersedes` again for the withdrawn PDF: it retires the restored form.
+- A middle edition that arrives late (E1 replaced by E3, then E2 appears): (1) `unlink` with E1's id; (2) `register` E2 with `--supersedes <E1 template>`; (3) `register` E3 again with `--supersedes <E2 template>`. Approve nothing until step 3 succeeds. The E2 draft and the extra E3 draft are not for approval.
+- Never register an altered copy of a PDF to get past a refusal.
+
+**Order inside every command except `extract`:** (a) import `settings`, `auth` and `privileged` inside the handler, never at module top, so `extract` runs with no environment (a missing variable prints its name, exit `1`); (b) read `RAG_STAFF_JWT`, call `verify_token` and `resolve_staff`, require role `eventar_staff`, pass `claims["sub"]` as `p_actor` (missing token, `NotAuthorised` or another role: exit `2`; `AuthUnavailable`: exit `4`); (c) validate input; (d) call the database. Every database call in `worker/forms.py` uses `privileged_client()`.
+
+**Exit codes:** `0` ok; `1` invalid input, including argument errors (override the `argparse` default of 2), `ExtractError`, validation errors, an id that is not a UUID, and an unknown template id in `show` and `approve-document` (`approve`, `review`, `unlink` and the `--supersedes` link pass the function's own error through as `3`); `2` not authorised; `3` database or function error (print the response `message` field only; a transport error prints `database unreachable`); `4` auth service unavailable. Never print or log a token or an email.
+
+**Tests.** `test_forms_extract.py`: PDFs built in the test with `reportlab` (text field, checkbox, required flag, `/TU`, radio skipped, duplicate name, no form, encrypted, overlay build). `test_forms_cli.py`: `verify_token`, `resolve_staff` and `privileged_client` are monkeypatched, no network; wrong role exits `2`; bad map exits `1`; hash mismatch exits `1`; an argument error exits `1`; a non-UUID `--supersedes` exits `1` with no database call; with `--supersedes` the calls run in the order version, link, template; a link error exits `3` and `rag_create_form_template` is not called; the `superseded_form` line appears on stderr with the approved template ids of the old document and standard output holds only the template id; `unlink` sends the four arguments to `rag_unlink_form_revision`, a non-UUID id or a missing `--reason` exits `1` with no database call, and a function error exits `3` and prints no `unlinked` line; success prints one `unlinked` line per returned id. `test_forms_integration.py`: create an organisation, a body `B9F2A-<run>`, and an `eventar_staff` user the way `tests/test_two_org_isolation.py` does; get a token by password grant; set `RAG_STAFF_JWT`; run `extract` on a generated PDF, set every `needs_citation` to `false` (citations need Stage 3 chunks), then call `main(argv)` in process for `register` → `approve-document` → `show` → `review` each field → `approve`; then, for a second generated PDF with different bytes, `register --supersedes <first template id>` → `approve-document` → `review` each field → `approve`, and `show` of the first template prints `map_status` `superseded`; then `unlink --template-id <first template id> --reason test` exits `0`, a second run exits `3`, and `show` of the first template still prints `superseded`. Teardown order: staff row over HTTP; then, as the one exception to R2.3 item 4 (teardown only, because the API role cannot delete the approval and form rows, and the other listed rows depend on them), local `psql` (`shutil.which("psql")`, else `/opt/homebrew/opt/libpq/bin/psql`, with `postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1`, run from a `finally` block, selecting rows by the ids this run created) deletes this run's `form_field_citations`, `form_fields`, `form_templates`, `document_relationships`, `document_approvals`, `document_versions`, `documents`, `accrediting_bodies`, `organisations`; then the auth user over HTTP. Assert none remain (audit rows stay).
+
+**Done when:** with the stack up, `uv run pytest -q` passes and its output shows the integration tests ran; the other R2.3 item 8 gates pass; the import-boundary and banned-algorithm tests still pass.
+
+#### B9-F3-A — value resolvers and fill engine (`typescript`)
+
+**Needs:** B9-F1-A applied locally. Ivan's go for the three npm packages (R3.9 item 3) in the dispatch message; without it, `STATUS: BLOCKED`.
+
+**Create or edit, nothing else:** `lib/forms/valueSources.ts`, `lib/forms/resolveValues.ts`, `lib/forms/fillPdf.ts`; `lib/forms/valueSources.test.ts`, `lib/forms/resolveValues.test.ts`, `lib/forms/fillPdf.test.ts`; `tests/rls/form_value_resolvers.rls.test.ts`; `package.json` and `pnpm-lock.yaml`; `docs/plans/rag/B9-F3-A.md`. No file under `app/` or `components/`. No server action, route, migration or UI.
+
+**Packages:** `pnpm add --save-exact @cantoo/pdf-lib@2.11.1 html-entities@2.6.0` and `pnpm add -D --save-exact pdfjs-dist@6.5.438`. `html-entities` is a peer dependency of the first. Do not add upstream `pdf-lib` (last release 2021) or a font package.
+
+**Skills:** `eventar-static-gates`, `eventar-fixture-leak-cleanup`.
+
+**`valueSources.ts`:**
+- `VALUE_REGISTRY_VERSION = 'vr-1'`; `VALUE_SOURCES`: the 19 strings of the spec SQL check constraint, same order, `as const`.
+- `FormMapSchema` (zod; every object `.strict()`): `template_sha256` (64 lower-case hex), `fill_method` (`acroform|overlay`), `page_count` (int ≥ 1), `value_registry_version` (literal `vr-1`), `fields` (at least 1) of `{field_key: /^[a-z0-9_]{1,64}$/, pdf_field_name: string|null, page: int ≥ 1, rect: {x ≥ 0, y ≥ 0, w > 0, h > 0}|null, field_type: 'text'|'date'|'number'|'checkbox'|'signature', required: boolean, condition: {field_key, equals}|null, value_source: z.enum(VALUE_SOURCES)}`. Refinements: unique `field_key`; no non-null `pdf_field_name` twice; `acroform` needs every `pdf_field_name`; `overlay` needs every `rect`; `page ≤ page_count`; a condition names another existing field; `signature` implies `attendee_entered`. Export type `FormMap`. A test strips the extra Python keys (`template_filename`, `extraction_tool_version`, `label_text`, `needs_citation`) before parsing a draft map.
+
+**`resolveValues.ts`:** the source-to-column table in R3.4 is binding; read it first.
+
+```ts
+export async function resolveValues(
+  clients: { self: SupabaseClient; eventReader: SupabaseClient },
+  args: { map: FormMap; bodyId: string; registrationId: string | null; attendeeValues: Record<string, string> },
+): Promise<Record<string, string | null>>   // keyed by field_key, one key per map field
+```
+
+- `self` is the attendee's own security-rule client (`supabaseAnonServer()` in the app; never `supabaseServer()`, which has a service-role review bypass). The user id and email come from `self.auth.getUser()`. An error or no user throws `Error('not_signed_in')`. `practitioner.email` is null unless `email_confirmed_at` is set.
+- `eventReader` is used for one query only: the `events` row whose id came from the caller's own registration row. In the app the caller passes `supabaseAdmin()`: a service-role lookup like those in `app/account/actions.ts`, narrowed here to one id, not deleted, status `published` or `completed`, because an attendee can read only `published` events. Tests pass the test `admin` client.
+- Queries (spell each row type; run a query only if some field needs it; any query error throws `Error('query_failed')`):
+  1. `users`: `first_name,last_name,full_name,salutation,phone,phone_country_code`, `.eq('id', uid).maybeSingle()`.
+  2. `professional_profiles`: `workplace_text,department_text`, `.eq('user_id', uid).maybeSingle()`.
+  3. `practitioner_licences`: `licence_number,licence_type,track,cycle_started_on`, `.eq('user_id', uid).eq('body_id', bodyId).eq('status','verified').order('is_primary',{ascending:false}).order('verified_at',{ascending:false,nullsFirst:false}).order('id').limit(1).maybeSingle()`.
+  4. `registrations` (self): `event_id,check_in_at,status`, `.eq('id', registrationId).eq('user_id', uid).maybeSingle()`. `registrationId` null, no row, or status `cancelled`: every `event.*` and `attendance.*` value is null.
+  5. `events` (eventReader): `title,venue_name,organized_by,start_time,end_time,timezone`, `.eq('id', event_id).is('deleted_at', null).in('status', ['published','completed']).maybeSingle()`.
+- `practitioner.full_name` is null when `first_name` or `last_name` is blank (the sign-up default is the email prefix, rewritten only when both names are saved).
+- `event.organiser_name`: the non-blank `name` strings in the `organized_by` array, joined with `, `; none → null.
+- Dates: timestamps through `Intl.DateTimeFormat('en-GB', {day:'2-digit', month:'2-digit', year:'numeric', timeZone: events.timezone})`; `cycle_started_on` by reversing its `YYYY-MM-DD` parts. `attendance.check_in_date` is null when the event row is null.
+- Every value is trimmed; an empty string is null.
+- Typed input is read only for `attendee_entered` fields, and only when `Object.hasOwn(attendeeValues, field_key)`. It must be a string of at most 500 characters, measured before trimming, else throw `Error('invalid_attendee_value')`. Every other key is ignored: typed input never replaces a record value. Build the result with `Object.fromEntries`.
+
+**`fillPdf.ts`:**
+
+```ts
+export const FILL_ENGINE_VERSION = 'fill-v1';
+export type UnfilledReason = 'missing_value'|'condition_not_met'|'unsupported_characters'|'field_not_found'|'too_long'|'invalid_value'|'signature_not_filled';
+export class FormFillError extends Error {
+  constructor(readonly code: 'template_mismatch'|'unreadable_template'|'unsupported_template') { super(code) }
+}
+export async function fillForm(templateBytes: Uint8Array, map: FormMap, values: Record<string,string|null>,
+  opts: { draft: boolean }): Promise<{ pdf: Uint8Array; unfilled: { field_key: string; reason: UnfilledReason }[] }>
+```
+
+`fillForm` does not check approval. Put that in a comment on the function and in the hand-back: the F6 caller builds `map` and `bodyId` on the server from one approved `form_templates` row, never from client input.
+
+**Order before the loop:** SHA-256 of the bytes equals `map.template_sha256` (`template_mismatch`) → load (`unreadable_template` on failure, which includes encryption) → page count equals `map.page_count` (`template_mismatch`) → the AcroForm dictionary has no `/XFA` key, checked before `getForm()` (`unsupported_template`) → in `overlay` mode: the PDF has no form field, every page used has rotation 0 and a crop box starting at (0,0), and every `rect` lies inside that box (points, origin lower-left), else `unsupported_template` (`ponytail:` comment: add the transform when a real template needs it) → embed Helvetica → in `acroform` mode clear every text field, dropdown, option list and radio group, uncheck every checkbox, and delete `/DV` and `/RV` from every field, so no selected or typed value in the template survives; and remove every signature field, in draft and final (each still reports `signature_not_filled`).
+
+**Loop:** fields in map order; `values` is read only through `Object.hasOwn` (a missing key is null); each field ends as filled or with the **first** matching reason:
+
+1. `signature` → `signature_not_filled`.
+2. `condition` set and the normalised `values[condition.field_key]` differs from `condition.equals` → `condition_not_met`. One level only; no chaining.
+3. Normalise: replace each run of `\r`, `\n`, `\t` with one space; trim.
+4. Value null or empty → `missing_value`.
+5. Any code point not in `font.getCharacterSet()` → `unsupported_characters` (this includes Chinese until R3.9 item 6).
+6. `acroform`: find the field in `form.getFields()` whose name equals `pdf_field_name`. `text`, `date` and `number` need a `PDFTextField`; `checkbox` needs a `PDFCheckBox`; absent or another class → `field_not_found`.
+7. `checkbox`: `true` ticks; `false` counts as filled and stays unticked; anything else → `invalid_value`. In `overlay` mode a ticked box is an `X`, size `min(rect.w, rect.h) * 0.8`, centred in the rectangle.
+8. No format check on `date` or `number`.
+9. `acroform` text → `too_long` if longer than the field's maximum length, or, for a single-line field, if the Helvetica width at the field's size exceeds any of its widget widths minus 2. The size is the number before `Tf` in the widget's `/DA`, else the field's, else the form's; absent or 0 means 6. Multiline overflow is not checked: mark it with a `ponytail:` comment and say so in the hand-back.
+10. `overlay` text: start `size = min(10, rect.h * 0.7)`; while the text is wider than `rect.w - 2` and `size - 0.5 >= 6`, subtract 0.5; if `size < 6` or still too wide → `too_long`. Draw at `x = rect.x + 1`, `y = rect.y + (rect.h - size * 0.7) / 2`.
+
+After the loop: `acroform` calls `form.updateFieldAppearances(font)`. `draft: true` draws `DRAFT: not reviewed` on every page (size 48, grey, opacity 0.3, rotated 45 degrees, centred) and does not flatten. `draft: false` draws no mark and, in `acroform` mode, calls `form.flatten()`; the final PDF is signed on paper or with an image, and the hand-back says so. Nothing is logged; no value appears in an error message.
+
+**Tests (write first).** Templates are generated inside the test with `@cantoo/pdf-lib`; no PDF file is committed. Text is read back with `pdfjs-dist/legacy/build/pdf.mjs`.
+1. `acroform` draft: reopen with the library; each text and checkbox value equals the input; the page text contains `DRAFT: not reviewed`; a value typed or selected in the template beforehand (a text field, a dropdown and a radio group), with no resolved value, comes out empty, no field dictionary keeps it in `/DV` or `/RV`, and no signature field remains. No stream in the saved draft or final bytes, decompressed, contains the pre-typed text-field value as literal or hex text; if one does, delete the old widget `/AP` objects before clearing, and report `STATUS: BLOCKED` if the library cannot.
+2. `acroform` final: no form field remains (a signature field included); the page text contains each **text** value; no draft text.
+3. `overlay`, `draft: false`: for each filled field, the text items whose origin lies inside its rectangle, joined left to right, equal the expected value: the normalised value for text, `X` for a `true` checkbox, empty for a `false` one. This is `fill_exact_match`; it must be 1.0.
+4. One test per `UnfilledReason` and per `FormFillError` code. A Chinese name gives `unsupported_characters`.
+5. `valueSources.test.ts`: `VALUE_SOURCES` equals the quoted strings in the `value_source` list of `docs/plans/rag/B9-F1-A-schema-spec.sql`.
+6. `resolveValues.test.ts` (fake clients): query error throws; cancelled registration blanks event values; typed input cannot replace a record value; a blank first or last name gives a null full name; an unconfirmed email gives null; date formats in `Asia/Hong_Kong` and `America/New_York` for an instant where the dates differ.
+7. `form_value_resolvers.rls.test.ts` (real local database), **entirely inside `describe.skipIf(!process.env.RLS_TESTS)`**, hooks included, so a plain `vitest run` writes nothing anywhere: user A gets A's own values; A passing B's registration id gets null event values; a `completed` event resolves its title; a soft-deleted event does not; no verified licence gives null licence values; a signed-out client throws `not_signed_in`. Reuse the seeded `HKCP` and `PTB` bodies; create one staff fixture and users with prefix `b9f3a-`; licence fixtures use `sqlSuperuser`; delete licences, registrations, events, staff and users with `mustDelete` or `deleteTestUser`; after cleanup, a count of the rows this file created, selected by their recorded ids and by the `b9f3a-` email prefix, is 0 in each of those tables and in `auth.users` (global counts move while other files run).
+
+**Stop** and report `STATUS: BLOCKED` if the library cannot do a behaviour that tests 1 to 4 require.
+
+**Gate environment:** R3.7 item 5. `package.json` may already hold uncommitted edits: record `git diff -- package.json pnpm-lock.yaml` before editing and list which hunks are yours.
+
+**Done when:** the new tests pass; `pnpm exec tsc --noEmit`, `pnpm exec eslint .`, `pnpm exec vitest run`, `pnpm exec next build` and `pnpm test:rls` (under `scratch-demo/locks/test-rls.lock`) run in that order with results in the hand-back. The new database test runs only inside `pnpm test:rls`, so that output must list `form_value_resolvers.rls.test.ts` as run, not skipped.
+
+### R3.8 What "no hard-coded rule packs" requires (P2; not a build card)
+
+A rule pack stays versioned code (`CONTEXT.md`, unchanged). When the first pack is built (Q26 and Milestone C gated), each value in it carries `{source_chunk_id, quote, digest_claim_id | null, approved_by, approved_at}`:
+
+- `source_chunk_id` has an `approved` row in `pack_source_passages` for that pack version.
+- `quote` is at most 240 characters and copied character for character from that chunk's `text`.
+- A check in the pack's test suite fails when a quote no longer resolves.
+- B9 never writes a pack.
+
+The tables `pack_versions`, `pack_sources` and `pack_source_passages` already exist. R3 adds no pack table.
+
+### R3.9 What Ivan still has to decide or supply (recommendation first)
+
+| # | Item | Recommendation | Blocks |
+|---|---|---|---|
+| 1 | Files | Put rules in `scratch-demo/rag-corpus/` (HKCP, MCHK, Allied Health) and at least three templates in `scratch-demo/rag-forms/` (one fillable PDF, one flat PDF, one DOCX with its PDF copy) | B9-S2-B, B9-S2-D |
+| 2 | Allied Health bodies | Only `PTB` has a body row. Add a row for each further board you supply; without one its rules cannot be cited | F4 |
+| 3 | New packages (veto-able; each needs your go in the card's dispatch message) | npm: `@cantoo/pdf-lib` (maintained MIT fork), `html-entities`, and `pdfjs-dist` for tests. Upstream `pdf-lib` has had no release since 2021. Python: `pypdf`, `python-docx` (rule text), `reportlab` (tests), `pypdfium2` and `pillow` (grid pictures) | B9-F2-A, B9-S2-D, B9-F3-A |
+| 4 | Stage 3 go | Yes: field citations (F4) need lexical retrieval | F4 |
+| 5 | Event facts (veto-able) | Keep a narrow service-role lookup like the account history's. Alternative: a new read rule for attendees (a migration) | F6 wiring |
+| 6 | Chinese text | Supply Noto Sans HK Regular (about 5.7 MB OTF), or allow its download. A follow-up card adds it, proven by a rendered page, not by text extraction alone | Chinese values |
+| 7 | `lib/forms/` placement | Admitted with B9 as a read-only consumer of the map; final placement decided with `form_submissions` at F6 | none now |
+| 8 | At F6 | Decide: a narrow E2 exception so attendees read approved `form_*` rows; the block that owns `form_submissions`; where template files are stored; whether a blank record value may be typed over; what happens when a cited rule is superseded **after** a map is approved (nothing re-checks it today; recommend the screen refuses such a map) | F6 |
+| 9 | Earlier items | R2.8 items 3 to 8 are unchanged | as R2 |
+| 10 | R3 files are not committed | Say "commit" before the cards are handed out. Until then each card runs in the shared checkout. The spec SQL must be committed no later than the S2-C and F3-A tests, which read it | card dispatch from a worktree |
+| 11 | Pre-typed template values (veto-able) | Clear every field value (text, checkbox, dropdown, list, radio) before filling, so a sample value cannot reach a submission. Cost: a read-only field holding printed text is cleared too | B9-F3-A |
+| 12 | Full name (veto-able) | Leave it blank when the first or last name is blank, rather than risk printing the email prefix the sign-up default stores | B9-F3-A |
+| 13 | Other `.env.local` values during gates (veto-able) | Accept, as the MVP §4 recipe does: the three local Supabase values override. Alternative: run gates in a copy without `.env*` | none |
+
+---
+
 ## Total sequencing view
+
+R3: this diagram predates R2 and R3. Use R3.6.
 
 ```
 Pre-work (1d Ivan)

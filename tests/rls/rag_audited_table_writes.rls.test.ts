@@ -38,6 +38,8 @@ const AUDITED = [
 ] as const;
 // B9-F1-A: also definer-only. Kept out of AUDITED, which the seed-parity test checks against the first block.
 const FORM_TABLES = ['form_templates', 'form_fields', 'form_field_citations'] as const;
+// Definer-only since 20261126140000: rag_link_form_revision is the one write path.
+const LINK_TABLE = 'document_relationships';
 const ALL_TABLES = [
   'documents', 'document_versions', 'document_relationships', 'document_approvals',
   'processing_jobs', 'parse_runs', 'parsed_elements', 'chunks',
@@ -128,6 +130,7 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG audited-table write guard', () =
       delete from public.chunks where document_version_id in (select v.id from public.document_versions v join public.documents d on d.id = v.document_id where d.storage_path like 'rag/B9S1A/w-%');
       delete from public.parse_runs where document_version_id in (select v.id from public.document_versions v join public.documents d on d.id = v.document_id where d.storage_path like 'rag/B9S1A/w-%');
       delete from public.embedding_indexes where name like 'B9S1A-w-%';
+      delete from public.document_relationships where source_document_version_id in (select v.id from public.document_versions v join public.documents d on d.id = v.document_id where d.storage_path like 'rag/B9S1A/w-%') or target_document_version_id in (select v.id from public.document_versions v join public.documents d on d.id = v.document_id where d.storage_path like 'rag/B9S1A/w-%');
       delete from public.document_versions where document_id in (select id from public.documents where storage_path like 'rag/B9S1A/w-%');
       delete from public.documents where storage_path like 'rag/B9S1A/w-%';
     `);
@@ -139,7 +142,7 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG audited-table write guard', () =
     if (organiser) await deleteTestUser(organiser);
   });
 
-  for (const table of [...AUDITED, ...FORM_TABLES]) {
+  for (const table of [...AUDITED, ...FORM_TABLES, LINK_TABLE]) {
     describe(`${table}: no API role writes directly`, () => {
       it('service_role INSERT is 42501', async () => {
         const ins = await admin.from(table).insert({ id: BOGUS });
@@ -285,6 +288,8 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG audited-table write guard', () =
       ['rag_add_form_field_citation', { p_field_id: BOGUS, p_chunk_id: BOGUS, p_quote: 'x', p_proposed_by_kind: 'staff' }],
       ['rag_review_form_item', { p_item_kind: 'field', p_item_id: BOGUS, p_decision: 'approved' }],
       ['rag_approve_form_map', { p_template_id: BOGUS }],
+      ['rag_link_form_revision', { p_document_version_id: BOGUS, p_superseded_template_id: BOGUS }],
+      ['rag_unlink_form_revision', { p_superseded_template_id: BOGUS, p_reason: 'x' }],
     ];
     for (const [fn, args] of calls) {
       it(fn, async () => {
@@ -364,9 +369,9 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG audited-table write guard', () =
       value_source: 'attendee_entered',
       needs_citation: needsCitation,
     });
-    const newTemplate = async () => {
+    const newTemplate = async (version = templateVersion) => {
       const r = await admin.rpc('rag_create_form_template', {
-        p_document_version_id: templateVersion,
+        p_document_version_id: version,
         p_fill_method: 'acroform',
         p_page_count: 1,
         p_extraction_tool_version: 'fixture',
@@ -464,9 +469,9 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG audited-table write guard', () =
     // About ten database calls per case; the 5 s default times out under load.
     describe('approval guards', { timeout: 20_000 }, () => {
       // A draft that only the guard under test can stop.
-      const readyTemplate = async () => {
-        await approveVersion(templateVersion);
-        const t = await newTemplate();
+      const readyTemplate = async (version = templateVersion) => {
+        await approveVersion(version);
+        const t = await newTemplate(version);
         const c = await cite(t.name, chunk.F, 'B9S1A rule text F');
         if (c.error) throw new Error(`cite: ${c.error.message}`);
         for (const [kind, id] of [['field', t.name], ['field', t.note], ['citation', c.data as string]] as const) {
@@ -520,6 +525,397 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG audited-table write guard', () =
           await setText('B9S1A rule text F');
           await setHash('B9S1A rule text F');
         }
+      });
+
+      // Two versions of one new document: `first` is uploaded before `second`.
+      let pairs = 0;
+      const versionPair = async (firstFrom: string | null, secondFrom: string | null) => {
+        const first = await mkVersion(bodyF, 'template_form', `rag/B9S1A/w-pair-${ts}-${++pairs}`);
+        const setFrom = (id: string, from: string | null) =>
+          sqlSuperuserQuery('update public.document_versions set effective_from = $1 where id = $2', [from, id]);
+        const [second] = await sqlSuperuserQuery<{ id: string }>(
+          `insert into public.document_versions (document_id, declared_version, parser_policy_version)
+           select document_id, 'B9S1A v2', 'p1' from public.document_versions where id = $1 returning id`,
+          [first],
+        );
+        await setFrom(first, firstFrom);
+        await setFrom(second.id, secondFrom);
+        return [first, second.id] as const;
+      };
+      const newerDocumentVersion = 'a newer document version already has an approved map';
+
+      it.each([
+        ['no effective dates', null, null, 'second'],
+        ['a later effective date on the first upload', '2026-01-01', '2025-01-01', 'first'],
+        ['a later effective date on the second upload', '2025-01-01', '2026-01-01', 'second'],
+        ['a date on the first upload only', '2026-01-01', null, 'second'],
+        ['a date on the second upload only', null, '2025-01-01', 'second'],
+        ['equal effective dates', '2025-01-01', '2025-01-01', 'second'],
+      ])('orders document versions with %s', async (_case, firstFrom, secondFrom, newerOne) => {
+        const [first, second] = await versionPair(firstFrom, secondFrom);
+        const [newer, older] = newerOne === 'first' ? [first, second] : [second, first];
+        const olderDraft = await readyTemplate(older);
+        const lateOlderDraft = await readyTemplate(older);
+        const newerDraft = await readyTemplate(newer);
+        expect((await approveMap(olderDraft)).error).toBeNull();
+        expect((await approveMap(newerDraft)).error).toBeNull(); // forward is allowed
+        refused(await approveMap(lateOlderDraft), newerDocumentVersion);
+        const rows = await sqlSuperuserQuery<{ id: string; map_status: string }>(
+          'select id, map_status from public.form_templates where id = any($1::uuid[])',
+          [[olderDraft, newerDraft, lateOlderDraft]],
+        );
+        expect(Object.fromEntries(rows.map((r) => [r.id, r.map_status]))).toEqual({
+          [olderDraft]: 'superseded',
+          [newerDraft]: 'approved',
+          [lateOlderDraft]: 'draft',
+        });
+      });
+
+      it('refuses an older version when the newer map is itself superseded', async () => {
+        const [older, newer] = await versionPair(null, null);
+        const olderDraft = await readyTemplate(older);
+        const newerDraft = await readyTemplate(newer);
+        expect((await approveMap(newerDraft)).error).toBeNull();
+        await sqlSuperuserQuery(`update public.form_templates set map_status = 'superseded' where id = $1`, [newerDraft]);
+        refused(await approveMap(olderDraft), newerDocumentVersion);
+      });
+
+      it('approves an older version when the newer version has only a draft, or the newer map is on another document', async () => {
+        const [older, newer] = await versionPair(null, null);
+        const olderDraft = await readyTemplate(older);
+        await newTemplate(newer);
+        const [, otherNewer] = await versionPair(null, null);
+        expect((await approveMap(await readyTemplate(otherNewer))).error).toBeNull();
+        expect((await approveMap(olderDraft)).error).toBeNull();
+      });
+
+      describe('revision links', () => {
+        let forms = 0;
+        const newForm = (bodyId = bodyF) =>
+          mkVersion(bodyId, 'template_form', `rag/B9S1A/w-rev-${ts}-${++forms}`);
+        const link = (newVersion: string, oldTemplate: string, role = 'eventar_staff') =>
+          admin.rpc('rag_link_form_revision', {
+            p_document_version_id: newVersion,
+            p_superseded_template_id: oldTemplate,
+            p_actor: staffUser.id,
+            p_actor_role: role,
+          });
+        const linked = async (newVersion: string, oldTemplate: string) => {
+          const r = await link(newVersion, oldTemplate);
+          expect(r.error).toBeNull();
+          return r.data as string;
+        };
+        const approved = async (id: string) => expect((await approveMap(id)).error).toBeNull();
+        const statuses = async (...ids: string[]) => {
+          const rows = await sqlSuperuserQuery<{ id: string; map_status: string }>(
+            'select id, map_status from public.form_templates where id = any($1::uuid[])',
+            [ids],
+          );
+          return ids.map((id) => rows.find((r) => r.id === id)?.map_status);
+        };
+        const payload = async (eventType: string, subjectId: string) =>
+          (
+            await sqlSuperuserQuery<{ payload: Record<string, unknown> }>(
+              'select payload from public.audit_events where event_type = $1 and subject_id = $2',
+              [eventType, subjectId],
+            )
+          ).map((r) => r.payload);
+        const newerRevision = 'a newer revision of this form already has an approved map';
+
+        it('retires the old map when the revision is approved, then refuses the old form', async () => {
+          const oldVersion = await newForm();
+          const newVersion = await newForm();
+          const oldMap = await readyTemplate(oldVersion);
+          await approved(oldMap);
+          const newMap = await readyTemplate(newVersion);
+          const relationship = await linked(newVersion, oldMap);
+          expect(await statuses(oldMap)).toEqual(['approved']); // an unapproved revision retires nothing
+          const stillCurrent = await readyTemplate(oldVersion);
+          await approved(stillCurrent);
+          await approved(newMap);
+          expect(await statuses(oldMap, stillCurrent, newMap)).toEqual(['superseded', 'superseded', 'approved']);
+          expect(await payload('rag_form_map_approved', newMap)).toEqual([
+            expect.objectContaining({ superseded_template_id: stillCurrent }),
+          ]);
+          expect(await payload('rag_form_revision_linked', newVersion)).toEqual([
+            { relationship_id: relationship, superseded_template_id: oldMap, retired_template_ids: [] },
+          ]);
+          refused(await approveMap(await readyTemplate(oldVersion)), newerRevision);
+        });
+
+        it('follows a chain, also past a revision that was never approved', async () => {
+          const [a, b, c] = [await newForm(), await newForm(), await newForm()];
+          const mapA = await readyTemplate(a);
+          await approved(mapA);
+          const mapB = await readyTemplate(b);
+          await linked(b, mapA);
+          await linked(c, mapB);
+          await approved(await readyTemplate(c));
+          expect(await statuses(mapA)).toEqual(['superseded']);
+          refused(await approveMap(mapB), newerRevision);
+          refused(await approveMap(await readyTemplate(a)), newerRevision);
+        });
+
+        it('retires the old map at once when the revision was approved before the link', async () => {
+          const oldVersion = await newForm();
+          const newVersion = await newForm();
+          const oldMap = await readyTemplate(oldVersion);
+          const newMap = await readyTemplate(newVersion);
+          await approved(oldMap);
+          await approved(newMap);
+          await linked(newVersion, oldMap);
+          expect(await statuses(oldMap, newMap)).toEqual(['superseded', 'approved']);
+          expect(await payload('rag_form_revision_linked', newVersion)).toEqual([
+            expect.objectContaining({ retired_template_ids: [oldMap] }),
+          ]);
+        });
+
+        it('retires across a chain joined after approval', async () => {
+          const [a, b, c] = [await newForm(), await newForm(), await newForm()];
+          const mapA = await readyTemplate(a);
+          const mapB = await newTemplate(b);
+          const mapC = await readyTemplate(c);
+          await approved(mapA);
+          await approved(mapC);
+          await linked(b, mapA);
+          expect(await statuses(mapA, mapC)).toEqual(['approved', 'approved']);
+          await linked(c, mapB.id);
+          expect(await statuses(mapA, mapC)).toEqual(['superseded', 'approved']);
+        });
+
+        it('retires the replaced map when only a later revision is approved', async () => {
+          const [a, b, c] = [await newForm(), await newForm(), await newForm()];
+          const mapA = await readyTemplate(a);
+          const mapB = (await newTemplate(b)).id;
+          const mapC = await readyTemplate(c);
+          await linked(c, mapB);
+          await approved(mapC);
+          await approved(mapA);
+          await linked(b, mapA);
+          expect(await statuses(mapA, mapC)).toEqual(['superseded', 'approved']);
+        });
+
+        it('refuses the old form while the revision holds a superseded map', async () => {
+          const oldVersion = await newForm();
+          const newVersion = await newForm();
+          const oldMap = await readyTemplate(oldVersion);
+          const newMap = await readyTemplate(newVersion);
+          await linked(newVersion, oldMap);
+          await approved(newMap);
+          await sqlSuperuserQuery(`update public.form_templates set map_status = 'superseded' where id = $1`, [newMap]);
+          refused(await approveMap(oldMap), newerRevision);
+        });
+
+        it('refuses a link between two organisations', async () => {
+          const oldVersion = await newForm();
+          const newVersion = await newForm();
+          const oldMap = (await newTemplate(oldVersion)).id;
+          for (const [version, owner] of [[oldVersion, DEFAULT_ORG], [newVersion, orgId]] as const) {
+            await sqlSuperuserQuery(
+              `update public.documents set scope_type = 'organisation_private', owner_organisation_id = $1
+                where id = (select document_id from public.document_versions where id = $2)`,
+              [owner, version],
+            );
+          }
+          refused(await link(newVersion, oldMap), 'a revision must belong to the same body and scope');
+        });
+
+        it('treats every version of a document as the same form', async () => {
+          const sibling = async (version: string) => {
+            const [row] = await sqlSuperuserQuery<{ id: string }>(
+              `insert into public.document_versions (document_id, declared_version, parser_policy_version)
+               select document_id, 'B9S1A v2', 'p1' from public.document_versions where id = $1 returning id`,
+              [version],
+            );
+            return row.id;
+          };
+          const [oldFirst, newFirst] = [await newForm(), await newForm()];
+          const [oldSecond, newSecond] = [await sibling(oldFirst), await sibling(newFirst)];
+          const oldMap = await readyTemplate(oldFirst);
+          await approved(oldMap);
+          await approved(await readyTemplate(newFirst));
+          // Both link arguments name the second version; the approved maps sit on the first.
+          const relationship = await linked(newSecond, (await newTemplate(oldSecond)).id);
+          expect(await statuses(oldMap)).toEqual(['superseded']);
+          expect(await linked(newFirst, oldMap)).toBe(relationship);
+        });
+
+        it('links two forms of one organisation', async () => {
+          const [oldVersion, newVersion] = [await newForm(), await newForm()];
+          const oldMap = (await newTemplate(oldVersion)).id;
+          await sqlSuperuserQuery(
+            `update public.documents set scope_type = 'organisation_private', owner_organisation_id = $1
+              where id in (select document_id from public.document_versions where id = any($2::uuid[]))`,
+            [DEFAULT_ORG, [oldVersion, newVersion]],
+          );
+          await linked(newVersion, oldMap);
+        });
+
+        it('returns the same link on a repeat and audits it once', async () => {
+          const oldMap = (await newTemplate(await newForm())).id;
+          const newVersion = await newForm();
+          const first = await linked(newVersion, oldMap);
+          expect(await linked(newVersion, oldMap)).toBe(first);
+          expect(await payload('rag_form_revision_linked', newVersion)).toHaveLength(1);
+        });
+
+        it('refuses a second revision, a second predecessor and a loop', async () => {
+          const [a, b, c] = [await newForm(), await newForm(), await newForm()];
+          const mapA = (await newTemplate(a)).id;
+          const mapB = (await newTemplate(b)).id;
+          const mapC = (await newTemplate(c)).id;
+          await linked(b, mapA);
+          refused(await link(c, mapA), 'the old form already has a revision');
+          refused(await link(b, mapC), 'this form already replaces another form');
+          refused(await link(a, mapB), 'a form cannot replace its own revision');
+          await linked(c, mapB);
+          refused(await link(a, mapC), 'a form cannot replace its own revision');
+        });
+
+        it('refuses a link to itself, across bodies or scopes, or from a rule document', async () => {
+          const oldVersion = await newForm();
+          const oldMap = (await newTemplate(oldVersion)).id;
+          refused(await link(oldVersion, oldMap), 'a revision must be a different document');
+          const sameScope = 'a revision must belong to the same body and scope';
+          refused(await link(await newForm(bodyG), oldMap), sameScope);
+          const privateVersion = await newForm();
+          await sqlSuperuserQuery(
+            `update public.documents set scope_type = 'organisation_private', owner_organisation_id = $1
+              where id = (select document_id from public.document_versions where id = $2)`,
+            [DEFAULT_ORG, privateVersion],
+          );
+          refused(await link(privateVersion, oldMap), sameScope);
+          refused(await link(ruleVersion.F, oldMap), 'document family must be template_form');
+        });
+
+        it('refuses unknown ids and a body_admin actor role', async () => {
+          const oldMap = (await newTemplate(await newForm())).id;
+          const newVersion = await newForm();
+          refused(await link(BOGUS, oldMap), 'document version not found');
+          refused(await link(newVersion, BOGUS), 'template not found');
+          refused(await link(newVersion, oldMap, 'body_admin'), 'linking needs an eventar_staff actor');
+        });
+
+        describe('unlink', () => {
+          // `reason` may be null on purpose: the function has to refuse it.
+          const unlink = (oldTemplate: string, reason: string | null = 'wrong template id', role = 'eventar_staff') =>
+            admin.rpc('rag_unlink_form_revision', {
+              p_superseded_template_id: oldTemplate,
+              p_reason: reason,
+              p_actor: staffUser.id,
+              p_actor_role: role,
+            });
+          const unlinked = async (oldTemplate: string) => {
+            const r = await unlink(oldTemplate);
+            expect(r.error).toBeNull();
+            return r.data as string[];
+          };
+          const links = async (...ids: string[]) =>
+            (
+              await sqlSuperuserQuery<{ id: string }>(
+                'select id from public.document_relationships where id = any($1::uuid[])',
+                [ids],
+              )
+            ).map((r) => r.id);
+          const noRevision = 'the form has no revision to unlink';
+
+          it('undoes a wrong link: retired maps stay retired, and a new map can be approved', async () => {
+            const [wrong, right, next] = [await newForm(), await newForm(), await newForm()];
+            const wrongMap = await readyTemplate(wrong);
+            const rightMap = await readyTemplate(right);
+            await approved(wrongMap);
+            await approved(rightMap);
+            await approved(await readyTemplate(next));
+            await linked(next, wrongMap);
+            expect(await statuses(wrongMap)).toEqual(['superseded']);
+            await unlinked(wrongMap);
+            expect(await statuses(wrongMap)).toEqual(['superseded']);
+            refused(await approveMap(wrongMap), 'template map is not a draft');
+            await approved(await readyTemplate(wrong));
+            await linked(next, rightMap);
+            expect(await statuses(rightMap)).toEqual(['superseded']);
+          });
+
+          it('frees a link made in the wrong direction', async () => {
+            const [older, newer] = [await newForm(), await newForm()];
+            const olderMap = await readyTemplate(older);
+            const newerMap = await readyTemplate(newer);
+            await approved(olderMap);
+            await linked(older, newerMap); // backwards: the old PDF replaces the new one
+            refused(await approveMap(newerMap), newerRevision);
+            await unlinked(newerMap);
+            await approved(newerMap);
+            await linked(newer, olderMap);
+            expect(await statuses(olderMap, newerMap)).toEqual(['superseded', 'approved']);
+          });
+
+          it('audits the removed link with the reason', async () => {
+            const [older, newer] = [await newForm(), await newForm()];
+            const olderMap = (await newTemplate(older)).id;
+            const relationship = await linked(newer, olderMap);
+            expect(await unlinked(olderMap)).toEqual([relationship]);
+            expect(await links(relationship)).toEqual([]);
+            expect(await payload('rag_form_revision_unlinked', newer)).toEqual([
+              {
+                superseded_template_id: olderMap,
+                reason: 'wrong template id',
+                removed: [
+                  {
+                    relationship_id: relationship,
+                    source_document_version_id: newer,
+                    target_document_version_id: older,
+                  },
+                ],
+              },
+            ]);
+          });
+
+          it('removes only the link that replaces the named form', async () => {
+            const [a, b, c] = [await newForm(), await newForm(), await newForm()];
+            const mapA = (await newTemplate(a)).id;
+            const mapB = (await newTemplate(b)).id;
+            const first = await linked(b, mapA);
+            const second = await linked(c, mapB);
+            expect(await unlinked(mapB)).toEqual([second]);
+            expect(await links(first, second)).toEqual([first]);
+          });
+
+          it('finds the link from a template on another version of the old document', async () => {
+            const older = await newForm();
+            const [sibling] = await sqlSuperuserQuery<{ id: string }>(
+              `insert into public.document_versions (document_id, declared_version, parser_policy_version)
+               select document_id, 'B9S1A v2', 'p1' from public.document_versions where id = $1 returning id`,
+              [older],
+            );
+            const relationship = await linked(await newForm(), (await newTemplate(older)).id);
+            expect(await unlinked((await newTemplate(sibling.id)).id)).toEqual([relationship]);
+          });
+
+          it('refuses a form with no revision, an unknown id, a blank reason and a body_admin', async () => {
+            const [older, newer] = [await newForm(), await newForm()];
+            const olderMap = (await newTemplate(older)).id;
+            const newerMap = (await newTemplate(newer)).id;
+            refused(await unlink(olderMap), noRevision);
+            const relationship = await linked(newer, olderMap);
+            refused(await unlink(newerMap), noRevision); // the new side is not the replaced form
+            refused(await unlink(BOGUS), 'template not found');
+            for (const reason of [null, '', ' \n\t ']) {
+              refused(await unlink(olderMap, reason), 'unlinking needs a reason');
+            }
+            refused(await unlink(olderMap, 'x', 'body_admin'), 'unlinking needs an eventar_staff actor');
+            expect(await links(relationship)).toEqual([relationship]);
+            await unlinked(olderMap);
+            refused(await unlink(olderMap), noRevision);
+          });
+        });
+
+        it('keeps the chain helper closed to every API role', async () => {
+          for (const client of [admin, staffUser.client, createAnonClient()]) {
+            const { error } = await client.rpc('rag_form_chain', { p_document_id: BOGUS, p_newer: true });
+            expect(error?.code).toBe(PERMISSION_DENIED);
+            expect(error?.message).toContain('permission denied for function');
+          }
+        });
       });
 
       const unusable = 'template document version is superseded, withdrawn or out of effect';
@@ -581,6 +977,11 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG audited-table write guard', () =
     for (const t of AUDITED) {
       it(`${t}: revoked from service_role`, () => expect(has(stmt('service_role'), t)).toBe(true));
     }
+    it('document_relationships: revoked from service_role after the forms block', () => {
+      const after = seed.slice(seed.indexOf('-- B9 revision links.')).split(';');
+      expect(seed.indexOf('-- B9 revision links.')).toBeGreaterThan(seed.indexOf('-- B9 forms.'));
+      expect(has(after.find((x) => /from service_role\s*$/.test(x.trim())) ?? '', LINK_TABLE)).toBe(true);
+    });
     it('the forms block revokes the three form tables from anon, authenticated and service_role', () => {
       const at = seed.indexOf('-- B9 forms.');
       expect(at).toBeGreaterThan(-1);

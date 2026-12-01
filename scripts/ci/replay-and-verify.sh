@@ -78,10 +78,10 @@ HELD_EVDEL=$(q "select coalesce(string_agg(r.role, ', '), '') from (values ('ano
 HELD_REGUP=$(q "select coalesce(string_agg(r.role, ', '), '') from (values ('anon'),('authenticated')) r(role)
  where has_any_column_privilege(r.role, 'public.registrations', 'UPDATE') or has_table_privilege(r.role, 'public.registrations', 'DELETE')")
 [ -z "$HELD_REGUP" ] || { echo "API roles hold UPDATE or DELETE on registrations: $HELD_REGUP"; exit 1; }
-# 7) B9 forms: no API role writes the form tables directly (definer functions only)
+# 7) B9 forms: no API role writes the form tables or the revision links directly (definer functions only)
 HELD_FORMS=$(q "select coalesce(string_agg(r.role || ' ' || p.priv || ' ' || t.name, ', '), '') from (values ('anon'),('authenticated'),('service_role')) r(role)
  cross join (values ('INSERT'),('UPDATE'),('DELETE')) p(priv)
- cross join (values ('public.form_templates'),('public.form_fields'),('public.form_field_citations')) t(name)
+ cross join (values ('public.form_templates'),('public.form_fields'),('public.form_field_citations'),('public.document_relationships')) t(name)
  where case when p.priv = 'DELETE' then has_table_privilege(r.role, t.name, p.priv)
             else has_any_column_privilege(r.role, t.name, p.priv) end")
 [ -z "$HELD_FORMS" ] || { echo "API roles hold DML on form tables: $HELD_FORMS"; exit 1; }

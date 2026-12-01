@@ -52,3 +52,16 @@ _Decisions Log entry: **Q53** (vault, pasted 2026-11-16; drafted 2026-08-29 as "
 ## Constitutional-amendment record
 
 BLOCK-ARCHITECTURE.md's own change-control table classifies adding a new block as a kernel-adjacent change requiring Decisions Log entry + Ivan sign-off + full protocol. Q41 is the Decisions Log entry; this file is the admission-checklist record; Ivan's sign-off is his direct instruction dated 2026-08-29 in the chat that produced this file.
+
+## Addendum 2026-11-29 — official-form tables (Q55)
+
+_Decision: vault Decisions Log Q55 (Ivan, 2026-11-29). Design: `docs/plans/2026-08-29-rag-execution-plan.md`, "Revision R3". Schema spec: `docs/plans/rag/B9-F1-A-schema-spec.sql` (proven in a rolled-back transaction on the local stack, not migrated). No form code exists._
+
+1. **Block.** B9. Adds `form_templates`, `form_fields`, `form_field_citations`. None holds personal data.
+2. **Writes and reads.** Writes only through four `SECURITY DEFINER` functions whose last statement is the audit event; Hard Rule 11 grant matrix with `42501` tests. Reads through RLS (`eventar_staff`, and `body_admin` for their own body).
+3. **Dependency direction.** No kernel change. No B1 to B4 write. `lib/forms/` is admitted as a read-only consumer of an approved map: it reads `users`, `professional_profiles`, `practitioner_licences` and `registrations` through the attendee's own client, and the one `events` row of the caller's own registration through the narrow server lookup the account history already uses. Its final placement is decided with `form_submissions` at stage F6.
+4. **Kill and rollback.** Nothing in the product calls the tables or `lib/forms/` until F6. Stop the staff command to stop writes; the rows stay queryable.
+5. **Partial shipping.** F1 to F3 are usable without retrieval. Citation linking (F4) needs Stage 3 and Ivan's go. The attendee screen and `form_submissions` (F6) need Ivan's explicit go, a new admission run and the frontend pipeline.
+6. **Critical path.** Not on it. Ruling G2 starts the back end now, beside Stage 8.
+
+_2026-12-01: two more definer functions, `rag_link_form_revision` and `rag_unlink_form_revision`, write `document_relationships`; no API role writes it directly (`20261126140000`, `20261126150000`)._
