@@ -27,7 +27,7 @@ See [org-onboarding.md](org-onboarding.md) for the full steps:
 5. **Reminder** — Fires automatically ~60 min before start (requires cron; see [cron.md](cron.md)). Fallback: "Send reminders now" button on the details page
 6. **Check-in** — Event check-in page: scan QR / enter code / walk-in button
 7. **Survey** — Fires automatically ~10 min after end (same cron). Fallback: "Send survey invites" button on the details page
-8. **Export** — Event details page: "Export attendance" (CSV) and "Export evidence" (JSON+CSV)
+8. **Export** — Event details page: "Attendance (CSV)" and "Evidence (JSON + CSV)"
 
 ## Cron setup
 

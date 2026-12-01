@@ -157,3 +157,39 @@ Still open, in the order Ivan set:
 Remaining `pnpm audit --prod` items after the bump: browserslist, source-map-js and baseline-browser-mapping (all inside `next`'s own dependency tree, build-time only), and `zod`.
 
 Review dispositions for the two fixes (dev-lens and user-lens, both read-only): no blocker. One regression the user-lens found in my first version (an unconfirmed staff-email session would loop between `/login` and `/dashboard`) was fixed with a distinct `email_unconfirmed` code and tested at the proxy, copy and login-page layers. Open for Ivan as frontend proposals, not applied: whether to hide or disable the bulk controls for body_admin and auditor, the false "Moved to the Cancelled tab" dialog title shown during the 10-second cancel countdown, and the polite 4.5-second error toast.
+
+## Status 2026-11-25 (supersedes the 2026-11-04 list above)
+
+LOCAL tree, uncommitted at time of writing. The four `20261125*` migrations are not on Seoul. "SOURCE" means read, not executed.
+
+| Finding | State | Evidence or reason |
+|---|---|---|
+| H1 staff identity | Closed (SOURCE) | App guard, and the SQL layer by Q52 |
+| H2 `next` | Closed | 16.4.5 |
+| M1 bulk status | Closed | Role gate in action and function |
+| M2 consent records | Closed (SOURCE) | Definer-only writes (Q52) |
+| M3 clickjacking | Closed (SOURCE) | `X-Frame-Options: DENY`. Enforcing CSP stays in `DEFERRED.md` |
+| M4 CSV injection | Closed | `lib/csv.ts`; the analytics export and `EventsHome` import it (checked in source 2026-11-30); `components/analytics/ExportAnalyticsCsv.test.tsx` |
+| M5 codes | Deferred (3 rows) | Legacy codes, survey replies, per-code limit |
+| M5 proxy IP | Code ready; open until runbook step 8.3 | `TRUSTED_PROXY=cloudflare` reads `cf-connecting-ip`; unit tests. The header is safe only once the origin is locked (8.2, 8.3) |
+| M6 avatars | Closed | `20261125100000` limits (6 MB) and policy, `saveAvatar` checks the stored file's bytes, RLS tests |
+| M6 hero images | Closed (SOURCE) | Insert policy |
+| M7 magic-link limits | Closed, with one open risk (Ivan to rule) | `lib/doorRateLimit.ts`, both doors, waits of 1, 5, 15 minutes after 5 tries (`20261125130000`), unit and RLS tests. A caller on one IP can keep one address's log-in refused for as long as it keeps asking (`docs/DEFERRED.md`); `shouldCreateUser` and Turnstile deferred |
+| M7 capacity | Closed (SOURCE) | Event-row lock (Q52) |
+| M8 dependencies | Closed (SOURCE) | `shadcn` in devDependencies |
+| Low: `compute_accreditation_credit`, trigger function EXECUTE | Closed | `20261125110000`, RLS test; default grant ceiling deferred |
+| Low: `verify_evidence_chain` | Closed | Q50 |
+| Low: write policies ignore role | Closed | `event_writer_guard` trigger (Q51, Q54); matrices in `door_rights_ux_r8.rls.test.ts` and `role_rights_q51.rls.test.ts` |
+| Low: mass mail | Role gate closed (SOURCE); no limiter, deferred | `emailActions.ts` `authorizeEvent` |
+| Low: CSP report endpoint | Closed | Content type, 16 KB cap, per-IP limit, capped log field; unit tests |
+| Low: non-UUID event URL | Closed (SOURCE) | `.ics` and page: `notFound()` for a non-UUID (`app/(public)/events/[id]/page.tsx:55`). The production-mode check of 2026-11-25 predates the page change |
+| Low: raw database error text | Closed (SOURCE) | Plain messages in the team, close-registration and export actions (F5); remaining `error.message` reads only match error codes |
+| Low: anon-readable columns | Deferred | Needs a ruling |
+| Low: users and disputes columns | Closed | `20261125120000`, `self_write_columns.rls.test.ts` (8 failed before, 10 passed after) |
+| Low: URL schemes | Partner links closed; hero image URL deferred | `app/events/new/schema.ts:41` accepts http and https only; the hero row is in `docs/DEFERRED.md` |
+| Low: ICS bare `\r` | Closed | `lib/calendarLinks.ts`, unit test |
+| Low: duplicate registration, invite links, limiter fails open | Accepted | `DEFERRED.md` |
+| Low: walk-in limiter key | Closed | Auth user id; `withSecurity` (0 callers) deferred |
+| Low: `X-Powered-By` | Closed (SOURCE) | `poweredByHeader: false` |
+| Low: CI permissions, pins | Edited, workflows not yet run | They run on the next push |
+| Low: `packageManager`, dependabot | Closed | `package.json`, `.github/dependabot.yml` |

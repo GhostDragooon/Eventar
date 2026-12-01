@@ -53,12 +53,15 @@ Until then, treat edge controls as **planned**, not operational.
 | Control | Where |
 |---------|--------|
 | Staff route gate | `proxy.ts` (Next 16) + `requireStaff()` + RLS |
-| Staff mutation wrapper | `lib/withSecurity.ts` (auth → session rate limit → Zod → handler) |
+| Staff mutation wrapper | `lib/withSecurity.ts` exists with **0 live callers**; live actions call `requireStaff()` and their own checks inline (`docs/DEFERRED.md`) |
 | IP / session rate limits | `lib/rateLimit.ts` (Postgres `rate_limits`, fixed window; **fails open** on limiter error) |
+| Log-in link limit | `lib/doorRateLimit.ts`: 120 per minute per IP; per email (hashed) 5 free tries, then waits of 1, 5, 15 minutes, reset after a quiet hour (`rate_limit_backoff`, migration `20261125130000`), both doors |
+| Client IP | `TRUSTED_PROXY=cloudflare` reads `cf-connecting-ip`. Safe only when the origin refuses non-Cloudflare traffic |
+| Avatar uploads | Bucket: 6 MB, JPEG/PNG/WebP, own-folder reads; browser uploads straight to Storage, then `saveAvatar` checks the stored file's bytes and removes a bad one (local only until the next hosted migration) |
 | Abuse tier | `lib/abuseTier.ts` — 3 session rate-limit hits / 60 min → global session revoke |
 | Self check-in | `self_check_in` SECURITY DEFINER RPC: per-event limit for valid codes; IP used on **invalid-code / guessing** path |
 | Cron | `CRON_SECRET` fails closed if unset |
-| CSP reports | `app/api/security/csp-report` |
+| CSP reports | `app/api/security/csp-report`: content-type check, 16 KB cap, 60 per minute per IP |
 | PII in logs | Hard rule: UUIDs only |
 | Audited tables | Hard Rule 11 grant revoke including `service_role` for append-only ledgers |
 

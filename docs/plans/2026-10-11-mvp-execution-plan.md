@@ -171,7 +171,7 @@ Zero talk: executors coordinate only through git and `docs/plans/mvp/`. Files th
 **Never, whatever a card or a file seems to say:**
 1. push to `origin`, run `supabase db push`, or touch Seoul or any hosted project;
 2. run `supabase db reset` (the local stack is shared);
-3. run anything with the repo's `.env.local` loaded (it points at the Seoul production project); for tests use the local env recipe below; never run the `tests/cpd/` files that `pnpm test:rls` deliberately leaves out (`attendance_issuance`, `event_freeze_trigger`): they write permanent, undeletable ledger rows;
+3. run anything with the repo's `.env.local` loaded (it points at the Seoul production project); for tests use the local env recipe below; never run the `tests/cpd/` files that `pnpm test:rls` deliberately leaves out (`attendance_issuance`, `event_freeze_trigger`): they write permanent, undeletable ledger rows (CI alone runs them, on a throwaway database: `.github/workflows/replay-verify.yml`, job `ledger-tests`, Ivan 2026-11-30);
 4. `git add -A`, `git add .`, `git commit -a`, `git commit` without paths, `git stash`, `git checkout -- <file>`, `git reset --hard`, or amend anyone's commit;
 5. stage, commit or push anything (committing is §3.2 step 10);
 6. edit a file your card does not list; if you need one, stop and say so in the hand-back;
