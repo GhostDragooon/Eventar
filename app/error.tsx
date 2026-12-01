@@ -18,9 +18,9 @@ import { isOrganiserWorkspacePath } from '@/lib/authDoor';
 // /login and an invite link are organiser-DOOR paths with no workspace behind
 // them, so they keep the public wording and the Home link.
 //
-// "Try again" is unstable_retry, not reset: reset only clears the error state and
+// "Try again" is retry, not reset: reset only clears the error state and
 // re-renders the cached server payload, so a failed server render came straight
-// back and the button looked dead. unstable_retry refreshes the data first.
+// back and the button looked dead. retry refreshes the data first.
 // What the last "Try again" was asked about. Module scope on purpose: Next's boundary
 // UNMOUNTS the fallback and mounts a fresh one when a retried render throws again
 // (read from ErrorBoundaryHandler in next 16.2.12 and confirmed by a jsdom run against
@@ -33,10 +33,10 @@ const RETRY_MEMORY_MS = 60_000;
 
 export default function GlobalError({
   error,
-  unstable_retry,
+  retry,
 }: {
   error: Error & { digest?: string };
-  unstable_retry: () => void;
+  retry: () => void;
 }) {
   const pathname = usePathname();
   const organiser = isOrganiserWorkspacePath(pathname);
@@ -103,7 +103,7 @@ export default function GlobalError({
             forgetRetry = setTimeout(() => {
               lastRetry = null;
             }, RETRY_MEMORY_MS);
-            unstable_retry();
+            retry();
           }}
           className="gap-xs font-label-md text-label-md text-on-primary! py-sm px-lg"
         >

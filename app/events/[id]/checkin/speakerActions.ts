@@ -12,6 +12,7 @@ const inputSchema = z.object({
   // Mirrors the DB check constraint: trimmed (= btrim) and char_length
   // between 1 and 120.
   speaker_name: z.string().transform((v) => v.trim()).pipe(z.string().min(1).max(120)),
+  want_checked: z.boolean(),
 });
 
 // 42501 = the speaker_checkins policy refused (another organisation's staff who know a published speaker name).
@@ -48,12 +49,13 @@ type ToggleResult =
  * Role: the desk tells an auditor it is read-only, so this refuses that role with the same sentence BEFORE any read
  * or write (canCheckIn), then checks the event's organisation (canRunDoor, the helper the database guard mirrors).
  *
- * Toggle semantics: no row OR checked_in_at null → stamp now() + updated_by;
- * currently stamped → clear to null (updated_by still recorded).
+ * Set semantics: want checked and not stamped → stamp now() + updated_by; want unchecked and stamped → clear to null
+ * (updated_by still recorded); already in the wanted state → no write.
  */
 export async function toggleSpeakerCheckin(
   eventId: string,
   speakerName: string,
+  wantChecked: boolean,
 ): Promise<ToggleResult> {
   const supabase = await supabaseServer();
   let staff;
@@ -65,9 +67,9 @@ export async function toggleSpeakerCheckin(
   }
   if (!canCheckIn(staff.role)) return { error: CHECKIN_ROLE_MESSAGE };
 
-  const parsed = inputSchema.safeParse({ event_id: eventId, speaker_name: speakerName });
+  const parsed = inputSchema.safeParse({ event_id: eventId, speaker_name: speakerName, want_checked: wantChecked });
   if (!parsed.success) return { error: 'Invalid speaker check-in request.' };
-  const { event_id, speaker_name } = parsed.data;
+  const { event_id, speaker_name, want_checked } = parsed.data;
 
   const { data: event, error: eventErr } = await supabase
     .from('events')
@@ -107,6 +109,11 @@ export async function toggleSpeakerCheckin(
     .maybeSingle();
   if (existingErr) throw existingErr;
 
+  // The caller says which state it wants, not "flip": a desk with an old screen pressing "Check in" must not clear a
+  // tick another desk made. Already in that state: write nothing, answer with the stored time.
+  const current = existing?.checked_in_at ?? null;
+  if (Boolean(current) === want_checked) return { ok: true, checkedInAt: current };
+
   let checkedInAt: string | null;
 
   if (!existing) {
@@ -138,8 +145,7 @@ export async function toggleSpeakerCheckin(
       return { error: NOT_FOUND };
     }
   } else {
-    // Toggle: null → stamp now; stamped → clear.
-    checkedInAt = existing.checked_in_at ? null : new Date().toISOString();
+    checkedInAt = want_checked ? new Date().toISOString() : null;
     const { data: updated, error: updateErr } = await supabase
       .from('speaker_checkins')
       .update({ checked_in_at: checkedInAt, updated_by: staff.id })

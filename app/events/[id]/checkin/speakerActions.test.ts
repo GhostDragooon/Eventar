@@ -178,7 +178,7 @@ beforeEach(() => {
 
 describe('toggleSpeakerCheckin', () => {
   it('inserts a checked-in row when no row exists for the speaker', async () => {
-    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace');
+    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true);
     expect(result).toMatchObject({ ok: true });
     expect(lastInsert).not.toBeNull();
     expect(lastInsert).toMatchObject({
@@ -200,7 +200,7 @@ describe('toggleSpeakerCheckin', () => {
   it('sets checked_in_at when an existing row is currently cleared (null)', async () => {
     mockExistingRow = { id: 'sc-1', checked_in_at: null };
     mockUpdatedRow = { id: 'sc-1', checked_in_at: '2026-06-13T10:00:00.000Z' };
-    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace');
+    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true);
     expect(result).toMatchObject({ ok: true });
     expect(lastInsert).toBeNull();
     expect(lastUpdate).not.toBeNull();
@@ -211,19 +211,27 @@ describe('toggleSpeakerCheckin', () => {
   it('clears checked_in_at to null when currently checked in (toggle off)', async () => {
     mockExistingRow = { id: 'sc-1', checked_in_at: '2026-06-13T09:00:00.000Z' };
     mockUpdatedRow = { id: 'sc-1', checked_in_at: null };
-    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace');
+    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace', false);
     expect(result).toMatchObject({ ok: true, checkedInAt: null });
     expect(lastUpdate).toMatchObject({ checked_in_at: null, updated_by: 's-1' });
   });
 
+  it('a stale desk asking to check in an already ticked speaker writes nothing and keeps the time', async () => {
+    mockExistingRow = { id: 'sc-1', checked_in_at: '2026-06-13T09:00:00.000Z' };
+    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true);
+    expect(result).toEqual({ ok: true, checkedInAt: '2026-06-13T09:00:00.000Z' });
+    expect(lastUpdate).toBeNull();
+    expect(lastInsert).toBeNull();
+  });
+
   it('matches topic speaker names too, and trims the incoming name', async () => {
-    const result = await toggleSpeakerCheckin(eventId, '  Grace Hopper  ');
+    const result = await toggleSpeakerCheckin(eventId, '  Grace Hopper  ', true);
     expect(result).toMatchObject({ ok: true });
     expect(lastInsert).toMatchObject({ speaker_name: 'Grace Hopper' });
   });
 
   it('rejects a name that is not on the agenda, without writing', async () => {
-    const result = await toggleSpeakerCheckin(eventId, 'Random Person');
+    const result = await toggleSpeakerCheckin(eventId, 'Random Person', true);
     expect(result).toHaveProperty('error');
     expect((result as { error: string }).error).toMatch(/agenda|speaker/i);
     expect(lastInsert).toBeNull();
@@ -232,11 +240,11 @@ describe('toggleSpeakerCheckin', () => {
   });
 
   it('rejects invalid input (empty name, overlong name, bad event id) without writing', async () => {
-    const r1 = await toggleSpeakerCheckin(eventId, '   ');
+    const r1 = await toggleSpeakerCheckin(eventId, '   ', true);
     expect(r1).toHaveProperty('error');
-    const r2 = await toggleSpeakerCheckin(eventId, 'x'.repeat(121));
+    const r2 = await toggleSpeakerCheckin(eventId, 'x'.repeat(121), true);
     expect(r2).toHaveProperty('error');
-    const r3 = await toggleSpeakerCheckin('not-a-uuid', 'Ada Lovelace');
+    const r3 = await toggleSpeakerCheckin('not-a-uuid', 'Ada Lovelace', true);
     expect(r3).toHaveProperty('error');
     expect(lastInsert).toBeNull();
     expect(lastUpdate).toBeNull();
@@ -247,7 +255,7 @@ describe('toggleSpeakerCheckin', () => {
     // agenda_blocks rows, so every name is "not on the agenda" — info-hiding
     // identical to the markAttended fallback.
     mockBlocks = [];
-    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace');
+    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true);
     expect(result).toHaveProperty('error');
     expect(lastInsert).toBeNull();
   });
@@ -255,7 +263,7 @@ describe('toggleSpeakerCheckin', () => {
   it('throws when the agenda read fails (unexpected DB error)', async () => {
     mockBlocks = null;
     mockBlocksError = { message: 'boom' };
-    await expect(toggleSpeakerCheckin(eventId, 'Ada Lovelace')).rejects.toMatchObject({
+    await expect(toggleSpeakerCheckin(eventId, 'Ada Lovelace', true)).rejects.toMatchObject({
       message: 'boom',
     });
     expect(lastInsert).toBeNull();
@@ -265,7 +273,7 @@ describe('toggleSpeakerCheckin', () => {
 
   it('throws when the existing-row read fails (unexpected DB error)', async () => {
     mockExistingError = { message: 'read boom' };
-    await expect(toggleSpeakerCheckin(eventId, 'Ada Lovelace')).rejects.toMatchObject({
+    await expect(toggleSpeakerCheckin(eventId, 'Ada Lovelace', true)).rejects.toMatchObject({
       message: 'read boom',
     });
     expect(lastInsert).toBeNull();
@@ -276,7 +284,7 @@ describe('toggleSpeakerCheckin', () => {
   it('throws on a generic (non-23505) insert failure', async () => {
     mockInsertedRow = null;
     mockInsertError = { message: 'insert boom' };
-    await expect(toggleSpeakerCheckin(eventId, 'Ada Lovelace')).rejects.toMatchObject({
+    await expect(toggleSpeakerCheckin(eventId, 'Ada Lovelace', true)).rejects.toMatchObject({
       message: 'insert boom',
     });
     expect(revalidatePathMock).not.toHaveBeenCalled();
@@ -286,7 +294,7 @@ describe('toggleSpeakerCheckin', () => {
     mockExistingRow = { id: 'sc-1', checked_in_at: null };
     mockUpdatedRow = null;
     mockUpdateError = { message: 'update boom' };
-    await expect(toggleSpeakerCheckin(eventId, 'Ada Lovelace')).rejects.toMatchObject({
+    await expect(toggleSpeakerCheckin(eventId, 'Ada Lovelace', true)).rejects.toMatchObject({
       message: 'update boom',
     });
     expect(lastInsert).toBeNull();
@@ -296,14 +304,14 @@ describe('toggleSpeakerCheckin', () => {
   it('Q18: returns structured error when the UPDATE silently affects zero rows', async () => {
     mockExistingRow = { id: 'sc-1', checked_in_at: null };
     mockUpdatedRow = null; // RLS-blocked write: { data: null, error: null }
-    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace');
+    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true);
     expect(result).toHaveProperty('error');
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
   it('Q18: returns structured error when the INSERT returns no row', async () => {
     mockInsertedRow = null;
-    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace');
+    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true);
     expect(result).toHaveProperty('error');
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
@@ -311,13 +319,13 @@ describe('toggleSpeakerCheckin', () => {
   it('surfaces a concurrent-toggle unique violation as a structured error', async () => {
     mockInsertedRow = null;
     mockInsertError = { message: 'duplicate key', code: '23505' };
-    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace');
+    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true);
     expect(result).toHaveProperty('error');
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
   it('revalidates the checkin and details pages exactly once each on success', async () => {
-    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace');
+    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true);
     expect(result).toMatchObject({ ok: true });
     expect(revalidatePathMock).toHaveBeenCalledWith(`/events/${eventId}/checkin`);
     expect(revalidatePathMock).toHaveBeenCalledWith(`/events/${eventId}/details`);
@@ -326,7 +334,7 @@ describe('toggleSpeakerCheckin', () => {
 
   it('propagates requireStaff rejection before any DB work', async () => {
     requireStaffMock.mockRejectedValueOnce(new Error('not authorized'));
-    await expect(toggleSpeakerCheckin(eventId, 'Ada Lovelace')).rejects.toThrow(
+    await expect(toggleSpeakerCheckin(eventId, 'Ada Lovelace', true)).rejects.toThrow(
       /not authorized/,
     );
     expect(lastInsert).toBeNull();
@@ -336,7 +344,7 @@ describe('toggleSpeakerCheckin', () => {
   // Backtest M1: the desk tells body_admin and auditor it is read-only, but this action wrote for them.
   it.each(['auditor'] as const)('refuses %s before any read or write, with the desk role sentence', async (role) => {
     requireStaffMock.mockResolvedValueOnce({ id: 's-9', email: 'x@y.com', role, organisation_id: 'org-1' });
-    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace');
+    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true);
     expect(result).toEqual({ error: CHECKIN_ROLE_MESSAGE });
     expect(eqCalls).toEqual([]);
     expect(lastInsert).toBeNull();
@@ -348,7 +356,7 @@ describe('toggleSpeakerCheckin', () => {
   // the event. Another organisation's staff is refused without a write.
   it('refuses a door role from another organisation, without writing', async () => {
     requireStaffMock.mockResolvedValueOnce({ id: 's-2', email: 'x@y.com', role: 'organiser_member', organisation_id: 'org-other' });
-    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace');
+    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true);
     expect(result).toEqual({ error: 'You do not have access to this event.' });
     expect(lastInsert).toBeNull();
     expect(lastUpdate).toBeNull();
@@ -356,7 +364,7 @@ describe('toggleSpeakerCheckin', () => {
 
   it.each(['organiser_admin', 'organiser_member', 'body_admin', 'eventar_staff'] as const)('lets %s toggle, whoever created the event', async (role) => {
     requireStaffMock.mockResolvedValueOnce({ id: 's-9', email: 'x@y.com', role, organisation_id: 'org-1' });
-    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace');
+    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true);
     expect(result).toMatchObject({ ok: true });
     expect(lastInsert).not.toBeNull();
   });
@@ -366,7 +374,7 @@ describe('toggleSpeakerCheckin', () => {
   it('turns an RLS refusal (42501) on the insert into a plain sentence instead of a throw', async () => {
     mockInsertedRow = null;
     mockInsertError = { message: 'new row violates row-level security policy', code: '42501' };
-    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace');
+    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true);
     expect(result).toEqual({ error: 'You do not have access to this event.' });
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
@@ -375,7 +383,7 @@ describe('toggleSpeakerCheckin', () => {
     mockExistingRow = { id: 'sc-1', checked_in_at: null };
     mockUpdatedRow = null;
     mockUpdateError = { message: 'denied', code: '42501' };
-    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace');
+    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true);
     expect(result).toEqual({ error: 'You do not have access to this event.' });
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
@@ -385,14 +393,14 @@ describe('toggleSpeakerCheckin', () => {
 describe('toggleSpeakerCheckin: signed-out session and event state', () => {
   it('answers a server-side sign-out with the door message instead of throwing', async () => {
     requireStaffMock.mockRejectedValueOnce(new NotAuthorizedError());
-    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace');
+    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true);
     expect(result).toEqual({ error: "You’ve been signed out. This check-in was not saved. Log in again to continue." });
     expect(lastInsert).toBeNull();
   });
 
   it('still throws any other auth failure', async () => {
     requireStaffMock.mockRejectedValueOnce(new Error('boom'));
-    await expect(toggleSpeakerCheckin(eventId, 'Ada Lovelace')).rejects.toThrow('boom');
+    await expect(toggleSpeakerCheckin(eventId, 'Ada Lovelace', true)).rejects.toThrow('boom');
   });
 
   it.each([
@@ -401,7 +409,7 @@ describe('toggleSpeakerCheckin: signed-out session and event state', () => {
     [liveEvent({ deleted_at: '2026-10-01T00:00:00Z' }), 'This event was deleted. Check-in is closed.'],
   ])('refuses %j without writing', async (event, message) => {
     mockEvent = event;
-    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace');
+    const result = await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true);
     expect(result).toEqual({ error: message });
     expect(lastInsert).toBeNull();
     expect(lastUpdate).toBeNull();
@@ -410,10 +418,10 @@ describe('toggleSpeakerCheckin: signed-out session and event state', () => {
 
   it('says the event is not found or not in the organisation when RLS hides it, and when a write is refused', async () => {
     mockEvent = null;
-    expect(await toggleSpeakerCheckin(eventId, 'Ada Lovelace')).toEqual({ error: 'Check-in failed — event not found or not in your organisation.' });
+    expect(await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true)).toEqual({ error: 'Check-in failed — event not found or not in your organisation.' });
     mockEvent = liveEvent();
     mockInsertedRow = null;
-    expect(await toggleSpeakerCheckin(eventId, 'Ada Lovelace')).toEqual({ error: 'Check-in failed — event not found or not in your organisation.' });
+    expect(await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true)).toEqual({ error: 'Check-in failed — event not found or not in your organisation.' });
   });
 });
 
@@ -429,7 +437,7 @@ describe('toggleSpeakerCheckin: the check-in window', () => {
     ['a completed event', liveEvent({ status: 'completed' }), CLOSED],
   ])('refuses %s without writing', async (_label, event, message) => {
     mockEvent = event;
-    expect(await toggleSpeakerCheckin(eventId, 'Ada Lovelace')).toEqual({ error: message });
+    expect(await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true)).toEqual({ error: message });
     expect(lastInsert).toBeNull();
     expect(lastUpdate).toBeNull();
     expect(revalidatePathMock).not.toHaveBeenCalled();
@@ -438,13 +446,13 @@ describe('toggleSpeakerCheckin: the check-in window', () => {
   it('refusal covers un-ticking too: a ticked speaker cannot be cleared outside the window', async () => {
     mockEvent = eventAt(-5 * HOUR, -HOUR);
     mockExistingRow = { id: 'sc-1', checked_in_at: '2026-06-13T10:00:00.000Z' };
-    expect(await toggleSpeakerCheckin(eventId, 'Ada Lovelace')).toEqual({ error: CLOSED });
+    expect(await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true)).toEqual({ error: CLOSED });
     expect(lastUpdate).toBeNull();
   });
 
   it('accepts 59 minutes before the start (inside the 60-minute pre-open)', async () => {
     mockEvent = eventAt(59 * 60_000, 59 * 60_000 + 3 * HOUR);
-    expect(await toggleSpeakerCheckin(eventId, 'Ada Lovelace')).toMatchObject({ ok: true });
+    expect(await toggleSpeakerCheckin(eventId, 'Ada Lovelace', true)).toMatchObject({ ok: true });
     expect(lastInsert).not.toBeNull();
   });
 });

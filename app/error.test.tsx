@@ -15,10 +15,10 @@ const EVENT = '11111111-2222-4333-8444-555555555555';
 
 function mount(path: string, digest?: string) {
   usePathname.mockReturnValue(path);
-  const unstable_retry = vi.fn();
+  const retry = vi.fn();
   const error = Object.assign(new Error('boom'), digest ? { digest } : {});
-  const view = render(<GlobalError error={error} unstable_retry={unstable_retry} />);
-  return { unstable_retry, ...view };
+  const view = render(<GlobalError error={error} retry={retry} />);
+  return { retry, ...view };
 }
 
 beforeEach(() => {
@@ -81,7 +81,7 @@ describe('app error boundary, public paths', () => {
 
   it('a null pathname falls back to the public wording', () => {
     usePathname.mockReturnValue(null);
-    render(<GlobalError error={Object.assign(new Error('boom'), {})} unstable_retry={vi.fn()} />);
+    render(<GlobalError error={Object.assign(new Error('boom'), {})} retry={vi.fn()} />);
     expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
   });
 
@@ -95,11 +95,11 @@ describe('app error boundary, public paths', () => {
 
 describe('app error boundary, recovery', () => {
   // reset() re-rendered the cached server payload, so a failed server render came
-  // straight back and the button looked dead; unstable_retry refreshes first.
-  it.each(['/dashboard', '/'])('Try again on %s calls unstable_retry', (path) => {
-    const { unstable_retry } = mount(path);
+  // straight back and the button looked dead; retry refreshes first.
+  it.each(['/dashboard', '/'])('Try again on %s calls retry', (path) => {
+    const { retry } = mount(path);
     fireEvent.click(screen.getByRole('button', { name: /try again/i }));
-    expect(unstable_retry).toHaveBeenCalledTimes(1);
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 
   // A retry that fails again re-renders the same page, so without a word the button
@@ -111,12 +111,12 @@ describe('app error boundary, recovery', () => {
   describe('after a failed retry', () => {
     function failTwice(path: string, digest: string, second?: { path?: string; digest?: string }) {
       usePathname.mockReturnValue(path);
-      const first = render(<GlobalError error={Object.assign(new Error('boom'), { digest })} unstable_retry={vi.fn()} />);
+      const first = render(<GlobalError error={Object.assign(new Error('boom'), { digest })} retry={vi.fn()} />);
       expect(screen.queryByRole('alert')).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: /try again/i }));
       first.unmount(); // what the real boundary does when the retried render throws again
       usePathname.mockReturnValue(second?.path ?? path);
-      render(<GlobalError error={Object.assign(new Error('boom'), { digest: second?.digest ?? digest })} unstable_retry={vi.fn()} />);
+      render(<GlobalError error={Object.assign(new Error('boom'), { digest: second?.digest ?? digest })} retry={vi.fn()} />);
     }
 
     it('says so, announced and focused, when the same failure comes back', () => {
@@ -144,11 +144,11 @@ describe('app error boundary, recovery', () => {
       vi.useFakeTimers();
       try {
         usePathname.mockReturnValue('/dashboard');
-        const first = render(<GlobalError error={Object.assign(new Error('boom'), { digest: 'retry-old' })} unstable_retry={vi.fn()} />);
+        const first = render(<GlobalError error={Object.assign(new Error('boom'), { digest: 'retry-old' })} retry={vi.fn()} />);
         fireEvent.click(screen.getByRole('button', { name: /try again/i }));
         first.unmount();
         vi.advanceTimersByTime(60_001);
-        render(<GlobalError error={Object.assign(new Error('boom'), { digest: 'retry-old' })} unstable_retry={vi.fn()} />);
+        render(<GlobalError error={Object.assign(new Error('boom'), { digest: 'retry-old' })} retry={vi.fn()} />);
         expect(screen.queryByRole('alert')).toBeNull();
       } finally {
         vi.useRealTimers();

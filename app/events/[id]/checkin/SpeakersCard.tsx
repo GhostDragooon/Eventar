@@ -60,7 +60,7 @@ export function SpeakersCard({
     setBusyName(name);
 
     startTransition(async () => {
-      const res = await toggleSpeakerCheckin(eventId, name);
+      const res = await toggleSpeakerCheckin(eventId, name, !prev);
       setBusyName(null);
       if ('error' in res) {
         // Roll back optimistic state.
