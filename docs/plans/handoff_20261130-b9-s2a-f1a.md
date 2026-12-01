@@ -4,21 +4,24 @@ Prior handoff: `handoff_20261130-b9-r3-forms-test-flag-ci.md`. Session task: "re
 
 ## §0 Ivan's action list
 
-**STATUS:** both cards are built and the three approval holes are closed (your go, 2026-11-30). Both are committed on `main` 2026-11-30, not pushed (your go: "Commit the working tree changes with a sensible message"; only these two cards were committed, other work in the tree was not). The three form migrations are on the local database only. Seoul was not touched. Parent commit: `654ffb8`.
+**STATUS (2026-12-01, late):** both cards, the approval holes, version order, link and unlink are committed (`ee2dd51`, `c196d6e`), pushed, and on Seoul through `20261126150000` (push and migration by session [MVP readiness walk]). **Retire is built, reviewed and committed 2026-12-01, not pushed** (`20261126160000`; local database only). A later `supabase db push` would apply it to Seoul: that needs your go.
 
 **NOT RUN (never report any of these as passed)**
-1. CI job `ledger-tests` (its workflow file is uncommitted; needs commit and push).
-2. `scripts/ci/replay-and-verify.sh`, including its new check 7. Only the check 7 query was run.
+1. ~~CI job `ledger-tests`~~ passed on `fd0f72f` (run 46672860597).
+2. ~~`scripts/ci/replay-and-verify.sh` with check 7~~ passed in the same run (job `replay`). `20261126160000` has not been replayed.
 3. Re-probe of the last R3 card edits.
 4. Dev lens, user lens and backtest for the CI job (previous session).
-5. A replay of all migrations from zero.
+5. A replay from zero including `20261126160000`. (Session [MVP readiness walk] reported a local replay PASS through `20261126150000` on 2026-12-01, with an edited copy of the script: reset line removed, container renamed.)
+6. Re-probe of the card text written for retire.
 
 **Decide (recommendation first)**
 1. **Commit the two cards.** Done 2026-11-30.
-2. **Older document version after a newer one.** Refused as of 2026-11-30 (your go; `20261126130000`, local only, **uncommitted**), inside one document only. Three questions follow from its reviews (detail `rag/B9-F1-A.md`):
-   - a. **Publisher revision.** Done 2026-12-01 (your go: "Yes, link them"; `20261126140000`, local only, **uncommitted**). Card F2-A has `register --supersedes <template-id>`. Your veto-able choices are listed in `rag/B9-F1-A.md`.
-   - a2. **Unlink.** Done 2026-12-01 (your go: "Yes, add unlink"; `20261126150000`, local only, **uncommitted**).
-   - a3. **A withdrawn revision keeps an approved map.** Recommend: a staff command that retires it, together with 2b. Alternative: record the withdrawal only.
+2. **Older document version after a newer one.** Refused as of 2026-11-30 (your go; `20261126130000`), inside one document only. Three questions follow from its reviews (detail `rag/B9-F1-A.md`):
+   - a. **Publisher revision.** Done 2026-12-01 (your go: "Yes, link them"; `20261126140000`). Card F2-A has `register --supersedes <template-id>`. Your veto-able choices are listed in `rag/B9-F1-A.md`.
+   - a2. **Unlink.** Done 2026-12-01 (your go: "Yes, add unlink"; `20261126150000`).
+   - a3. **Retire a withdrawn revision's map.** Done 2026-12-01 (your go: "Yes, after commit"; `20261126160000`, local database only). Committed 2026-12-01 (your go: "Commit the working tree changes with a sensible message"), not pushed.
+   - a5. **A withdrawn PDF can still be approved again.** Recommend: add a `withdraw-document` command to card F2-A (existing function, no migration; running `approve-document` again reopens it). Alternative: a function change that blocks it for good.
+   - a6. **Staff cannot find the approved map or the links.** Recommend: `show` prints the document's approved template id, its links and effective dates, added to card F2-A. Alternative: a `list` command.
    - a4. **Restoring a cited map is impossible** (no citation command, no map export). Recommend: add `cite` to card F2-A before it runs.
    - b. **Withdrawn newer version** blocks the older one with no recovery. Recommend: a withdrawn version stops blocking.
    - c. **Undated versions** can invert the order. Recommend: refuse approval when two versions cannot be ordered by `effective_from`, and `register` takes `--effective-from`.
@@ -28,7 +31,7 @@ Prior handoff: `handoff_20261130-b9-r3-forms-test-flag-ci.md`. Session task: "re
 6. **Still open from the earlier handoff:** reply "delete them" for 267 unreferenced test bodies (`A2-CUM` 53, `A2-MAN` 53, `A2-MISS` 53, `MB-AMBIG` 54, `MB-ORPHAN` 54); accept the R3.9 defaults (recommend all) and packages (recommend approve); give the Stage 3 go (recommend yes, after Stage 2 cards).
 
 **Execute (only you), in order**
-1. Push on your go. The tree still holds other uncommitted work, including the earlier B9 R3 plan files and the CI job.
+1. Push on your go. The repository is public.
 2. Put HKCP, MCHK and Allied Health rule files in `scratch-demo/rag-corpus/`.
 3. Put at least three form templates in `scratch-demo/rag-forms/` (fillable PDF, flat PDF, DOCX with a PDF copy of the same base name).
 4. Answer the `PTB` / other Allied Health boards question (R3.9 item 2) and supply or allow Noto Sans HK Regular (item 6).
@@ -41,6 +44,7 @@ Prior handoff: `handoff_20261130-b9-r3-forms-test-flag-ci.md`. Session task: "re
 5. Re-probe the five R3 cards; read the first `ledger-tests` CI run after a push.
 
 **Other sessions**
+- [MVP readiness walk] finished 2026-12-01: pushed to `629a382`, Seoul through `20261126150000`, tree and `docs/` released.
 - [MVP readiness plan] reported on 2026-11-30: its `:3100` server is stopped and it runs no further tests or database work.
 - `tests/rls/rag_read_scope.rls.test.ts` and `supabase/seed.sql` also hold other sessions' hunks.
 
@@ -97,6 +101,9 @@ Addendum 2026-11-30 (Decide 2): graphs and the vault note are not refreshed for 
 
 Addendum 2026-12-01 (revision links and unlink): `test:rls` 729 of 729; gates and reviews in `rag/B9-F1-A.md`; everything uncommitted. Vault note updated 2026-12-01. Repo graph and vault graph are **not** refreshed for it: session [MVP readiness walk] is snapshotting and committing the tree; refresh them after its commit.
 
-Next: Ivan answers Decide a3.
+Addendum 2026-12-01 (retire): `20261126160000`, RLS tests, card B9-F2-A. `test:rls` 737 of 737; 14 of 14 mutants; dev and user reviews in `rag/B9-F1-A.md`.
+Committed paths: `supabase/migrations/20261126160000_rag_forms_map_retire.sql`, `tests/rls/rag_audited_table_writes.rls.test.ts`, `docs/plans/2026-08-29-rag-execution-plan.md`, `docs/plans/rag/B9-F1-A.md`, this file, `docs/plans/PROJECT_STATE.md`, `docs/architecture/B9-admission-2026-08-29.md`, `docs/db/SCHEMA_SUMMARY.md`; the repo graph in a second commit. Left uncommitted, owned elsewhere: `.claude/skills/` changes and `docs/crm/`.
 
-Closing: repo graph done (2026-11-30) · vault note done (/Users/ivan/Desktop/Eventar/20 — Roadmap/B9 R3 — Official-Form Fill (2026-11-29).md) · vault graph done (2026-11-30)
+Next: Ivan answers Decide a6, a5 and a4.
+
+Closing: repo graph done (2026-12-01) · vault note done (/Users/ivan/Desktop/Eventar/20 — Roadmap/B9 R3 — Official-Form Fill (2026-11-29).md) · vault graph done (2026-12-01)

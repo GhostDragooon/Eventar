@@ -290,6 +290,7 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG audited-table write guard', () =
       ['rag_approve_form_map', { p_template_id: BOGUS }],
       ['rag_link_form_revision', { p_document_version_id: BOGUS, p_superseded_template_id: BOGUS }],
       ['rag_unlink_form_revision', { p_superseded_template_id: BOGUS, p_reason: 'x' }],
+      ['rag_retire_form_map', { p_template_id: BOGUS, p_reason: 'x' }],
     ];
     for (const [fn, args] of calls) {
       it(fn, async () => {
@@ -906,6 +907,151 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG audited-table write guard', () =
             expect(await links(relationship)).toEqual([relationship]);
             await unlinked(olderMap);
             refused(await unlink(olderMap), noRevision);
+          });
+        });
+
+        describe('retire', () => {
+          // `reason` may be null on purpose: the function has to refuse it.
+          const retire = (template: string, reason: string | null = 'revision withdrawn', role = 'eventar_staff') =>
+            admin.rpc('rag_retire_form_map', {
+              p_template_id: template,
+              p_reason: reason,
+              p_actor: staffUser.id,
+              p_actor_role: role,
+            });
+          const retired = async (template: string) => expect((await retire(template)).error).toBeNull();
+          const notApproved = 'template map is not approved';
+
+          it('retires an approved map, keeps its hash and approver, and audits the reason', async () => {
+            const version = await newForm();
+            const map = await readyTemplate(version);
+            await approved(map);
+            const row = () =>
+              sqlSuperuserQuery<{ map_version: number; hash: string; approved_by: string }>(
+                `select map_version, encode(map_sha256, 'hex') as hash, approved_by
+                   from public.form_templates where id = $1`,
+                [map],
+              );
+            const [before] = await row();
+            await retired(map);
+            expect(await statuses(map)).toEqual(['superseded']);
+            expect(await row()).toEqual([before]);
+            expect(await payload('rag_form_map_retired', map)).toEqual([
+              {
+                document_version_id: version,
+                map_version: before.map_version,
+                map_sha256: before.hash,
+                reason: 'revision withdrawn',
+              },
+            ]);
+            refused(await approveMap(map), 'template map is not a draft');
+            refused(await retire(map), notApproved);
+          });
+
+          it('audits the staff actor, the subject and the owning organisation', async () => {
+            const version = await newForm();
+            await sqlSuperuserQuery(
+              `update public.documents set scope_type = 'organisation_private', owner_organisation_id = $1
+                where id = (select document_id from public.document_versions where id = $2)`,
+              [DEFAULT_ORG, version],
+            );
+            const map = await readyTemplate(version);
+            await approved(map);
+            await retired(map);
+            expect(
+              await sqlSuperuserQuery(
+                `select actor_user_id, actor_role, subject_type, organisation_id from public.audit_events
+                  where event_type = 'rag_form_map_retired' and subject_id = $1`,
+                [map],
+              ),
+            ).toEqual([
+              {
+                actor_user_id: staffUser.id,
+                actor_role: 'eventar_staff',
+                subject_type: 'form_template',
+                organisation_id: DEFAULT_ORG,
+              },
+            ]);
+          });
+
+          it('restores the old form after a withdrawn revision: retire, unlink, new map', async () => {
+            const [older, newer] = [await newForm(), await newForm()];
+            const olderMap = await readyTemplate(older);
+            const newerMap = await readyTemplate(newer);
+            await approved(olderMap);
+            await linked(newer, olderMap);
+            await approved(newerMap);
+            await retired(newerMap);
+            expect(await statuses(olderMap, newerMap)).toEqual(['superseded', 'superseded']);
+            const restored = await readyTemplate(older);
+            refused(await approveMap(restored), newerRevision); // the link still blocks after retire
+            const unlink = await admin.rpc('rag_unlink_form_revision', {
+              p_superseded_template_id: olderMap,
+              p_reason: 'revision withdrawn',
+              p_actor: staffUser.id,
+              p_actor_role: 'eventar_staff',
+            });
+            expect(unlink.error).toBeNull();
+            await approved(restored);
+          });
+
+          it('retires only the named map', async () => {
+            const [one, two] = [await readyTemplate(await newForm()), await readyTemplate(await newForm())];
+            await approved(one);
+            await approved(two);
+            await retired(one);
+            expect(await statuses(one, two)).toEqual(['superseded', 'approved']);
+          });
+
+          // Retiring is not a withdrawal. Only a recorded withdrawal stops the next map on that version.
+          it('leaves the version approvable until the withdrawal is recorded', async () => {
+            const version = await newForm();
+            const map = await readyTemplate(version);
+            await approved(map);
+            await retired(map);
+            const again = await readyTemplate(version);
+            const record = await admin.rpc('rag_record_document_approval', {
+              p_document_version_id: version,
+              p_approval_status: 'withdrawn',
+              p_approval_basis: 'B9S1A fixture',
+            });
+            expect(record.error).toBeNull();
+            refused(await approveMap(again), 'template document version is not approved');
+            await approveVersion(version);
+            await approved(again);
+          });
+
+          it('keeps an older version of the same document refused after the retire', async () => {
+            const older = await newForm();
+            const [sibling] = await sqlSuperuserQuery<{ id: string }>(
+              `insert into public.document_versions (document_id, declared_version, parser_policy_version)
+               select document_id, 'B9S1A v2', 'p1' from public.document_versions where id = $1 returning id`,
+              [older],
+            );
+            const siblingMap = await readyTemplate(sibling.id);
+            await approved(siblingMap);
+            await retired(siblingMap);
+            refused(await approveMap(await readyTemplate(older)), 'a newer document version already has an approved map');
+          });
+
+          it('refuses a draft, an unknown id, a blank reason and a body_admin', async () => {
+            const draft = (await newTemplate(await newForm())).id;
+            const map = await readyTemplate(await newForm());
+            await approved(map);
+            refused(await retire(draft), notApproved);
+            refused(await retire(BOGUS), 'template not found');
+            for (const reason of [null, '', ' \n\t ']) {
+              refused(await retire(map, reason), 'retiring needs a reason');
+            }
+            refused(await retire(map, 'x', 'body_admin'), 'retiring needs an eventar_staff actor');
+            const noActor = await admin.rpc('rag_retire_form_map', {
+              p_template_id: map,
+              p_reason: 'x',
+              p_actor_role: 'eventar_staff',
+            });
+            refused(noActor, 'retiring needs an eventar_staff actor');
+            expect(await statuses(draft, map)).toEqual(['draft', 'approved']);
+            expect(await payload('rag_form_map_retired', map)).toEqual([]);
           });
         });
 

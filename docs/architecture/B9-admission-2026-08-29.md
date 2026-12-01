@@ -64,4 +64,4 @@ _Decision: vault Decisions Log Q55 (Ivan, 2026-11-29). Design: `docs/plans/2026-
 5. **Partial shipping.** F1 to F3 are usable without retrieval. Citation linking (F4) needs Stage 3 and Ivan's go. The attendee screen and `form_submissions` (F6) need Ivan's explicit go, a new admission run and the frontend pipeline.
 6. **Critical path.** Not on it. Ruling G2 starts the back end now, beside Stage 8.
 
-_2026-12-01: two more definer functions, `rag_link_form_revision` and `rag_unlink_form_revision`, write `document_relationships`; no API role writes it directly (`20261126140000`, `20261126150000`)._
+_2026-12-01: two more definer functions, `rag_link_form_revision` and `rag_unlink_form_revision`, write `document_relationships`; no API role writes it directly (`20261126140000`, `20261126150000`). A third, `rag_retire_form_map` (`20261126160000`, local only), writes `form_templates`._
