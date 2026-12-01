@@ -1,6 +1,8 @@
 # MVP acceptance walk, run 6 (2026-12-01): summary
 
-**Verdict: the MVP is not done. No BLOCKER. Two MAJOR findings are open, each waiting for Ivan's pick. `check:ui-primitives` and `check:ui-units` are red on hits that are already at HEAD.**
+**Verdict: the MVP is not done. No BLOCKER. Both MAJOR findings are fixed (`571d0fb`) and re-walked on `fd0f72f`. Still open: `check:ui-primitives` (4 raw buttons) and `check:ui-units` (`SiteNav.tsx`, 5 px) are red on older hits, R14-7 is NOT RUN, and the other rows were walked on the uncommitted tree, not on the final commit.**
+
+The sections below record the state **before** approval. What happened after: `GATES-walk-r6.md` (A1, S1 to S5) and the “After approval” section at the end.
 
 Tree: **uncommitted** on `ee2dd51`. Every PASS carries that caveat. Server: production build (`next build`, `next start -p 3100`) from a snapshot of that tree, local Supabase only, review mode off. Desktop 1280x800 only (phone work stopped, Ivan 2026-12-01).
 
@@ -70,3 +72,16 @@ Rows added to `docs/DEFERRED.md` under "2026-12-01, walk r6" and "2026-12-01, de
 ## State left
 
 Local fixtures `ZZ-R6` and older `ZZ-R5` remain. `:3100` servers stopped. No product file changed in this walk. Nothing committed, pushed or migrated. PROJECT_STATE, vault and graph rows: NOT RUN until Ivan rules.
+
+## After approval (2026-12-01)
+
+| Item | Result |
+|---|---|
+| M1, M2 | Fixed in `571d0fb`; both flows pass on a production build of `fd0f72f` [X] |
+| Unflagged vitest on `fd0f72f` | 2468 passed, 772 skipped, clean twice; one round with 3 load failures [X] |
+| `pnpm test:rls` on `fd0f72f` | 729 of 729 clean in 2 of 6 rounds; the other 4 rounds failed 1 or 2 timing or fixture tests, rows in `docs/DEFERRED.md` [X] |
+| Seoul | 12 migrations applied; 191 listed, 0 mismatched; post-apply checks match local [X] |
+| Push and CI | `a3efc83..fd0f72f`; `replay-verify` (`replay`, `ledger-tests`) and `rag-api` green; no new Vercel deployment [X] |
+| Fix review | No BLOCKER or MAJOR [R] |
+| Fixtures | `ZZ-R5` and `ZZ-R6` kept: their check-in evidence sits inside the shared local evidence chain |
+
