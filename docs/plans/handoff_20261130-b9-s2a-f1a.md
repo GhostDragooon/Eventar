@@ -4,14 +4,14 @@ Prior handoff: `handoff_20261130-b9-r3-forms-test-flag-ci.md`. Session task: "re
 
 ## §0 Ivan's action list
 
-**STATUS (2026-12-01, late):** both cards, the approval holes, version order, link and unlink are committed (`ee2dd51`, `c196d6e`), pushed, and on Seoul through `20261126150000` (push and migration by session [MVP readiness walk]). **Retire is built, reviewed and committed 2026-12-01, not pushed** (`20261126160000`; local database only). A later `supabase db push` would apply it to Seoul: that needs your go.
+**STATUS (2026-12-01, late):** both cards, the approval holes, version order, link and unlink are committed (`ee2dd51`, `c196d6e`), pushed, and on Seoul through `20261126150000` (push and migration by session [MVP readiness walk]). **Retire is built, reviewed, committed (`d553d10`) and pushed 2026-12-01** (`20261126160000`; local database only). CI `replay` and `ledger-tests` passed on `f839247` (run 46680179909). A later `supabase db push` would apply it to Seoul: that needs your go.
 
 **NOT RUN (never report any of these as passed)**
 1. ~~CI job `ledger-tests`~~ passed on `fd0f72f` (run 46672860597).
-2. ~~`scripts/ci/replay-and-verify.sh` with check 7~~ passed in the same run (job `replay`). `20261126160000` has not been replayed.
+2. ~~`scripts/ci/replay-and-verify.sh` with check 7~~ passed in the same run (job `replay`).
 3. Re-probe of the last R3 card edits.
 4. Dev lens, user lens and backtest for the CI job (previous session).
-5. A replay from zero including `20261126160000`. (Session [MVP readiness walk] reported a local replay PASS through `20261126150000` on 2026-12-01, with an edited copy of the script: reset line removed, container renamed.)
+5. ~~A replay from zero including `20261126160000`~~ passed in CI on `f839247` (run 46680179909). (Session [MVP readiness walk] reported a local replay PASS through `20261126150000` on 2026-12-01, with an edited copy of the script: reset line removed, container renamed.)
 6. Re-probe of the card text written for retire.
 
 **Decide (recommendation first)**
@@ -19,7 +19,7 @@ Prior handoff: `handoff_20261130-b9-r3-forms-test-flag-ci.md`. Session task: "re
 2. **Older document version after a newer one.** Refused as of 2026-11-30 (your go; `20261126130000`), inside one document only. Three questions follow from its reviews (detail `rag/B9-F1-A.md`):
    - a. **Publisher revision.** Done 2026-12-01 (your go: "Yes, link them"; `20261126140000`). Card F2-A has `register --supersedes <template-id>`. Your veto-able choices are listed in `rag/B9-F1-A.md`.
    - a2. **Unlink.** Done 2026-12-01 (your go: "Yes, add unlink"; `20261126150000`).
-   - a3. **Retire a withdrawn revision's map.** Done 2026-12-01 (your go: "Yes, after commit"; `20261126160000`, local database only). Committed 2026-12-01 (your go: "Commit the working tree changes with a sensible message"), not pushed.
+   - a3. **Retire a withdrawn revision's map.** Done 2026-12-01 (your go: "Yes, after commit"; `20261126160000`, local database only). Committed 2026-12-01 (your go: "Commit the working tree changes with a sensible message"), pushed (your go: "Push f839247").
    - a5. **A withdrawn PDF can still be approved again.** Recommend: add a `withdraw-document` command to card F2-A (existing function, no migration; running `approve-document` again reopens it). Alternative: a function change that blocks it for good.
    - a6. **Staff cannot find the approved map or the links.** Recommend: `show` prints the document's approved template id, its links and effective dates, added to card F2-A. Alternative: a `list` command.
    - a4. **Restoring a cited map is impossible** (no citation command, no map export). Recommend: add `cite` to card F2-A before it runs.
@@ -31,7 +31,7 @@ Prior handoff: `handoff_20261130-b9-r3-forms-test-flag-ci.md`. Session task: "re
 6. **Still open from the earlier handoff:** reply "delete them" for 267 unreferenced test bodies (`A2-CUM` 53, `A2-MAN` 53, `A2-MISS` 53, `MB-AMBIG` 54, `MB-ORPHAN` 54); accept the R3.9 defaults (recommend all) and packages (recommend approve); give the Stage 3 go (recommend yes, after Stage 2 cards).
 
 **Execute (only you), in order**
-1. Push on your go. The repository is public.
+1. ~~Push~~ done 2026-12-01 (`origin/main` = `f839247`). Seoul needs a separate go for `20261126160000`.
 2. Put HKCP, MCHK and Allied Health rule files in `scratch-demo/rag-corpus/`.
 3. Put at least three form templates in `scratch-demo/rag-forms/` (fillable PDF, flat PDF, DOCX with a PDF copy of the same base name).
 4. Answer the `PTB` / other Allied Health boards question (R3.9 item 2) and supply or allow Noto Sans HK Regular (item 6).
@@ -103,6 +103,8 @@ Addendum 2026-12-01 (revision links and unlink): `test:rls` 729 of 729; gates an
 
 Addendum 2026-12-01 (retire): `20261126160000`, RLS tests, card B9-F2-A. `test:rls` 737 of 737; 14 of 14 mutants; dev and user reviews in `rag/B9-F1-A.md`.
 Committed paths: `supabase/migrations/20261126160000_rag_forms_map_retire.sql`, `tests/rls/rag_audited_table_writes.rls.test.ts`, `docs/plans/2026-08-29-rag-execution-plan.md`, `docs/plans/rag/B9-F1-A.md`, this file, `docs/plans/PROJECT_STATE.md`, `docs/architecture/B9-admission-2026-08-29.md`, `docs/db/SCHEMA_SUMMARY.md`; the repo graph in a second commit. Left uncommitted, owned elsewhere: `.claude/skills/` changes and `docs/crm/`.
+
+Pushed 2026-12-01: `629a382..f839247`.
 
 Next: Ivan answers Decide a6, a5 and a4.
 
