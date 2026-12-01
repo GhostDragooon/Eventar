@@ -4,7 +4,7 @@ Session task: "pick up the MVP readiness walk", then "ensure everything is revie
 
 ## §0 Ivan's action list
 
-**STATUS:** committed, pushed (`origin/main` = `fd0f72f`, plus one docs commit after this handoff) and applied to Seoul. Nothing was deployed. **The MVP is not declared done.**
+**STATUS:** committed, pushed (code at `fd0f72f`, with docs-only commits after it) and applied to Seoul. Nothing was deployed. **The MVP is not declared done.**
 
 **Why not done**
 1. `check:ui-primitives` fails: 4 raw buttons (`ProfileClient`, `OrgOnboardingClient` 2, `MultiBodyAccreditationWizard`). Older code.

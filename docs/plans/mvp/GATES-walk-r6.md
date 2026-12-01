@@ -50,4 +50,6 @@ Rules: local stack only before approval (Seoul read-only checks allowed). Deskto
 - S4 MET: secret scan of the added lines in `a3efc83..fd0f72f` (316 files): one hit, the known fake invite token. Pushed by pinned SHA (`a3efc83..fd0f72f`, 8 commits); `git rev-list --count origin/main..main` 0. Repository PUBLIC at push time, accepted by Ivan.
 - S5 MET: `replay-verify` run 46672860597 success (jobs `replay` and `ledger-tests`); `rag-api` run 46672860507 success. No Vercel deployment for `fd0f72f` (newest is still `a3efc83`), checked after the push. Dependabot opened PRs 1 to 3.
 - Review of `571d0fb` (separate read-only agent): no BLOCKER or MAJOR; 4 MINOR and 2 NIT, recorded in `docs/DEFERRED.md`. Nothing executed by the reviewer. No separate user-lens agent for the fixes: the re-walk of both flows was orchestrator-run.
+- S6 MET: handoff `handoff_20261201-mvp-r6-shipped.md`, vault note, repo graph (12112 nodes, 12123 edges, INFERRED 115), vault graph (925, 1598, unchanged); `check:handoff` exit 0; docs commit `26fcf59` pushed.
+- Tally (15 gates): 14 MET, 1 UNMET (W3: both MAJOR findings are fixed, row R14-7 still NOT RUN), 0 abandoned. The MVP is not declared done.
 
