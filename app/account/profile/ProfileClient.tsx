@@ -502,12 +502,15 @@ export function ProfileClient({
           </div>
           {degrees.length > 0 && (
             <div className="mt-md">
-              <FieldGroup label="Degrees / fellowships (optional)">
+              <div className="block" role="group" aria-labelledby="profile-degrees-label">
+                <span id="profile-degrees-label" className="block font-label-md text-label-md text-on-surface-variant mb-xs">
+                  Degrees / fellowships (optional)
+                </span>
                 <div className="flex flex-wrap gap-xs">
                   {degrees.map((d) => {
                     const checked = form.degree_codes.includes(d.code);
                     return (
-                      <button
+                      <Button
                         type="button"
                         key={d.code}
                         onClick={() =>
@@ -518,18 +521,16 @@ export function ProfileClient({
                               : [...form.degree_codes, d.code],
                           )
                         }
-                        className={`rounded-full px-sm py-1 text-label-md border ${
-                          checked
-                            ? 'bg-primary-fixed text-primary-ink border-transparent'
-                            : 'bg-transparent text-on-surface-variant border-outline-variant'
-                        }`}
+                        variant={checked ? 'secondary' : 'outline'}
+                        aria-pressed={checked}
+                        className="px-md font-label-md text-label-md"
                       >
                         {d.label_en}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
-              </FieldGroup>
+              </div>
             </div>
           )}
         </SectionCard>

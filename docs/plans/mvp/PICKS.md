@@ -32,3 +32,7 @@ Motion M2 tooltips: icon-only buttons, avatars, truncated text and chart segment
 Motion M2 sheets: TimePicker15 built; VenueSearchBox kept as popover (Ivan pick 2026-11-21 after seeing frames).
 
 - S1 styling picks (Ivan 2026-11-21): row 1 concentric radius apply; rows 2 alpha border, 3 matched lightness, 4 oklch gradients apply; row 5 icon weight keep as is; rows 8 dark depth, 9 min-h-screen to dvh apply. Row 3 values landed in app/globals.css.
+UI checks (1) choice chips: A (shared Button, secondary when selected, outline when not), 2026-12-02 (Ivan: "1a 2a 3a 4a")
+UI checks (2) heading click ticks the first chip: A (div role="group" named by the heading), 2026-12-02
+UI checks (3) accreditation step buttons: A (ui-primitive-allow comment, no visual change), 2026-12-02
+UI checks (4) pixel check: A (check ignores comments, baseline rewritten), 2026-12-02

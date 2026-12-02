@@ -31,7 +31,11 @@ for (const d of ["app", "components"]) await walk(join(root, d), files);
 const counts = {};
 for (const f of files) {
   let n = 0;
-  for (const line of (await readFile(join(root, f), "utf8")).split("\n")) {
+  // Comments are not CSS: blank them first. A "/*" counts only at a word edge, so accept="image/*" stays code.
+  // ponytail: a pattern, not a parser. A " //" inside a text string hides the rest of that line; tokenize if that ever hides a real px.
+  const code = (await readFile(join(root, f), "utf8"))
+    .replace(/(^|[\s{(;,])(\/\*[\s\S]*?\*\/|\/\/[^\n]*)/g, (m, a, c) => a + c.replace(/[^\n]/g, " "));
+  for (const line of code.split("\n")) {
     if (allowedLine.test(line)) continue;
     for (const m of line.matchAll(pxToken)) if (m[1] !== "1" && m[1] !== "2") n++;
   }

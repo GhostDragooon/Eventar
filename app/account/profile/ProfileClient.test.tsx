@@ -464,3 +464,28 @@ describe('ProfileClient — the licence link target', () => {
     expect(document.getElementById('licences')?.querySelector('h2')?.textContent).toBe('Licences');
   });
 });
+
+// UI checks pick 2A, 2026-12-02: the chips sat inside a <label>, so a click on the heading ticked the first one.
+describe('ProfileClient — degree chips', () => {
+  const degrees = [
+    { code: 'MBBS', label_en: 'MBBS' },
+    { code: 'MD', label_en: 'MD' },
+  ];
+
+  it('a click on the heading changes no chip', () => {
+    render(<ProfileClient initialProfile={null} degrees={degrees} />);
+    const first = screen.getByText('MBBS').closest('button') as HTMLButtonElement;
+    const before = first.outerHTML;
+    fireEvent.click(screen.getByText('Degrees / fellowships (optional)'));
+    expect(first.outerHTML).toBe(before);
+  });
+
+  it('names each chip by its own label and says whether it is selected', () => {
+    render(<ProfileClient initialProfile={null} degrees={degrees} />);
+    const first = screen.getByRole('button', { name: 'MBBS' });
+    expect(first).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(first);
+    expect(first).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('group', { name: 'Degrees / fellowships (optional)' })).toContainElement(first);
+  });
+});

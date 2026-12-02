@@ -111,49 +111,45 @@ export function OrgOnboardingClient({
           </select>
         </label>
 
-        <label className="block">
-          <span className="block font-label-md text-label-md text-on-surface-variant mb-xs">
+        <div className="block" role="group" aria-labelledby="org-professions-label">
+          <span id="org-professions-label" className="block font-label-md text-label-md text-on-surface-variant mb-xs">
             Professions served (optional)
           </span>
           <div className="flex flex-wrap gap-xs">
             {professions.map((p) => (
-              <button
+              <Button
                 type="button"
                 key={p.code}
                 onClick={() => toggle(professionsServed, setProfessionsServed, p.code)}
-                className={`rounded-full px-sm py-1 text-label-md border ${
-                  professionsServed.includes(p.code)
-                    ? 'bg-primary-fixed text-primary-ink border-transparent'
-                    : 'bg-transparent text-on-surface-variant border-outline-variant'
-                }`}
+                variant={professionsServed.includes(p.code) ? 'secondary' : 'outline'}
+                aria-pressed={professionsServed.includes(p.code)}
+                className="px-md font-label-md text-label-md"
               >
                 {p.label_en}
-              </button>
+              </Button>
             ))}
           </div>
-        </label>
+        </div>
 
-        <label className="block">
-          <span className="block font-label-md text-label-md text-on-surface-variant mb-xs">
+        <div className="block" role="group" aria-labelledby="org-specialties-label">
+          <span id="org-specialties-label" className="block font-label-md text-label-md text-on-surface-variant mb-xs">
             Specialties served (optional)
           </span>
           <div className="flex flex-wrap gap-xs">
             {specialties.map((s) => (
-              <button
+              <Button
                 type="button"
                 key={s.code}
                 onClick={() => toggle(specialtiesServed, setSpecialtiesServed, s.code)}
-                className={`rounded-full px-sm py-1 text-label-md border ${
-                  specialtiesServed.includes(s.code)
-                    ? 'bg-primary-fixed text-primary-ink border-transparent'
-                    : 'bg-transparent text-on-surface-variant border-outline-variant'
-                }`}
+                variant={specialtiesServed.includes(s.code) ? 'secondary' : 'outline'}
+                aria-pressed={specialtiesServed.includes(s.code)}
+                className="px-md font-label-md text-label-md"
               >
                 {s.label_en}
-              </button>
+              </Button>
             ))}
           </div>
-        </label>
+        </div>
 
         <label className="block">
           <span className="block font-label-md text-label-md text-on-surface-variant mb-xs">

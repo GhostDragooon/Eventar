@@ -240,6 +240,7 @@ export function MultiBodyAccreditationWizard({ eventId, startTime, bodies, bodyD
       <ol className="mt-lg flex items-center gap-sm text-label-md" aria-label="Wizard steps">
         {STEPS.map((label, i) => (
           <li key={label} className="flex items-center gap-sm">
+            {/* ui-primitive-allow: wizard step control (aria-current), a step switcher, not an action button */}
             <button
               type="button"
               onClick={() => setStep(i as 0 | 1 | 2)}
