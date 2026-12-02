@@ -1,6 +1,6 @@
 # B9-F1-A forms schema and grant tests
 
-STATUS: DONE. Cards and approval holes committed 2026-11-30 (`ee2dd51`); version order, link and unlink committed in `c196d6e`; all pushed and on Seoul through `20261126150000` since 2026-12-01 (reported by session [MVP readiness walk]). **Retire (`20261126160000`) is committed (`d553d10`) and pushed 2026-12-01; local database only, not on Seoul.** CI `replay` and `ledger-tests` passed on `f839247` (run 46680179909). Run, mutant and gate notes below say what was true when each step ran.
+STATUS: DONE. Cards and approval holes committed 2026-11-30 (`ee2dd51`); version order, link and unlink committed in `c196d6e`; all pushed and on Seoul through `20261126150000` since 2026-12-01 (reported by session [MVP readiness walk]). **Retire (`20261126160000`) is committed (`d553d10`) and pushed 2026-12-01; on Seoul since 2026-12-02.** CI `replay` and `ledger-tests` passed on `f839247` (run 46680179909). Run, mutant and gate notes below say what was true when each step ran.
 
 Changed: `supabase/migrations/20261126100000_rag_forms_schema.sql`, `20261126110000_rag_forms_definer_functions.sql` (spec text, byte-compared); **`20261126120000_rag_forms_approval_guards.sql`** (replaces `rag_approve_form_map` and `rag_add_form_field_citation`); `supabase/seed.sql` (final `-- B9 forms.` block only); `scripts/ci/replay-and-verify.sh` (check 7); `tests/rls/rag_audited_table_writes.rls.test.ts`; `tests/rls/rag_read_scope.rls.test.ts` (its `mustDelete` hunk is older work); `docs/db/SCHEMA_SUMMARY.md` (generated; also lists another session's four `20261125*` migrations); this file. Later, committed in `c196d6e`: `20261126130000_rag_forms_version_order.sql`, `20261126140000_rag_forms_revision_link.sql`, the `-- B9 revision links.` seed block, check 7 table list, tests, card B9-F2-A.
 
@@ -26,7 +26,7 @@ Revision unlink (`20261126150000`, Ivan 2026-12-01: "Yes, add unlink"):
 - Refuses: another actor role, a blank reason, an unknown template, a form with no revision.
 - Implementer's choices, veto-able: the row is deleted (history lives in the audit chain); the replaced form's template id names the link.
 
-Retire (`20261126160000`, Ivan 2026-12-01: "Yes, after commit"; committed and pushed 2026-12-01; local database only):
+Retire (`20261126160000`, Ivan 2026-12-01: "Yes, after commit"; committed and pushed 2026-12-01; on Seoul since 2026-12-02):
 - `rag_retire_form_map(template, reason, actor, role)`, `eventar_staff` only, `service_role` execute only. Turns one `approved` map into `superseded`; hash and approver stay. Audit `rag_form_map_retired`: document version, map version, map hash, reason.
 - Takes the same lock as link, unlink and approval. Changes no blocking rule and records no withdrawal.
 - Refuses: another actor role or no actor, a blank reason, an unknown template, a map that is not approved.
