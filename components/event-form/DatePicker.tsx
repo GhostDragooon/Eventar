@@ -103,10 +103,10 @@ export function DatePicker({
           onClick={() => !disabled && (open ? setOpen(false) : openPicker())}
           className={
             'w-full flex items-center justify-between rounded-lg border px-md py-sm transition-colors text-left ' +
-            'focus:outline-none focus:ring-1 ' +
+            'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring ' +
             (invalid
-              ? 'border-error bg-error-container focus:border-error focus:ring-error/40'
-              : 'border-outline-variant bg-surface-container-lowest focus:border-primary focus:ring-primary') +
+              ? 'border-error bg-error-container focus-visible:outline-error!'
+              : 'border-outline-variant bg-surface-container-lowest') +
             (disabled ? ' opacity-50 cursor-not-allowed' : ' cursor-pointer')
           }
         >

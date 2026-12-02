@@ -22,7 +22,7 @@ export function ActionGroup({ actions, onAction, label = 'Actions' }: Props) {
           disabled={action.disabled}
           onClick={() => onAction(action.id)}
           className={cn(
-            'min-h-11 border-outline-variant px-md font-label-md text-label-md text-on-surface hover:bg-surface-container focus:z-10 focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50',
+            'min-h-11 border-outline-variant px-md font-label-md text-label-md text-on-surface hover:bg-surface-container focus:z-10 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:opacity-50',
             index > 0 && 'border-l',
           )}
         >

@@ -81,7 +81,7 @@ export function AccountMenu({
             href={item.href}
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="block rounded-md px-sm py-sm text-body-md text-on-surface hover:bg-surface-container focus:outline-none focus:ring-2 focus:ring-primary"
+            className="block rounded-md px-sm py-sm text-body-md text-on-surface hover:bg-surface-container outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
           >
             {item.label}
           </Link>
@@ -101,7 +101,7 @@ export function AccountMenu({
             setSignOutError(await signOutAndLeave('/'));
             setSigningOut(false);
           }}
-          className="block w-full rounded-md px-sm py-sm text-left text-body-md text-on-surface hover:bg-surface-container focus:outline-none focus:ring-2 focus:ring-primary"
+          className="block w-full rounded-md px-sm py-sm text-left text-body-md text-on-surface hover:bg-surface-container outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           {signingOut ? 'Signing out…' : 'Sign out'}
         </button>

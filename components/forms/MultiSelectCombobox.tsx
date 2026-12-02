@@ -60,7 +60,7 @@ export function MultiSelectCombobox({
           aria-controls="multi-select-options"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low px-md text-on-surface outline-none focus:ring-2 focus:ring-primary"
+          className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low px-md text-on-surface outline-none"
           placeholder="Search options"
         />
         {/* ui-primitive-allow: listbox options driven by role="option" — the
@@ -73,7 +73,7 @@ export function MultiSelectCombobox({
                 role="option"
                 aria-selected={selected.includes(option.id)}
                 onClick={() => toggle(option.id)}
-                className="flex min-h-11 w-full items-center justify-between rounded-lg px-md text-left text-on-surface hover:bg-surface-container focus:outline-none focus:ring-2 focus:ring-primary"
+                className="flex min-h-11 w-full items-center justify-between rounded-lg px-md text-left text-on-surface hover:bg-surface-container outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
               >
                 <span>{option.label}</span>
                 {selected.includes(option.id) && (

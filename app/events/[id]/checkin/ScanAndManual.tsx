@@ -241,7 +241,7 @@ function ManualCodeDialog({
               aria-invalid={state.kind === 'error' || undefined}
               aria-describedby={state.kind === 'error' ? 'manual-code-error' : 'manual-code-hint'}
               className={
-                'w-full rounded-lg border-2 bg-surface-container-lowest px-md py-sm text-center font-mono text-headline-lg uppercase tracking-[0.16em] text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50 ' +
+                'w-full rounded-lg border-2 bg-surface-container-lowest px-md py-sm text-center font-mono text-headline-lg uppercase tracking-[0.16em] text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:opacity-50 ' +
                 (state.kind === 'error' ? 'border-error' : 'border-outline-variant')
               }
             />

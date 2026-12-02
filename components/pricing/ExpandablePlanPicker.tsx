@@ -36,7 +36,7 @@ export function ExpandablePlanPicker({
                 setExpanded(open ? null : tier.id);
                 onChange(tier.id);
               }}
-              className="flex min-h-14 w-full items-center gap-md p-md text-left focus:outline-none focus:ring-2 focus:ring-primary"
+              className="flex min-h-14 w-full items-center gap-md p-md text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
             >
               <span aria-hidden className={selected ? 'grid size-5 place-items-center rounded-full border-4 border-primary bg-surface-container-lowest' : 'size-5 rounded-full border-2 border-outline'} />
               <span className="min-w-0 flex-1">

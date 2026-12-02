@@ -66,7 +66,7 @@ export function MultiFileUpload({
         // ui-primitive-allow: dashed drop-zone affordance, not action-button chrome
         type="button"
         onClick={() => inputRef.current?.click()}
-        className="flex min-h-40 w-full flex-col items-center justify-center rounded-control border border-dashed border-outline bg-surface-container-low p-lg text-center text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+        className="flex min-h-40 w-full flex-col items-center justify-center rounded-control border border-dashed border-outline bg-surface-container-low p-lg text-center text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <span className="material-symbols-outlined text-[32px] text-primary-ink" aria-hidden>cloud_upload</span>
         <strong>Choose evidence files</strong>

@@ -151,7 +151,7 @@ export function Dialog({
           type="button"
           onClick={() => onOpenChange(false)}
           aria-label={`Close ${title}`}
-          className="absolute right-md top-md grid size-11 place-items-center rounded-full text-on-surface-variant hover:bg-surface-container-high focus:outline-none focus:ring-2 focus:ring-primary"
+          className="absolute right-md top-md grid size-11 place-items-center rounded-full text-on-surface-variant hover:bg-surface-container-high outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           <span className="material-symbols-outlined" aria-hidden>close</span>
         </button>

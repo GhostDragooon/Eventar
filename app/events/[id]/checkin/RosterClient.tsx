@@ -308,7 +308,7 @@ export default function RosterClient({
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search name or code"
-              className="w-full pl-9 pr-3 py-1.5 bg-surface-container-low border border-outline-variant rounded-full font-body-md text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors"
+              className="w-full pl-9 pr-3 py-1.5 bg-surface-container-low border border-outline-variant rounded-full font-body-md text-body-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring transition-colors"
             />
           </div>
         </div>
@@ -520,7 +520,7 @@ function WalkInDialog({
           placeholder="Full name"
           value={name}
           onChange={e => { setName(e.target.value); if (!signInHref) setError(null); }}
-          className="px-md py-sm bg-surface-container-low border border-outline-variant rounded-lg font-body-md text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+          className="px-md py-sm bg-surface-container-low border border-outline-variant rounded-lg font-body-md text-body-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
         />
         <input
           type="email"
@@ -528,7 +528,7 @@ function WalkInDialog({
           placeholder="Email"
           value={email}
           onChange={e => { setEmail(e.target.value); if (!signInHref) setError(null); }}
-          className="px-md py-sm bg-surface-container-low border border-outline-variant rounded-lg font-body-md text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+          className="px-md py-sm bg-surface-container-low border border-outline-variant rounded-lg font-body-md text-body-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
         />
         {error && (
           <p className="font-body-md text-body-md text-error">

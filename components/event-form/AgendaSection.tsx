@@ -55,10 +55,10 @@ const SECONDARY_KINDS = [
 const FILLER_KINDS: readonly BlockKind[] = ['break', 'transition'];
 
 // Base input styling; appended with error variant when touched && invalid.
-const inputBase = "w-full border rounded-lg px-md py-sm text-on-surface placeholder:text-outline focus:outline-none focus:ring-1 transition-colors";
-const inputOk   = "bg-surface-container-lowest border-outline-variant focus:border-primary focus:ring-primary";
+const inputBase = "w-full border rounded-lg px-md py-sm text-on-surface placeholder:text-outline outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring transition-colors";
+const inputOk   = "bg-surface-container-lowest border-outline-variant";
 // Signal Red — applied per the user's instruction for missing essential entries.
-const inputErr  = "border-error focus:border-error focus:ring-error/40 bg-error-container";
+const inputErr  = "border-error focus-visible:outline-error! bg-error-container";
 
 function emptyTopic(): TopicDraft {
   return { title: '', speaker_name: '', speaker_credential: '', speaker_affiliation: '' };
@@ -422,7 +422,7 @@ function MoreKindsMenu({ onPick }: { onPick: (kind: BlockKind) => void }) {
               type="button"
               role="menuitem"
               onClick={() => { onPick(k); setOpen(false); }}
-              className="w-full text-left px-sm py-sm rounded-lg font-body-md text-body-md text-on-surface hover:bg-surface-container-high transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary"
+              className="w-full text-left px-sm py-sm rounded-lg font-body-md text-body-md text-on-surface hover:bg-surface-container-high transition-colors outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
             >
               {labelForKind(k)}
             </button>

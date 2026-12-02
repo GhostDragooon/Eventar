@@ -112,7 +112,7 @@ export function TimePicker15({
           role="listbox"
           tabIndex={0}
           onKeyDown={onListKey}
-          className={`relative overflow-y-auto py-sm focus:outline-none ${mobile ? 'max-h-[60dvh]' : 'max-h-[15rem]'}`}
+          className={`relative overflow-y-auto py-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring ${mobile ? 'max-h-[60dvh]' : 'max-h-[15rem]'}`}
         >
           {Array.from({ length: 96 }, (_, i) => i * 15).map(min => {
             const isSelected = value === min;
@@ -154,10 +154,10 @@ export function TimePicker15({
         onKeyDown={onTriggerKey}
         className={
           'w-full flex items-center justify-between rounded-lg border px-md py-sm transition-colors text-left ' +
-          'focus:outline-none focus:ring-1 ' +
+          'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring ' +
           (invalid
-            ? 'border-error bg-error-container focus:border-error focus:ring-error/40'
-            : 'border-outline-variant bg-surface-container-lowest focus:border-primary focus:ring-primary') +
+            ? 'border-error bg-error-container focus-visible:outline-error!'
+            : 'border-outline-variant bg-surface-container-lowest') +
           (disabled ? ' opacity-50 cursor-not-allowed' : ' cursor-pointer')
         }
       >

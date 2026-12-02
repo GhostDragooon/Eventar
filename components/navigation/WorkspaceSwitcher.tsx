@@ -102,7 +102,7 @@ export function WorkspaceSwitcher({
             onKeyDown={onSearchKeyDown}
             placeholder="Search workspaces"
             autoComplete="off"
-            className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low px-md text-on-surface outline-none placeholder:text-on-surface-variant focus:ring-2 focus:ring-primary"
+            className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low px-md text-on-surface outline-none placeholder:text-on-surface-variant"
           />
           <div id="workspace-listbox" role="listbox" aria-label="Workspaces" className="mt-sm max-h-64 overflow-auto">
             {filtered.map((workspace) => (
@@ -121,7 +121,7 @@ export function WorkspaceSwitcher({
                 onMouseEnter={() => setHighlightId(workspace.id)}
                 onClick={() => selectWorkspace(workspace.id)}
                 className={cn(
-                  'flex min-h-11 w-full items-center justify-between rounded-full px-md text-left text-on-surface focus:outline-none',
+                  'flex min-h-11 w-full items-center justify-between rounded-full px-md text-left text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring',
                   workspace.id === highlightId ? 'bg-surface-container' : 'hover:bg-surface-container',
                 )}
               >
@@ -139,7 +139,7 @@ export function WorkspaceSwitcher({
             <button
               type="button"
               onClick={onCreate}
-              className="mt-sm min-h-11 w-full border-t border-outline-variant px-md pt-sm text-left font-label-md text-label-md text-primary-ink focus:outline-none focus:ring-2 focus:ring-primary"
+              className="mt-sm min-h-11 w-full border-t border-outline-variant px-md pt-sm text-left font-label-md text-label-md text-primary-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
             >
               Create workspace
             </button>

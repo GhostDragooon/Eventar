@@ -28,7 +28,7 @@ export function ShareLinkControl({
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
-        className="flex min-h-11 w-full items-center justify-between px-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+        className="flex min-h-11 w-full items-center justify-between px-md text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <span>{label}</span>
         <span className="material-symbols-outlined" aria-hidden>{expanded ? 'expand_less' : 'expand_more'}</span>

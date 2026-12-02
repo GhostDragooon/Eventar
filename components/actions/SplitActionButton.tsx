@@ -45,7 +45,7 @@ export function SplitActionButton({
                 onAction(action.id);
                 setOpen(false);
               }}
-              className="min-h-11 w-full rounded-md px-md text-left text-on-surface hover:bg-surface-container focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
+              className="min-h-11 w-full rounded-md px-md text-left text-on-surface hover:bg-surface-container outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:opacity-50"
             >
               {action.label}
             </button>
@@ -59,7 +59,7 @@ export function SplitActionButton({
       <button
         type="button"
         onClick={() => onAction('primary')}
-        className="min-h-11 rounded-l-lg bg-primary px-lg text-on-primary focus:z-10 focus:outline-none focus:ring-2 focus:ring-primary"
+        className="min-h-11 rounded-l-lg bg-primary px-lg text-on-primary focus:z-10 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         {primaryLabel}
       </button>
@@ -71,7 +71,7 @@ export function SplitActionButton({
           aria-haspopup={mobile ? 'dialog' : 'menu'}
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="grid min-h-11 min-w-11 place-items-center rounded-r-lg border-l border-on-primary bg-primary text-on-primary focus:z-10 focus:outline-none focus:ring-2 focus:ring-primary"
+          className="grid min-h-11 min-w-11 place-items-center rounded-r-lg border-l border-on-primary bg-primary text-on-primary focus:z-10 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           <span className="material-symbols-outlined" aria-hidden>expand_more</span>
         </button>

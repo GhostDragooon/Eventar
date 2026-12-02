@@ -16,7 +16,7 @@ export function InlineHelpCallout({
         <strong className="block">{title}</strong>
         <div className="mt-xs">{children}</div>
         {href && (
-          <a href={href} className="mt-sm inline-flex min-h-11 items-center font-label-md text-label-md underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-primary">
+          <a href={href} className="mt-sm inline-flex min-h-11 items-center font-label-md text-label-md underline underline-offset-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring">
             {label}
           </a>
         )}

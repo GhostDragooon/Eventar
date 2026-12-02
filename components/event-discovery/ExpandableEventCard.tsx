@@ -132,7 +132,7 @@ export function ExpandableEventCard({
               type="button"
               onClick={() => onOpenChange(false)}
               aria-label="Close event details"
-              className="absolute right-md top-md z-10 grid size-11 place-items-center rounded-full bg-surface-container-high text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+              className="absolute right-md top-md z-10 grid size-11 place-items-center rounded-full bg-surface-container-high text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
             >
               <span className="material-symbols-outlined" aria-hidden>close</span>
             </button>

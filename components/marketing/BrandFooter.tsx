@@ -25,7 +25,7 @@ export function BrandFooter({
     <footer className="bg-inverse-surface px-grid-margin py-xxl text-inverse-on-surface">
       <div className="mx-auto grid max-w-7xl gap-xl lg:grid-cols-4">
         <section>
-          <Link href="/" className="font-title-lg text-title-lg text-inverse-primary focus:outline-none focus:ring-2 focus:ring-primary">Eventar</Link>
+          <Link href="/" className="font-title-lg text-title-lg text-inverse-primary outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring">Eventar</Link>
           <p className="mt-sm text-inverse-on-surface">{description}</p>
           {contact && <Link href={contact.href} className={cn(buttonVariants({ variant: 'default' }), 'mt-md px-lg')}>{contact.label}</Link>}
         </section>
@@ -35,7 +35,7 @@ export function BrandFooter({
             <ul className="mt-sm space-y-sm">
               {group.links.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="text-inverse-on-surface hover:underline focus:outline-none focus:ring-2 focus:ring-primary">{link.label}</Link>
+                  <Link href={link.href} className="text-inverse-on-surface hover:underline outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring">{link.label}</Link>
                 </li>
               ))}
             </ul>
@@ -48,7 +48,7 @@ export function BrandFooter({
           <ul className="flex flex-wrap gap-md">
             {legal.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} className="hover:underline focus:outline-none focus:ring-2 focus:ring-primary">{link.label}</Link>
+                <Link href={link.href} className="hover:underline outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring">{link.label}</Link>
               </li>
             ))}
           </ul>
