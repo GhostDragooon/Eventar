@@ -364,7 +364,7 @@ export function CompleteClient({
                   <select
                     value={account.salutation ?? ''}
                     onChange={(e) => setAccount((prev) => ({ ...prev, salutation: e.target.value || null }))}
-                    className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
+                    className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
                   >
                     <option value="">—</option>
                     {SALUTATIONS.map((s) => (
@@ -429,7 +429,7 @@ export function CompleteClient({
                       setProfile((prev) => ({ ...prev, profession_code: e.target.value, specialty_code: '' }))
                     }
                     required
-                    className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
+                    className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
                   >
                     <option value="">Select…</option>
                     {professions.map((p) => (
@@ -476,7 +476,7 @@ export function CompleteClient({
                     value={profile.position_code}
                     onChange={(e) => setProfile((prev) => ({ ...prev, position_code: e.target.value }))}
                     required={!profile.position_other.trim()}
-                    className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
+                    className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
                   >
                     <option value="">Select…</option>
                     {positions.map((p) => (
@@ -554,7 +554,7 @@ export function CompleteClient({
                         onChange={(e) => setBodyId(e.target.value)}
                         required
                         disabled={licencePending}
-                        className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
+                        className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
                       >
                         <option value="">Select a body…</option>
                         {activeBodies.map((b) => (

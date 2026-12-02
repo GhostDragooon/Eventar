@@ -437,7 +437,7 @@ export function ProfileClient({
                   set('profession_code', e.target.value);
                   set('specialty_code', '');
                 }}
-                className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
+                className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
               >
                 <option value="">Select…</option>
                 {professions.map((p) => (
@@ -482,7 +482,7 @@ export function ProfileClient({
               <select
                 value={form.position_code}
                 onChange={(e) => set('position_code', e.target.value)}
-                className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
+                className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
               >
                 <option value="">Select…</option>
                 {positions.map((p) => (
@@ -679,7 +679,7 @@ export function ProfileClient({
                   required
                   disabled={licencePending}
                   aria-label="Accrediting body"
-                  className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
+                  className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
                 >
                   <option value="">Select a body…</option>
                   {activeBodies.map((b) => (
@@ -813,7 +813,7 @@ export function ProfileClient({
                   value={societyCode}
                   onChange={(e) => setSocietyCode(e.target.value)}
                   disabled={societyPending}
-                  className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
+                  className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
                 >
                   <option value="">Select…</option>
                   {societies.map((s) => (

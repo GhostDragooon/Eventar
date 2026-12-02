@@ -70,7 +70,7 @@ export function Breadcrumbs({
                   className={cn(
                     box,
                     'transition-colors hover:text-on-surface',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                    'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring',
                   )}
                 >
                   {Icon && <Icon className={cn(iconSize, 'text-on-surface-variant')} aria-hidden />}

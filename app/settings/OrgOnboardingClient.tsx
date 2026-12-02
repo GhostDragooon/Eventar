@@ -102,7 +102,7 @@ export function OrgOnboardingClient({
             value={organisationType}
             onChange={(e) => setOrganisationType(e.target.value)}
             required
-            className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
+            className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
           >
             <option value="">Select…</option>
             {ORG_TYPES.map((t) => (
@@ -159,7 +159,7 @@ export function OrgOnboardingClient({
             value={scale}
             onChange={(e) => setScale(e.target.value)}
             required
-            className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base"
+            className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
           >
             <option value="">Select…</option>
             {SCALES.map((s) => (
