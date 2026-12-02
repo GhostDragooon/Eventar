@@ -81,7 +81,7 @@ export function WhyEventar() {
             const linkContent = (
               <>
                 {p.linkLabel}
-                <Icon name="arrow_forward" className="text-[calc(0.9375rem*var(--text-scale))]" />
+                <Icon name="arrow_forward" className="text-[calc(1rem*var(--text-scale))]" />
               </>
             );
 

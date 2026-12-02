@@ -251,7 +251,7 @@ export function StaffShell(props: StaffShellProps) {
                 onClick={signOut}
                 className="nav-item flex w-full items-center gap-sm rounded-full px-md py-sm text-body-sm font-semibold text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface max-md:size-11 max-md:justify-center max-md:p-0"
               >
-                <Icon name="logout" className="text-[calc(1.25rem*var(--text-scale))]" />
+                <Icon name="logout" className="text-[calc(1rem*var(--text-scale))] max-md:text-[calc(1.25rem*var(--text-scale))]" />
                 <span className="flex-1 whitespace-nowrap text-left max-md:sr-only">{signingOut ? 'Signing out…' : 'Sign out'}</span>
               </button>
               {signOutError && (

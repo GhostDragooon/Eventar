@@ -115,7 +115,7 @@ export function PartnersSection({ label, emptyHint, value, onChange, showLinkErr
 
       {value.length < PARTNER_MAX && (
         <Button type="button" variant="outline" size="sm" onClick={add}>
-          <Icon name="add" className="text-[calc(1.125rem*var(--text-scale))] mr-xs" />
+          <Icon name="add" className="text-[calc(1rem*var(--text-scale))] mr-xs" />
           Add {label.toLowerCase().replace(/^\w/, () => label[0]!.toLowerCase()).replace(/s$/, '')}
         </Button>
       )}

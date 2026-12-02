@@ -321,12 +321,12 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
         </div>
         {canCreate ? (
           <Link href="/events/new" className={cn(buttonVariants(), 'h-11 gap-xs px-lg font-label-md text-label-md')}>
-            <Icon name="add" className="text-[calc(1.125rem*var(--text-scale))]" />New event
+            <Icon name="add" className="text-[calc(0.875rem*var(--text-scale))]" />New event
           </Link>
         ) : (
           <div className="flex flex-col items-start gap-xs sm:ml-auto sm:items-end">
             <Button disabled aria-describedby="new-event-why" className="gap-xs px-lg font-label-md text-label-md">
-              <Icon name="add" className="text-[calc(1.125rem*var(--text-scale))]" />New event
+              <Icon name="add" className="text-[calc(0.875rem*var(--text-scale))]" />New event
             </Button>
             <p id="new-event-why" className="m-0 max-w-[20rem] text-body-sm text-on-surface-variant sm:text-right">
               Your role can’t create events. Ask an organiser admin or member.
@@ -363,7 +363,7 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
           />
         </div>
         <div className="inline-flex min-h-11 shrink-0 items-center gap-sm rounded-lg border border-outline-variant bg-surface-container-lowest px-md">
-          <Icon name="swap_vert" className="text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant" />
+          <Icon name="swap_vert" className="text-[calc(0.875rem*var(--text-scale))] text-on-surface-variant" />
           <span className="font-label-md text-label-md text-on-surface-variant">Sort</span>
           <Select
             items={SORT_ITEMS}
@@ -438,7 +438,7 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
           </p>
           {events.length === 0 && canCreate && (
             <Link href="/events/new" className={cn(buttonVariants(), 'mt-md h-11 gap-sm px-lg font-label-md text-label-md')}>
-              <Icon name="add" className="text-[calc(1.125rem*var(--text-scale))]" />Create your first event
+              <Icon name="add" className="text-[calc(0.875rem*var(--text-scale))]" />Create your first event
             </Link>
           )}
         </div>
@@ -529,8 +529,8 @@ function EventRow({ e, nowMs, selected, onToggle, onRestore, inBin, pending, rea
           </div>
           <div className="-mt-xs pb-xs">
             <div className="mt-xs flex flex-wrap items-center gap-x-md gap-y-xs text-body-sm text-on-surface-variant">
-              <span className="inline-flex items-center gap-xs tabular-nums"><Icon name="schedule" className="text-[calc(0.875rem*var(--text-scale))]" />{e.timeLabel}</span>
-              {e.venueName && <span className="inline-flex min-w-0 items-center gap-xs"><Icon name="location_on" className="text-[calc(0.875rem*var(--text-scale))]" /><span className="truncate">{e.venueName}</span></span>}
+              <span className="inline-flex items-center gap-xs tabular-nums"><Icon name="schedule" className="text-[calc(1rem*var(--text-scale))]" />{e.timeLabel}</span>
+              {e.venueName && <span className="inline-flex min-w-0 items-center gap-xs"><Icon name="location_on" className="text-[calc(1rem*var(--text-scale))]" /><span className="truncate">{e.venueName}</span></span>}
               {e.category && CATEGORY_LABEL[e.category] && <span>{CATEGORY_LABEL[e.category]}</span>}
               {e.lifecycle !== 'drafted' && (
                 <span className="tabular-nums">

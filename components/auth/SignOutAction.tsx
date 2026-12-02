@@ -22,7 +22,7 @@ export function SignOutAction({ signOut }: { signOut: () => Promise<string | nul
         }
         className="font-label-md text-label-md"
       >
-        <Icon name="logout" className="mr-xs align-middle text-[18px]" />
+        <Icon name="logout" className="mr-xs align-middle text-[calc(0.875rem*var(--text-scale))]" />
         {pending ? 'Signing out…' : 'Sign out'}
       </Button>
       {error && (
