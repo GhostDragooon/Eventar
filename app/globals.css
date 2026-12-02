@@ -610,6 +610,9 @@
 :root.text-large { --text-scale: 1.125; }
 
 @layer base {
+  /* UI rules v3, 8A: every control that sets no focus style of its own gets the same 2px outline, not the browser's 1px one.
+     Utilities (`focus-visible:outline-*`) are a later layer and still win. */
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   /* One control height (Ivan, 2026-11-25): 44px for every button and field. The two door actions are 56px
      (Button size="door"). Zero specificity, so it only sets the floor for controls that are not the primitives. */
   :where(button:not([role='checkbox'], [role='switch'], [role='radio']), select,
