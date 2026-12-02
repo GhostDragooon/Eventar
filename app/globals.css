@@ -88,6 +88,10 @@
 
   --color-outline: var(--outline);
   --color-outline-variant: var(--outline-variant);
+  --color-disabled-fill: var(--disabled-fill);
+  --color-disabled-ink: var(--disabled-ink);
+  --color-disabled-line: var(--disabled-line);
+  --color-state-pole: var(--state-pole);
 
   --color-error: var(--error);
   --color-on-error: var(--on-error);
@@ -370,6 +374,11 @@
      which is exactly what a border is). --outline-variant already matched. */
   --outline: #8c8c8c;
   --outline-variant: rgba(0, 0, 0, 0.082); /* alpha: reads #eaeaea on white, tonal on tinted grounds (S2) */
+  /* UI rules v3, 19B + 15A: disabled controls use these three tokens, never opacity. --state-pole is the colour hover and pressed mix toward (black under a light label, white under a dark one). */
+  --disabled-fill: #ebebeb;
+  --disabled-ink: #757575;
+  --disabled-line: #8f8f8f;
+  --state-pole: #000000;
 
   --error: #c0362c;
   --on-error: #ffffff;
@@ -483,6 +492,10 @@
 
     --outline: #707070;
     --outline-variant: rgba(255, 255, 255, 0.077); /* alpha: reads #262626 on #141414 (S2) */
+    --disabled-fill: #262626;
+    --disabled-ink: #8c8c8c;
+    --disabled-line: #707070;
+    --state-pole: #ffffff;
     --popover: var(--surface-container-high); /* dark depth: menus, popovers, dialogs sit one step above the card (S2) */
 
     --error: #ec6a5e;
@@ -564,6 +577,10 @@
 
   --outline: #707070;
   --outline-variant: rgba(255, 255, 255, 0.077); /* alpha: reads #262626 on #141414 (S2) */
+  --disabled-fill: #262626;
+  --disabled-ink: #8c8c8c;
+  --disabled-line: #707070;
+  --state-pole: #ffffff;
   --popover: var(--surface-container-high); /* dark depth: menus, popovers, dialogs sit one step above the card (S2) */
 
   --error: #ec6a5e;
