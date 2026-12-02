@@ -185,12 +185,12 @@
   --text-headline-md--line-height: 1.25;
   --text-headline-md--font-weight: 700;
 
-  --text-headline-sm: calc(1.25rem * var(--text-scale));
-  --text-headline-sm--line-height: 1.5;
+  --text-headline-sm: calc(1.265625rem * var(--text-scale));
+  --text-headline-sm--line-height: 1.3827;
   --text-headline-sm--font-weight: 600;
 
-  --text-title-lg: calc(1.25rem * var(--text-scale));
-  --text-title-lg--line-height: 1.5;
+  --text-title-lg: calc(1.265625rem * var(--text-scale));
+  --text-title-lg--line-height: 1.3827;
   --text-title-lg--font-weight: 600;
 
   --text-body-lg: calc(1rem * var(--text-scale));
@@ -201,16 +201,16 @@
   --text-body-md--line-height: 1.5;
   --text-body-md--font-weight: 400;
 
-  --text-body-sm: calc(0.875rem * var(--text-scale));
-  --text-body-sm--line-height: 1.5;
+  --text-body-sm: calc(1rem / 1.125 * var(--text-scale));
+  --text-body-sm--line-height: 1.5469;
   --text-body-sm--font-weight: 400;
 
   --text-label-md: calc(0.75rem * var(--text-scale));
-  --text-label-md--line-height: 1.5;
+  --text-label-md--line-height: 1.6667;
   --text-label-md--font-weight: 600;
 
   --text-label-sm: calc(0.75rem * var(--text-scale));
-  --text-label-sm--line-height: 1.5;
+  --text-label-sm--line-height: 1.6667;
   --text-label-sm--font-weight: 600;
 
   /* Tailwind's OWN default size scale, overridden to respect --text-scale.
@@ -224,21 +224,21 @@
      scale with the font size instead of pinning it: e.g. sm was 0.875rem/1.25rem
      → 14px * 1.4286. Values at scale 1 are byte-identical to Tailwind's. */
   --text-xs: calc(0.75rem * var(--text-scale));
-  --text-xs--line-height: 1.3333;
-  --text-sm: calc(0.875rem * var(--text-scale));
-  --text-sm--line-height: 1.4286;
+  --text-xs--line-height: 1.6667;
+  --text-sm: calc(1rem / 1.125 * var(--text-scale));
+  --text-sm--line-height: 1.5469;
   --text-base: calc(1rem * var(--text-scale));
   --text-base--line-height: 1.5;
   --text-lg: calc(1.125rem * var(--text-scale));
-  --text-lg--line-height: 1.5556;
-  --text-xl: calc(1.25rem * var(--text-scale));
-  --text-xl--line-height: 1.4;
-  --text-2xl: calc(1.5rem * var(--text-scale));
-  --text-2xl--line-height: 1.3333;
-  --text-3xl: calc(1.875rem * var(--text-scale));
-  --text-3xl--line-height: 1.2;
-  --text-4xl: calc(2.25rem * var(--text-scale));
-  --text-4xl--line-height: 1.1111;
+  --text-lg--line-height: 1.4444;
+  --text-xl: calc(1.265625rem * var(--text-scale));
+  --text-xl--line-height: 1.3827;
+  --text-2xl: calc(1.423828125rem * var(--text-scale));
+  --text-2xl--line-height: 1.3169;
+  --text-3xl: calc(1.802032470703125rem * var(--text-scale));
+  --text-3xl--line-height: 1.2486;
+  --text-4xl: calc(2.2806973457336426rem * var(--text-scale));
+  --text-4xl--line-height: 1.2058;
 
   /* Custom spacing scale from mockups (in addition to Tailwind defaults) */
   /* Three page widths (Ivan, 2026-11-25): one task, reading and forms, staff workspace. */
@@ -280,13 +280,14 @@
   --max-width-7xl: 80rem;  /* 1280px */
 
   /* Radii — shadcn's computed scale stays for component compatibility */
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* UI rules v3, 6A (2026-12-02): r = clamp(4, snap4(0.25 x height), 20), so the steps are 4 / 8 / 12 / 16 / 20 and nothing exceeds 20. */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.25rem;
+  --radius-4xl: 1.25rem;
   --radius-card: 1.25rem;
   --radius-control: 0.75rem;
 }
@@ -678,10 +679,10 @@
   abbr[title] { text-decoration: none; }
 }
 
-/* Stepped heading sizes (Ivan 2026-11-21, option B): rem only, no vw in text. */
-:root { --text-hero-step: calc(2rem * var(--text-scale)); --text-headline-lg-step: calc(1.75rem * var(--text-scale)); }
-@media (min-width: 48rem) { :root { --text-hero-step: calc(2.5rem * var(--text-scale)); --text-headline-lg-step: calc(2.125rem * var(--text-scale)); } }
-@media (min-width: 64rem) { :root { --text-hero-step: calc(3rem * var(--text-scale)); --text-headline-lg-step: calc(2.4375rem * var(--text-scale)); } }
+/* Stepped heading sizes (Ivan 2026-11-21, option B): rem only, no vw in text. Sizes are steps of 16px x 1.125^n and line heights are round((fs+8)/2)*2 (UI rules v3, 2A and 3A, 2026-12-02). Hero keeps line-height 1.1 and the headlines keep 1.25 on purpose: tight display leading. */
+:root { --text-hero-step: calc(2.0272865295410156rem * var(--text-scale)); --text-headline-lg-step: calc(1.802032470703125rem * var(--text-scale)); }
+@media (min-width: 48rem) { :root { --text-hero-step: calc(2.565784513950348rem * var(--text-scale)); --text-headline-lg-step: calc(2.0272865295410156rem * var(--text-scale)); } }
+@media (min-width: 64rem) { :root { --text-hero-step: calc(2.8865075781941414rem * var(--text-scale)); --text-headline-lg-step: calc(2.565784513950348rem * var(--text-scale)); } }
 
 /* One row height for every record list (Ivan, 2026-11-29: row A). A minimum, never a fixed height:
    a row with more lines than fit still grows. */
