@@ -442,7 +442,7 @@ export function CompleteClient({
                     value={profile.specialty_code}
                     onChange={(e) => setProfile((prev) => ({ ...prev, specialty_code: e.target.value }))}
                     disabled={!profile.profession_code || filteredSpecialties.length === 0}
-                    className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-base disabled:opacity-50"
+                    className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base disabled:border-disabled-line disabled:bg-disabled-fill disabled:text-disabled-ink"
                   >
                     <option value="">
                       {filteredSpecialties.length === 0 && profile.profession_code ? 'Not listed yet — use the field below' : 'Select…'}

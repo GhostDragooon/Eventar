@@ -51,7 +51,7 @@ export function PublishConfirmDialog({
           {!blocked && (
             <Button
               type="button"
-              className="px-md font-label-md text-label-md text-on-primary! aria-disabled:opacity-50"
+              className="px-md font-label-md text-label-md text-on-primary!"
               onClick={() => { if (!pending) onConfirm(); }}
               disabled={pending}
               focusableWhenDisabled

@@ -665,7 +665,7 @@ function ActionToolbar({ eventId, lifecycle, writable = true }: { eventId: strin
           <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>insights</span>Analytics
         </Link>
       ) : (
-        <span className={`${base} border-outline-variant text-on-surface-variant opacity-50 cursor-not-allowed`}>
+        <span className={`${base} border-disabled-line text-disabled-ink cursor-not-allowed`}>
           <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>insights</span>Analytics (after the event)
         </span>
       )}

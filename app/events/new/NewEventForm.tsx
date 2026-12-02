@@ -890,7 +890,6 @@ export default function NewEventForm(props: Props) {
               onClick={() => onSubmit('preview')}
               disabled={pending}
               focusableWhenDisabled
-              className="aria-disabled:opacity-50"
             >
               {pending && intent === 'preview' ? 'Saving…' : 'Save & Preview'}
             </Button>
@@ -901,7 +900,6 @@ export default function NewEventForm(props: Props) {
               onClick={() => onSubmit('draft')}
               disabled={pending}
               focusableWhenDisabled
-              className="aria-disabled:opacity-50"
             >
               {pending && intent === 'draft' ? 'Saving…' : 'Save changes'}
             </Button>
@@ -916,7 +914,6 @@ export default function NewEventForm(props: Props) {
                 onClick={() => onSubmit('draft')}
                 disabled={pending}
                 focusableWhenDisabled
-                className="aria-disabled:opacity-50"
               >
                 {pending && intent === 'draft' ? 'Saving…' : 'Save draft'}
               </Button>
@@ -926,7 +923,6 @@ export default function NewEventForm(props: Props) {
                   onClick={() => onSubmit('publish')}
                   disabled={pending}
                   focusableWhenDisabled
-                  className="aria-disabled:opacity-50"
                 >
                   {pending && intent === 'publish' ? 'Publishing…' : 'Publish event'}
                 </Button>

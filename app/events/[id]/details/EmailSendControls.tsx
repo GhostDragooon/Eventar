@@ -54,7 +54,7 @@ export function EmailSendControls({
   const nobodyToSurvey = showSurvey && attendedCount === 0;
 
   const btn =
-    'flex items-center gap-xs bg-surface-container-high text-on-surface px-md py-sm rounded-lg font-label-md text-label-md hover:bg-surface-container-highest transition-colors disabled:opacity-50';
+    'flex items-center gap-xs bg-surface-container-high text-on-surface px-md py-sm rounded-lg font-label-md text-label-md hover:bg-surface-container-highest transition-colors disabled:bg-disabled-fill! disabled:text-disabled-ink!';
 
   return (
     <div className="flex flex-col gap-sm">

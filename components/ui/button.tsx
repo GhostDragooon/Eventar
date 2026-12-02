@@ -11,16 +11,16 @@ import { cn } from "@/lib/utils"
 // card is intentional contrast rather than drift. Changed from `rounded-lg`,
 // which made every button read as the pre-landing design.
 const buttonVariants = cva(
-  "group/button text-trim inline-flex shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding text-base font-semibold whitespace-nowrap transition-[scale,background-color,color,border-color,box-shadow] duration-150 ease-out outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring active:not-aria-[haspopup]:scale-[.97] disabled:pointer-events-none disabled:text-disabled-ink! aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[1.125rem]",
+  "group/button text-trim inline-flex shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding text-base font-semibold whitespace-nowrap transition-[scale,background-color,color,border-color,box-shadow] duration-150 ease-out outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring active:not-aria-[haspopup]:scale-[.97] disabled:pointer-events-none disabled:text-disabled-ink! aria-disabled:cursor-not-allowed aria-disabled:text-disabled-ink! aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[1.125rem]",
   {
     variants: {
       variant: {
-        default: "bg-primary text-on-primary hover:bg-[color-mix(in_oklab,var(--primary),var(--state-pole)_8%)] active:bg-[color-mix(in_oklab,var(--primary),var(--state-pole)_16%)] disabled:bg-disabled-fill",
+        default: "bg-primary text-on-primary not-aria-disabled:hover:bg-[color-mix(in_oklab,var(--primary),var(--state-pole)_8%)] not-aria-disabled:active:bg-[color-mix(in_oklab,var(--primary),var(--state-pole)_16%)] disabled:bg-disabled-fill aria-disabled:bg-disabled-fill",
         outline:
-          "border-border bg-background disabled:border-disabled-line disabled:bg-transparent hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 dark:disabled:bg-transparent",
+          "border-border bg-background disabled:border-disabled-line disabled:bg-transparent aria-disabled:border-disabled-line aria-disabled:bg-transparent not-aria-disabled:hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 dark:disabled:bg-transparent dark:aria-disabled:bg-transparent",
         // The selected chip / tag look. Blue tint pair (Ivan, 2026-11-26): the old grey pair read at 2.37:1.
         secondary:
-          "border-primary bg-primary-container text-on-primary-container hover:bg-primary-container/80 disabled:border-transparent disabled:bg-disabled-fill",
+          "border-primary bg-primary-container text-on-primary-container hover:bg-primary-container/80 disabled:border-transparent disabled:bg-disabled-fill aria-disabled:border-transparent aria-disabled:bg-disabled-fill",
         ghost:
           "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         destructive:

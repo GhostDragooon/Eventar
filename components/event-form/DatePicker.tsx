@@ -107,7 +107,7 @@ export function DatePicker({
             (invalid
               ? 'border-error bg-error-container focus-visible:outline-error!'
               : 'border-outline-variant bg-surface-container-lowest') +
-            (disabled ? ' opacity-50 cursor-not-allowed' : ' cursor-pointer')
+            (disabled ? ' border-disabled-line! bg-disabled-fill! text-disabled-ink! cursor-not-allowed' : ' cursor-pointer')
           }
         >
           <span className={selected === null ? 'font-body-md text-body-md text-outline' : 'font-body-md text-body-md text-on-surface'}>
