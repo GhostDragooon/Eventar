@@ -102,7 +102,7 @@ export function WorkspaceSwitcher({
             onKeyDown={onSearchKeyDown}
             placeholder="Search workspaces"
             autoComplete="off"
-            className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low px-md text-on-surface outline-none placeholder:text-on-surface-variant"
+            className="min-h-11 w-full rounded-lg border border-outline bg-surface-container-low px-md text-on-surface outline-none placeholder:text-on-surface-variant"
           />
           <div id="workspace-listbox" role="listbox" aria-label="Workspaces" className="mt-sm max-h-64 overflow-auto">
             {filtered.map((workspace) => (

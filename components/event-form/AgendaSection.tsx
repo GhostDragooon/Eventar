@@ -56,7 +56,7 @@ const FILLER_KINDS: readonly BlockKind[] = ['break', 'transition'];
 
 // Base input styling; appended with error variant when touched && invalid.
 const inputBase = "w-full border rounded-lg px-md py-sm text-on-surface placeholder:text-outline outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring transition-colors";
-const inputOk   = "bg-surface-container-lowest border-outline-variant";
+const inputOk   = "bg-surface-container-lowest border-outline";
 // Signal Red — applied per the user's instruction for missing essential entries.
 const inputErr  = "border-error focus-visible:outline-error! bg-error-container";
 

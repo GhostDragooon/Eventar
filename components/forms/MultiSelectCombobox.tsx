@@ -60,7 +60,7 @@ export function MultiSelectCombobox({
           aria-controls="multi-select-options"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low px-md text-on-surface outline-none"
+          className="min-h-11 w-full rounded-lg border border-outline bg-surface-container-low px-md text-on-surface outline-none"
           placeholder="Search options"
         />
         {/* ui-primitive-allow: listbox options driven by role="option" — the

@@ -308,7 +308,7 @@ export function MultiBodyAccreditationWizard({ eventId, startTime, bodies, bodyD
                     value={newBodyId}
                     onChange={(e) => setNewBodyId(e.target.value)}
                     aria-describedby={error ? errorId : undefined}
-                    className="mt-xs w-full rounded-lg border border-outline-variant bg-surface px-md py-sm text-body-md text-on-surface"
+                    className="mt-xs w-full rounded-lg border border-outline bg-surface px-md py-sm text-body-md text-on-surface"
                   >
                     <option value="">Choose a body…</option>
                     {availableBodies.map((b) => (
@@ -331,7 +331,7 @@ export function MultiBodyAccreditationWizard({ eventId, startTime, bodies, bodyD
                     id={schemeFieldId}
                     value={newScheme}
                     onChange={(e) => setNewScheme(e.target.value as 'proportional' | 'explicit_schedule')}
-                    className="mt-xs w-full rounded-lg border border-outline-variant bg-surface px-md py-sm text-body-md text-on-surface"
+                    className="mt-xs w-full rounded-lg border border-outline bg-surface px-md py-sm text-body-md text-on-surface"
                   >
                     <option value="proportional">Proportional (credit split by attendance)</option>
                     <option value="explicit_schedule">Explicit per-day schedule (e.g. Day 1 / Day 2 / Both)</option>

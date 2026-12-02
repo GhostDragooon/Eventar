@@ -127,7 +127,7 @@ function InviteLinkGenerator() {
         <div className="space-y-xs">
           <span className="text-label-md text-on-surface">Role</span>
           <Select items={ROLE_LABELS} value={role} onValueChange={(v) => { if (v) setRole(v); }}>
-            <SelectTrigger className="w-48 border-outline-variant bg-surface-container-lowest">
+            <SelectTrigger className="w-48 border-outline bg-surface-container-lowest">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

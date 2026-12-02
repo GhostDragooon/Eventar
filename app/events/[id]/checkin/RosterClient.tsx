@@ -308,7 +308,7 @@ export default function RosterClient({
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search name or code"
-              className="w-full pl-9 pr-3 py-1.5 bg-surface-container-low border border-outline-variant rounded-full font-body-md text-body-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring transition-colors"
+              className="w-full pl-9 pr-3 py-1.5 bg-surface-container-low border border-outline rounded-full font-body-md text-body-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring transition-colors"
             />
           </div>
         </div>

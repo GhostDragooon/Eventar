@@ -157,7 +157,7 @@ export function TimePicker15({
           'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring ' +
           (invalid
             ? 'border-error bg-error-container focus-visible:outline-error!'
-            : 'border-outline-variant bg-surface-container-lowest') +
+            : 'border-outline bg-surface-container-lowest') +
           (disabled ? ' border-disabled-line! bg-disabled-fill! text-disabled-ink! cursor-not-allowed' : ' cursor-pointer')
         }
       >
