@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { getEventQrPng } from '@/app/events/[id]/edit/actions';
+import { Icon } from '@/components/ui/Icon';
 
 type State =
   | { kind: 'idle' }
@@ -43,7 +44,7 @@ export default function DownloadQrButton({ eventId }: { eventId: string }) {
       </Button>
       {errorMessage && (
         <p role="alert" className="flex items-start gap-xs text-base text-danger">
-          <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>warning</span>
+          <Icon name="warning" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
           {errorMessage}
         </p>
       )}

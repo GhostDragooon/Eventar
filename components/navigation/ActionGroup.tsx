@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { Icon } from '@/components/ui/Icon';
 
 export type ActionItem = { id: string; label: string; icon: string; disabled?: boolean };
 
@@ -26,9 +27,7 @@ export function ActionGroup({ actions, onAction, label = 'Actions' }: Props) {
             index > 0 && 'border-l',
           )}
         >
-          <span className="material-symbols-outlined mr-xs align-middle text-[18px]" aria-hidden>
-            {action.icon}
-          </span>
+          <Icon name={action.icon} className="mr-xs align-middle text-[18px]" />
           {action.label}
         </button>
       ))}

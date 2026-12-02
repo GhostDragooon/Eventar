@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { shake } from '@/lib/motion/shake';
+import { Icon } from '@/components/ui/Icon';
 
 export type AuthStatus = { kind: 'success' | 'error' | 'info'; message: string };
 
@@ -28,7 +29,7 @@ export function AuthStatusMessage({ status }: { status: AuthStatus }) {
       aria-live={status.kind === 'error' ? undefined : 'polite'}
       className={cn('flex items-start gap-sm rounded-control p-md font-body-md text-body-md', style)}
     >
-      <span className="material-symbols-outlined text-[20px]" aria-hidden>{icon}</span>
+      <Icon name={icon} className="text-[20px]" />
       <p>{status.message}</p>
     </div>
   );

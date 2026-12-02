@@ -1,11 +1,10 @@
 import { keyMetricAnalysisText, type NarrativeMetrics } from '@/lib/analytics/narrative';
+import { Icon } from '@/components/ui/Icon';
 
 export function KeyMetricAnalysisCard({ metrics }: { metrics: NarrativeMetrics }) {
   return (
     <div className="mt-md p-lg bg-surface-container-high rounded-card border border-outline-variant flex items-start gap-md">
-      <span className="material-symbols-outlined text-primary-ink" aria-hidden>
-        analytics
-      </span>
+      <Icon name="analytics" className="text-primary-ink" />
       <div>
         <h3 className="font-headline-sm text-title-lg text-on-surface mb-xs font-display">
           Key Operational Metric Analysis

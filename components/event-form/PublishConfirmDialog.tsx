@@ -3,6 +3,7 @@
 import { useId, type ReactNode } from 'react';
 import { Dialog } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/Icon';
 
 // The one confirm step in front of every Publish control (UX-01 pick a1): what becomes public, what starts,
 // and the one-way warning. Built on the general Dialog, not ConfirmDialog, because it carries a list.
@@ -65,14 +66,14 @@ export function PublishConfirmDialog({
       <ul id={listId} className="space-y-sm font-body-md text-body-md text-on-surface">
         {rows.map(([icon, text]) => (
           <li key={icon} className="flex items-start gap-sm">
-            <span className="material-symbols-outlined mt-[0.125rem] text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant" aria-hidden>{icon}</span>
+            <Icon name={icon} className="mt-[0.125rem] text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant" />
             <span className="min-w-0 flex-1">{text}</span>
           </li>
         ))}
       </ul>
       {error && (
         <p role="alert" className="mt-md flex items-start gap-xs font-body-md text-body-md text-error">
-          <span className="material-symbols-outlined mt-[0.125rem] text-[calc(1.125rem*var(--text-scale))]" aria-hidden>warning</span>
+          <Icon name="warning" className="mt-[0.125rem] text-[calc(1.125rem*var(--text-scale))]" />
           <span className="min-w-0 flex-1">{error}</span>
         </p>
       )}

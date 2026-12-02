@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { Icon } from '@/components/ui/Icon';
+import { cn } from '@/lib/utils';
 
 // App-wide toast system — replaces silent action results (rule 12: outcomes
 // are always surfaced). Success = green tick, error = red, neutral = context.
@@ -91,14 +93,7 @@ function ToastItem({ t, onDismiss }: { t: Toast; onDismiss: (id: number) => void
         t.leaving ? 'duration-200 ease-in' : 'duration-250 ease-[cubic-bezier(0.32,0.72,0,1)]'
       } ${shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-full'}`}
     >
-      <span
-        aria-hidden
-        className={`material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] shrink-0 ${
-          t.tone === 'success' ? 'text-[#4ADE80]' : t.tone === 'error' ? 'text-[#F87171]' : 'text-white/60'
-        }`}
-      >
-        {t.tone === 'success' ? 'check_circle' : t.tone === 'error' ? 'error' : 'info'}
-      </span>
+      <Icon name={t.tone === 'success' ? 'check_circle' : t.tone === 'error' ? 'error' : 'info'} className={cn('text-[calc(1.125rem*var(--text-scale))] shrink-0', t.tone === 'success' ? 'text-[#4ADE80]' : t.tone === 'error' ? 'text-[#F87171]' : 'text-white/60')} />
       <span className="flex-1 min-w-0">{t.message}</span>
       {t.action && (
         <Link href={t.action.href} onClick={() => onDismiss(t.id)} className="shrink-0 underline underline-offset-2 hover:text-white/80">
@@ -111,7 +106,7 @@ function ToastItem({ t, onDismiss }: { t: Toast; onDismiss: (id: number) => void
         aria-label="Dismiss notification"
         className="shrink-0 text-white/50 hover:text-white transition-colors"
       >
-        <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>close</span>
+        <Icon name="close" className="text-[calc(1rem*var(--text-scale))]" />
       </button>
     </div>
   );

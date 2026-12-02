@@ -7,6 +7,7 @@ import { BrandMark } from './BrandMark';
 import { SiteFooter } from './SiteFooter';
 import { signOutAndLeave } from '@/lib/signOut';
 import { cn } from '@/lib/utils';
+import { Icon } from '@/components/ui/Icon';
 
 // Attendee portal shell (UX-02 re-cut). Picks 1b 2a 3b 4a 5a 6a 7a, docs/plans/mvp/PICKS.md, 2026-11-01.
 // Nav labels and order: Doctrine 2026-10-30 section 2 (Check-in, Registrations, Events, History, Account).
@@ -55,13 +56,6 @@ function SignOutError({ message }: { message: string | null }) {
   ) : null;
 }
 
-function Icon({ name, className }: { name: string; className?: string }) {
-  return (
-    <span aria-hidden className={cn('material-symbols-outlined', className)}>
-      {name}
-    </span>
-  );
-}
 
 function RailRow({ item, current }: { item: (typeof NAV)[number]; current: boolean }) {
   const base = 'nav-item flex min-h-11 w-full items-center gap-sm rounded-lg px-md text-body-lg font-semibold';

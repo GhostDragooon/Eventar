@@ -4,6 +4,7 @@ import { useState, useTransition, type ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { AuthStatusMessage, type AuthStatus } from './AuthStatusMessage';
+import { Icon } from '@/components/ui/Icon';
 
 export type MagicLinkResult = { ok: true } | { error: string };
 
@@ -98,7 +99,7 @@ export function MagicLinkSignInForm({
           text on the blue fill (3.82:1, and 1.96:1 in dark). Remove the `!` when
           cn() learns the type scale (G1 token sweep). */}
       <Button type="submit" disabled={pending} className="w-full font-label-md text-label-md text-on-primary!">
-        <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))]" aria-hidden>mail</span>
+        <Icon name="mail" className="text-[calc(1.125rem*var(--text-scale))]" />
         {pending ? 'Sending…' : submitLabel}
       </Button>
       {status?.kind === 'success' && <AuthStatusMessage status={status} />}

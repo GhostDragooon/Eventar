@@ -8,6 +8,7 @@ import {
   formatMinutes24h,
   formatDurationMinutes,
 } from './TimePicker15';
+import { Icon } from '@/components/ui/Icon';
 
 /**
  * Date is a permanently visible inline calendar (left column); Start/End
@@ -105,7 +106,7 @@ export default function DateTimeSection({ value, onChange, venueTz }: Props) {
 
         {value.startMinutes !== null && value.endMinutes !== null && value.endMinutes <= value.startMinutes && (
           <p className="font-body-md text-body-md text-error flex items-center gap-xs">
-            <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>warning</span>
+            <Icon name="warning" className="text-[calc(1rem*var(--text-scale))]" />
             End must be after Start.
           </p>
         )}

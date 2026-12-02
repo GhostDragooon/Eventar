@@ -33,6 +33,7 @@ import { LiveScoreboard } from '@/components/details/LiveScoreboard';
 import { StickyLiveBar } from '@/components/details/StickyLiveBar';
 import { deriveAccreditationCell } from './accreditationCell';
 import { emailLive } from '@/lib/email/eventEmails';
+import { Icon } from '@/components/ui/Icon';
 
 export const metadata = {
   title: 'Event Manager',
@@ -421,7 +422,7 @@ export default async function EventDetailsPage({
 
       {regs.length >= 50 && (
         <div role="alert" className="mt-md flex items-center gap-sm rounded-xl border border-outline-variant bg-tertiary-container/40 px-lg py-md text-body-md text-on-tertiary-container">
-          <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]" aria-hidden>warning</span>
+          <Icon name="warning" className="text-[calc(1.25rem*var(--text-scale))]" />
           <span><strong>{regs.length}</strong> registrations — you may want to review capacity before accepting more.</span>
         </div>
       )}
@@ -577,13 +578,13 @@ export default async function EventDetailsPage({
             <span><strong className="text-on-surface">{evidenceCount}</strong> evidence {evidenceCount === 1 ? 'record' : 'records'}</span>
             {missingEvidence > 0 && (
               <span className="flex items-center gap-xs text-warning">
-                <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))]" aria-hidden>warning</span>
+                <Icon name="warning" className="text-[calc(1.125rem*var(--text-scale))]" />
                 {missingEvidence} check-in{missingEvidence === 1 ? '' : 's'} without evidence
               </span>
             )}
             {missingEvidence === 0 && attended > 0 && evidenceCount > 0 && (
               <span className="flex items-center gap-xs text-success">
-                <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))]" aria-hidden>check_circle</span>
+                <Icon name="check_circle" className="text-[calc(1.125rem*var(--text-scale))]" />
                 Evidence in sync with check-ins
               </span>
             )}
@@ -621,14 +622,11 @@ export default async function EventDetailsPage({
 // Inline `ti-lock` per the lock policy — tooltip carries the wording.
 function LockIcon() {
   return (
-    <span
-      className="material-symbols-outlined text-[calc(0.875rem*var(--text-scale))] text-on-surface-variant align-middle"
+    <Icon name="lock" className="text-[calc(0.875rem*var(--text-scale))] text-on-surface-variant align-middle"
+      
       title="Locked since registration opened"
       aria-label="Locked since registration opened"
-      role="img"
-    >
-      lock
-    </span>
+      role="img" />
   );
 }
 
@@ -643,30 +641,30 @@ function ActionToolbar({ eventId, lifecycle, writable = true }: { eventId: strin
   return (
     <div className="flex gap-xs flex-wrap">
       <Link href={`/events/${eventId}/edit`} className={outline}>
-        <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>{writable ? 'edit' : 'visibility'}</span>{writable ? 'Edit' : 'View'}
+        <Icon name={writable ? 'edit' : 'visibility'} className="text-[calc(1rem*var(--text-scale))]" />{writable ? 'Edit' : 'View'}
       </Link>
       {showRoster && (
         <>
           <Link href={`/events/${eventId}/registrations`} className={outline}>
-            <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>group</span>Registrations
+            <Icon name="group" className="text-[calc(1rem*var(--text-scale))]" />Registrations
           </Link>
           <Link href={`/events/${eventId}/checkin`} className={lifecycle === 'live' ? live : outline}>
-            <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>how_to_reg</span>Check-in
+            <Icon name="how_to_reg" className="text-[calc(1rem*var(--text-scale))]" />Check-in
           </Link>
         </>
       )}
       {showPublic && (
         <Link href={`/events/${eventId}`} target="_blank" rel="noreferrer" className={outline}>
-          <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>open_in_new</span>Public
+          <Icon name="open_in_new" className="text-[calc(1rem*var(--text-scale))]" />Public
         </Link>
       )}
       {canAnalytics ? (
         <Link href={`/events/${eventId}/analytics`} className={outline}>
-          <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>insights</span>Analytics
+          <Icon name="insights" className="text-[calc(1rem*var(--text-scale))]" />Analytics
         </Link>
       ) : (
         <span className={`${base} border-disabled-line text-disabled-ink cursor-not-allowed`}>
-          <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>insights</span>Analytics (after the event)
+          <Icon name="insights" className="text-[calc(1rem*var(--text-scale))]" />Analytics (after the event)
         </span>
       )}
     </div>

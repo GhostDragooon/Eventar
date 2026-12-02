@@ -11,6 +11,7 @@
 import Link from 'next/link';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Icon } from '@/components/ui/Icon';
 
 export type RecoveryAction = { label: string; href: string; primary?: boolean };
 
@@ -28,7 +29,7 @@ export function NotFoundState({
       <section className="relative w-full max-w-3xl overflow-hidden rounded-card border border-outline-variant bg-surface-container-lowest p-xl text-center shadow-sm">
         <span className="pointer-events-none absolute inset-0 grid place-items-center font-display text-[12rem] text-surface-container-highest" aria-hidden>404</span>
         <div className="relative space-y-md">
-          <span className="material-symbols-outlined text-[40px] text-primary-ink" aria-hidden>travel_explore</span>
+          <Icon name="travel_explore" className="text-[40px] text-primary-ink" />
           <h1 className="font-headline-lg text-headline-lg text-on-surface">{title}</h1>
           <p className="font-body-lg text-body-lg text-on-surface-variant">{description}</p>
           <div className="flex flex-wrap justify-center gap-sm">

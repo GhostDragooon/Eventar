@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Lifecycle } from '@/lib/lifecycle/eventLifecycle';
 import type { LeadingSession } from '@/lib/details/leadingSession';
 import { SectionShell, SectionStub } from './SectionChrome';
+import { Icon } from '@/components/ui/Icon';
 
 type Props = {
   lifecycle: Lifecycle;
@@ -85,9 +86,7 @@ export function FeedbackSection({
             href={`/events/${eventId}/analytics`}
             className="flex min-h-11 items-center gap-sm bg-primary text-on-primary px-lg py-sm rounded-full font-label-md text-label-md hover:opacity-90 transition-opacity"
           >
-            <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))]" aria-hidden>
-              insights
-            </span>
+            <Icon name="insights" className="text-[calc(1.125rem*var(--text-scale))]" />
             View full analytics
           </Link>
           {actionSlot}

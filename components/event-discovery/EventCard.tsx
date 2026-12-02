@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Icon } from '@/components/ui/Icon';
 
 /** Status pill tone. Green is reserved for live/verified per the vault
  *  Frontend Design Standard §2 — never primary blue for a state. */
@@ -83,16 +84,12 @@ export function EventCard({ event, saved = false, onSaveChange, href, onOpen }: 
 
         <div className="flex flex-wrap items-center gap-md font-body-sm text-body-sm text-on-surface-variant">
           <span className="flex items-center gap-xs">
-            <span className="material-symbols-outlined text-[16px]" aria-hidden>
-              calendar_month
-            </span>
+            <Icon name="calendar_month" className="text-[16px]" />
             {event.dateLabel}
           </span>
           {event.venueLabel && (
             <span className="flex items-center gap-xs">
-              <span className="material-symbols-outlined text-[16px]" aria-hidden>
-                location_on
-              </span>
+              <Icon name="location_on" className="text-[16px]" />
               {event.venueLabel}
             </span>
           )}
@@ -151,13 +148,9 @@ export function EventCard({ event, saved = false, onSaveChange, href, onOpen }: 
               onClick={() => onSaveChange(event.id, !saved)}
               className="font-label-md text-label-md text-primary-ink hover:bg-primary-container hover:text-primary-ink"
             >
-              <span
-                className="material-symbols-outlined align-middle text-[18px]"
-                data-fill={saved ? '1' : undefined}
-                aria-hidden
-              >
-                bookmark
-              </span>
+              <Icon name="bookmark" className="align-middle text-[18px]"
+                
+                data-fill={saved ? '1' : undefined} />
               {saved ? 'Saved' : 'Save'}
             </Button>
           )}

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Icon } from '@/components/ui/Icon';
 
 export type PinnedItem = { id: string; label: string; href: string };
 
@@ -17,9 +18,7 @@ export function PinnedItemsList({
     <ol className="divide-y divide-outline-variant rounded-control border border-outline-variant bg-surface-container-lowest">
       {items.map((item, index) => (
         <li key={item.id} className="flex min-h-14 items-center gap-sm p-sm">
-          <span className="material-symbols-outlined text-on-surface-variant" aria-hidden>
-            drag_indicator
-          </span>
+          <Icon name="drag_indicator" className="text-on-surface-variant" />
           <Link href={item.href} className="min-w-0 flex-1 truncate text-on-surface hover:underline outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring">
             {item.label}
           </Link>
@@ -47,9 +46,7 @@ export function PinnedItemsList({
             onClick={() => onRemove(item.id)}
             className="grid size-11 place-items-center rounded-lg text-error hover:bg-error-container outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
           >
-            <span className="material-symbols-outlined" aria-hidden>
-              close
-            </span>
+            <Icon name="close" />
           </button>
         </li>
       ))}

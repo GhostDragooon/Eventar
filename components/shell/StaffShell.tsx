@@ -9,6 +9,7 @@ import { firstName } from '@/lib/name';
 import { ROLE_LABELS } from '@/lib/roleLabels';
 import { signOutAndLeave } from '@/lib/signOut';
 import { Tip } from '@/components/ui/tooltip';
+import { Icon } from '@/components/ui/Icon';
 
 // Organiser shell — rebuilt 2026-08-09 to `docs/plans/2026-07-12-organiser-ia-spec.md`.
 //
@@ -106,7 +107,7 @@ export function NavRow({
           accent ? ' max-md:bg-primary max-md:text-on-primary' : ''
         }`}
       >
-        <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">{icon}</span>
+        <Icon name={icon} className="text-[calc(1.25rem*var(--text-scale))]" />
       </span>
       {/* No `truncate`: at 248px every label fits, and truncating clipped
           "Communications" to "Communicati…" once the Soon chip took its space. */}
@@ -250,9 +251,7 @@ export function StaffShell(props: StaffShellProps) {
                 onClick={signOut}
                 className="nav-item flex w-full items-center gap-sm rounded-full px-md py-sm text-body-sm font-semibold text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface max-md:size-11 max-md:justify-center max-md:p-0"
               >
-                <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]" aria-hidden>
-                  logout
-                </span>
+                <Icon name="logout" className="text-[calc(1.25rem*var(--text-scale))]" />
                 <span className="flex-1 whitespace-nowrap text-left max-md:sr-only">{signingOut ? 'Signing out…' : 'Sign out'}</span>
               </button>
               {signOutError && (

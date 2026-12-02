@@ -2,7 +2,7 @@
 //   heights: every button and field is 44px; the two door actions use Button size="door" (56px)
 //   text:    page title, 20, 16, 14, 12, through the --text-* tokens
 //   labels:  sentence case
-// Icon lines (material-symbols) set a glyph size, not a text size.
+// Icon lines (<Icon>, or a material-symbols fallback span) set a glyph size, not a text size.
 import { readFile, readdir } from "node:fs/promises";
 import { extname, join, relative } from "node:path";
 import process from "node:process";
@@ -35,6 +35,7 @@ const lineRules = [
 const allowed = (file, line) =>
   /^\s*(\/\/|\*|\/\*|\{\/\*)/.test(line) ||
   line.includes("material-symbols") ||
+  line.includes("<Icon ") ||
   line.includes("text-[12rem]") ||
   (/(?:ScanAndManual|checkin\/confirm\/page)\.tsx$/.test(file) && line.includes("font-mono")) ||
   /country_code must be/.test(line);

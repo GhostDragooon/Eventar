@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/Icon';
 
 export type WizardStep = {
   id: string;
@@ -43,9 +44,7 @@ export function EventWizardStepIndicator({
               className={`grid size-8 shrink-0 place-items-center rounded-full font-label-md text-label-md ${circleClasses}`}
             >
               {isCompleted ? (
-                <span className="material-symbols-outlined text-[16px]" aria-hidden>
-                  check
-                </span>
+                <Icon name="check" className="text-[16px]" />
               ) : (
                 index + 1
               )}

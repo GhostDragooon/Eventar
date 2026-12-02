@@ -11,6 +11,7 @@ import {
 } from '@/components/event-discovery/EventDateTimeRangePicker';
 import { EventWizardStepIndicator, type WizardStep } from './EventWizardStepIndicator';
 import { formatMinutes12h } from './TimePicker15';
+import { Icon } from '@/components/ui/Icon';
 
 export type CreateEventWizardValue = {
   title: string;
@@ -159,9 +160,7 @@ export function CreateEventWizard({ value, onChange, onReady }: Props) {
               role="alert"
               className="font-body-md text-body-md text-error bg-error-container border border-error-container rounded-lg px-md py-sm flex items-start gap-sm"
             >
-              <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>
-                warning
-              </span>
+              <Icon name="warning" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
               <span>{basicsError}</span>
             </p>
           )}

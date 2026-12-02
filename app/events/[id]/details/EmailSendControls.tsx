@@ -4,6 +4,7 @@ import { useId, useState, useTransition } from 'react';
 import { sendReminderForEvent, sendSurveyInviteForEvent } from './emailActions';
 import { composeSendMessage } from '@/lib/emailSendSummary';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { Icon } from '@/components/ui/Icon';
 
 type Kind = 'reminder' | 'survey';
 
@@ -61,7 +62,7 @@ export function EmailSendControls({
       <div className="flex gap-sm flex-wrap">
         {showReminder && (
           <button type="button" onClick={() => requestSend('reminder')} disabled={pending} className={btn}>
-            <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>notifications</span>
+            <Icon name="notifications" className="text-[calc(1rem*var(--text-scale))]" />
             {active === 'reminder' && pending ? 'Sending…' : 'Send reminders now'}
           </button>
         )}
@@ -73,7 +74,7 @@ export function EmailSendControls({
             aria-describedby={nobodyToSurvey ? reasonId : undefined}
             className={btn}
           >
-            <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>reviews</span>
+            <Icon name="reviews" className="text-[calc(1rem*var(--text-scale))]" />
             {active === 'survey' && pending ? 'Sending…' : 'Send survey invites'}
           </button>
         )}

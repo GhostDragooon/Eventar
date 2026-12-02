@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/Icon';
 
 export function ShareLinkControl({
   label,
@@ -31,7 +32,7 @@ export function ShareLinkControl({
         className="flex min-h-11 w-full items-center justify-between px-md text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <span>{label}</span>
-        <span className="material-symbols-outlined" aria-hidden>{expanded ? 'expand_less' : 'expand_more'}</span>
+        <Icon name={expanded ? 'expand_less' : 'expand_more'} />
       </button>
       {expanded && (
         <div className="space-y-md border-t border-outline-variant p-md">

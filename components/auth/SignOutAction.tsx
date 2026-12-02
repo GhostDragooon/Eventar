@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/Icon';
 
 /** `signOut` resolves to an error message to show, or null when it has left the page (see lib/signOut.ts). */
 export function SignOutAction({ signOut }: { signOut: () => Promise<string | null> }) {
@@ -21,7 +22,7 @@ export function SignOutAction({ signOut }: { signOut: () => Promise<string | nul
         }
         className="font-label-md text-label-md"
       >
-        <span className="material-symbols-outlined mr-xs align-middle text-[18px]" aria-hidden>logout</span>
+        <Icon name="logout" className="mr-xs align-middle text-[18px]" />
         {pending ? 'Signing out…' : 'Sign out'}
       </Button>
       {error && (

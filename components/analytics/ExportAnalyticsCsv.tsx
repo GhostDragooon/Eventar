@@ -3,6 +3,7 @@
 import type { Distribution } from '@/lib/analytics/countBySlug';
 import { Button } from '@/components/ui/button';
 import { csvEscape } from '@/lib/csv';
+import { Icon } from '@/components/ui/Icon';
 
 // One-click CSV export of the post-event review: funnel counts + every
 // question's distribution. Client-side blob — the numbers are already on the
@@ -42,7 +43,7 @@ export function ExportAnalyticsCsv({
       onClick={download}
       className="gap-xs font-label-md text-label-md py-sm px-lg shrink-0"
     >
-      <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))]" aria-hidden>download</span>
+      <Icon name="download" className="text-[calc(1.125rem*var(--text-scale))]" />
       Export CSV
     </Button>
   );

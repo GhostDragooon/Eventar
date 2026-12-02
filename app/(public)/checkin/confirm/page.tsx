@@ -10,6 +10,7 @@ import { PublicShell } from '@/components/shell/PublicShell';
 import { getAccountMenuState } from '@/app/account/actions';
 import ConfirmButton from './ConfirmButton';
 import { CHECKIN_OPEN_MINUTES } from '@/lib/lifecycle/eventLifecycle';
+import { Icon } from '@/components/ui/Icon';
 
 export const metadata = {
   title: 'Your check-in pass',
@@ -500,7 +501,7 @@ function CheckedInView({
           className="inline-flex items-center justify-center w-[4.5rem] h-[4.5rem] rounded-full bg-[color:var(--success)] text-white shadow-[0_0_0_8px_rgba(22,163,74,0.15)]"
           aria-hidden
         >
-          <span className="material-symbols-outlined text-[calc(2.5rem*var(--text-scale))]">check</span>
+          <Icon name="check" className="text-[calc(2.5rem*var(--text-scale))]" />
         </span>
         <h1 className="font-headline-lg text-headline-lg text-on-surface m-0">You’re checked in.</h1>
         {(checkInAt || via) && (
@@ -524,7 +525,7 @@ function CheckedInView({
           aria-live="polite"
           className="font-body-md text-body-md text-on-success-container bg-success-container border border-success-container rounded-lg px-md py-sm flex items-start gap-sm m-0"
         >
-          <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden data-fill="1">check_circle</span>
+          <Icon name="check_circle" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
           <span className="flex-1"><abbr title="Continuing medical education">CME</abbr>/<abbr title="Continuing professional development">CPD</abbr> points recorded.</span>
         </p>
       )}
@@ -534,7 +535,7 @@ function CheckedInView({
           aria-live="polite"
           className="font-body-md text-body-md text-on-surface-variant bg-surface-container border border-outline-variant rounded-lg px-md py-sm flex items-start gap-sm m-0"
         >
-          <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>info</span>
+          <Icon name="info" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
           <span className="flex-1">
             CME/CPD points are pending.{' '}
             {/* H1 — signed-in visitors go straight to the claim page; only
@@ -560,7 +561,7 @@ function CheckedInView({
           aria-live="polite"
           className="font-body-md text-body-md text-on-surface-variant bg-surface-container border border-outline-variant rounded-lg px-md py-sm flex items-start gap-sm m-0"
         >
-          <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>info</span>
+          <Icon name="info" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
           <span className="flex-1">
             {/* H7 — 'missing' isn't one thing. For a signed-in attendee it
                 most often means an F1–F5 gate failed (profile, licence,

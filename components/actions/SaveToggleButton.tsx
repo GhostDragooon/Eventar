@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Icon } from '@/components/ui/Icon';
 
 export function SaveToggleButton({
   saved,
@@ -33,12 +34,8 @@ export function SaveToggleButton({
         className={cn('gap-xs', saved && 'bg-success-container text-on-success-container hover:bg-success-container/90')}
       >
         <span className="icon-swap">
-          <span className="material-symbols-outlined" data-state={saved ? 'out' : 'in'} aria-hidden>
-            bookmark
-          </span>
-          <span className="material-symbols-outlined [font-variation-settings:'FILL'_1]" data-state={saved ? 'in' : 'out'} aria-hidden>
-            bookmark
-          </span>
+          <Icon name="bookmark"  data-state={saved ? 'out' : 'in'} />
+          <Icon name="bookmark" className="[font-variation-settings:'FILL'_1]"  data-state={saved ? 'in' : 'out'} />
         </span>
         {pending ? 'Saving…' : saved ? 'Saved' : 'Save'}
       </Button>

@@ -18,6 +18,7 @@
 
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { Icon } from '@/components/ui/Icon';
 
 const POINTS = [
   {
@@ -80,7 +81,7 @@ export function WhyEventar() {
             const linkContent = (
               <>
                 {p.linkLabel}
-                <span className="material-symbols-outlined text-[calc(0.9375rem*var(--text-scale))]" aria-hidden>arrow_forward</span>
+                <Icon name="arrow_forward" className="text-[calc(0.9375rem*var(--text-scale))]" />
               </>
             );
 
@@ -122,7 +123,7 @@ export function WhyEventar() {
                       the font's own line-height metrics. Split like HowItWorks'
                       circle+glyph pair (components/landing/HowItWorks.tsx:135-138)
                       so the grid has an actual child to center. */}
-                  <span className="material-symbols-outlined">{p.icon}</span>
+                  <Icon name={p.icon} />
                 </div>
 
                 <div className="relative mt-auto">

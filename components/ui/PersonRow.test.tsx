@@ -43,13 +43,13 @@ describe('PersonRow', () => {
   // Ivan, 2026-11-30, pick 4A: an arrow says the row opens, and copying text leaves it as it is.
   it('shows an arrow that turns over when the row opens, not read aloud and hidden from the breakpoint up', () => {
     setup();
-    const arrow = screen.getByText('expand_more');
+    const arrow = document.querySelector('[data-icon="expand_more"]')!;
     expect(arrow.getAttribute('aria-hidden')).toBe('true');
     expect(arrow.classList.contains('lg:hidden')).toBe(true);
     // A copy from name to email must not carry the icon's word (review pick 3A).
     expect(arrow.classList.contains('select-none')).toBe(true);
     fireEvent.click(screen.getByRole('button'));
-    expect(arrow.textContent).toBe('expand_less');
+    expect(document.querySelector('[data-icon="expand_less"]')).not.toBeNull();
   });
 
   it('ignores a click that ends a text selection in the row, but not a selection elsewhere', () => {
@@ -81,9 +81,9 @@ describe('PersonRow', () => {
     const email = screen.getByText('alex@example.invalid');
     const button = screen.getByRole('button');
     const selection = vi.spyOn(window, 'getSelection').mockReturnValue({ isCollapsed: false, anchorNode: email.firstChild } as unknown as Selection);
-    fireEvent.click(screen.getByText('expand_more'), { detail: 1 });
+    fireEvent.click(document.querySelector('[data-icon="expand_more"]')!, { detail: 1 });
     expect(button.getAttribute('aria-expanded')).toBe('true');
-    fireEvent.click(screen.getByText('expand_less'), { detail: 1 });
+    fireEvent.click(document.querySelector('[data-icon="expand_less"]')!, { detail: 1 });
     expect(button.getAttribute('aria-expanded')).toBe('false');
     selection.mockRestore();
   });
@@ -106,6 +106,6 @@ describe('PersonRow', () => {
     expect(email.classList.contains(`${until}:hidden`)).toBe(true);
     expect(screen.getByRole('button').classList.contains(`${until}:hidden`)).toBe(true);
     expect(screen.getByText('Alex Wong').classList.contains(`max-${until}:truncate`)).toBe(true);
-    expect(screen.getByText('expand_more').classList.contains(`${until}:hidden`)).toBe(true);
+    expect(document.querySelector('[data-icon="expand_more"]')!.classList.contains(`${until}:hidden`)).toBe(true);
   });
 });

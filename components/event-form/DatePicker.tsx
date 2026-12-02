@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '@/components/ui/Icon';
 
 /**
  * Calendar-grid date picker per the New Event Setup mockup.
@@ -113,9 +114,7 @@ export function DatePicker({
           <span className={selected === null ? 'font-body-md text-body-md text-outline' : 'font-body-md text-body-md text-on-surface'}>
             {selected === null ? placeholder : formatDateLong(selected)}
           </span>
-          <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant" aria-hidden>
-            calendar_month
-          </span>
+          <Icon name="calendar_month" className="text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant" />
         </button>
       )}
 
@@ -138,7 +137,7 @@ export function DatePicker({
                 aria-label="Previous month"
                 className="w-11 h-11 rounded-full hover:bg-surface-container-high transition-colors flex items-center justify-center text-on-surface-variant"
               >
-                <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]" aria-hidden>chevron_left</span>
+                <Icon name="chevron_left" className="text-[calc(1.25rem*var(--text-scale))]" />
               </button>
               <button
                 type="button"
@@ -146,7 +145,7 @@ export function DatePicker({
                 aria-label="Next month"
                 className="w-11 h-11 rounded-full hover:bg-surface-container-high transition-colors flex items-center justify-center text-on-surface-variant"
               >
-                <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]" aria-hidden>chevron_right</span>
+                <Icon name="chevron_right" className="text-[calc(1.25rem*var(--text-scale))]" />
               </button>
             </div>
           </div>

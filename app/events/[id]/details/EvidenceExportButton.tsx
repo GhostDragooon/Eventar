@@ -14,6 +14,7 @@
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { exportEventEvidence } from './exportEvidenceActions';
+import { Icon } from '@/components/ui/Icon';
 
 type State =
   | { kind: 'idle' }
@@ -70,7 +71,7 @@ export function EvidenceExportButton({
   return (
     <div className="space-y-2">
       <Button type="button" onClick={onClick} disabled={disabled || isLoading} className="gap-xs">
-        <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))]" aria-hidden>download</span>
+        <Icon name="download" className="text-[calc(1.125rem*var(--text-scale))]" />
         {isLoading ? 'Preparing…' : 'Evidence (JSON + CSV)'}
       </Button>
       {help && (
@@ -83,7 +84,7 @@ export function EvidenceExportButton({
           }
         >
           {state.kind === 'error' && (
-            <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>warning</span>
+            <Icon name="warning" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
           )}
           {help}
         </p>

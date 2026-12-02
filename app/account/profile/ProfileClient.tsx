@@ -30,6 +30,7 @@ import type {
 } from '../schema';
 import type { ControlledListOption } from '../complete/schema';
 import { isSignedOutError, signedOutCopy } from '../signedOutCopy';
+import { Icon } from '@/components/ui/Icon';
 
 type Status =
   | null
@@ -372,9 +373,7 @@ export function ProfileClient({
             : 'font-body-md text-body-md text-on-surface-variant bg-surface-container border border-outline-variant rounded-lg px-md py-sm flex items-start gap-sm'
         }
       >
-        <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>
-          {gatesReady ? 'check_circle' : 'info'}
-        </span>
+        <Icon name={gatesReady ? 'check_circle' : 'info'} className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
         <span className="flex-1">
           {gatesReady ? (
             <>
@@ -602,7 +601,7 @@ export function ProfileClient({
             aria-hidden
             className="w-10 h-10 rounded-full bg-primary-fixed text-primary-ink flex items-center justify-center"
           >
-            <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">verified</span>
+            <Icon name="verified" className="text-[calc(1.25rem*var(--text-scale))]" />
           </div>
           <h2 className="font-headline-sm text-title-lg text-on-surface">Licences</h2>
         </div>
@@ -663,7 +662,7 @@ export function ProfileClient({
             role="status"
             className="mt-md font-body-md text-body-md text-on-surface-variant bg-surface-container border border-outline-variant rounded-lg px-md py-sm flex items-start gap-sm"
           >
-            <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>info</span>
+            <Icon name="info" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
             <span className="flex-1">
               No accrediting bodies are open for self-declare right now. Please
               contact the event organiser.
@@ -755,7 +754,7 @@ export function ProfileClient({
                   aria-label={`Remove ${a.institution_name}`}
                   className="shrink-0 text-on-surface-variant hover:text-on-surface"
                 >
-                  <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))]" aria-hidden>close</span>
+                  <Icon name="close" className="text-[calc(1.125rem*var(--text-scale))]" />
                 </button>
               </li>
             ))}
@@ -797,7 +796,7 @@ export function ProfileClient({
                   aria-label={`Remove ${m.society_label ?? m.society_code}`}
                   className="shrink-0 text-on-surface-variant hover:text-on-surface"
                 >
-                  <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))]" aria-hidden>close</span>
+                  <Icon name="close" className="text-[calc(1.125rem*var(--text-scale))]" />
                 </button>
               </li>
             ))}
@@ -881,7 +880,7 @@ function SectionCard({
           aria-hidden
           className="w-10 h-10 rounded-full bg-primary-fixed text-primary-ink flex items-center justify-center"
         >
-          <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">{icon}</span>
+          <Icon name={icon} className="text-[calc(1.25rem*var(--text-scale))]" />
         </div>
         <h2 className="font-headline-sm text-title-lg text-on-surface">{title}</h2>
       </div>

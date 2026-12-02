@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/Icon';
 
 export function RetryFeedback({
   message,
@@ -13,7 +14,7 @@ export function RetryFeedback({
 }) {
   return (
     <div role="alert" className="flex flex-wrap items-center gap-md rounded-control bg-error-container p-md text-on-error-container">
-      <span className="material-symbols-outlined" aria-hidden>error</span>
+      <Icon name="error" />
       <p className="min-w-0 flex-1">{message}</p>
       <Button type="button" variant="outline" disabled={pending} onClick={onRetry} className="border-error text-error">
         {pending ? 'Retrying…' : 'Retry'}

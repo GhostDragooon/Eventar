@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useDraftDirty, useDraftSaved } from '@/lib/draftDirty';
+import { Icon } from '@/components/ui/Icon';
 
 // UX-01 pick c1. After Save draft the browser moves to this page, so the page has to say the draft is saved
 // (`savedOnLoad`, from `?saved=1`). It also confirms a later Save changes, and turns into a plain notice the
@@ -43,7 +44,7 @@ export function DraftSavedBanner({
       )}
       {showSaved && (
         <p className="flex items-start gap-sm rounded-lg border border-success-container bg-success-container px-md py-sm font-body-md text-body-md text-on-success-container">
-          <span className="material-symbols-outlined mt-[0.125rem] text-[calc(1.125rem*var(--text-scale))]" aria-hidden data-fill="1">check_circle</span>
+          <Icon name="check_circle" className="mt-[0.125rem] text-[calc(1.125rem*var(--text-scale))]" />
           <span className="min-w-0 flex-1">
             {canPublish ? (
               <>

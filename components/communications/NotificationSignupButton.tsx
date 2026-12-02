@@ -13,6 +13,7 @@ import { useId, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
+import { Icon } from '@/components/ui/Icon';
 
 export type SignupResult = { ok: true } | { error: string };
 
@@ -38,7 +39,7 @@ export function NotificationSignupButton({ onSubscribe }: { onSubscribe: (email:
   if (!expanded) {
     return (
       <Button type="button" onClick={() => setExpanded(true)} className="gap-xs">
-        <span className="material-symbols-outlined" aria-hidden>notifications</span>
+        <Icon name="notifications" />
         Get updates
       </Button>
     );
@@ -51,7 +52,7 @@ export function NotificationSignupButton({ onSubscribe }: { onSubscribe: (email:
       <Button type="button" disabled={pending} onClick={submit}>{pending ? 'Submitting…' : 'Subscribe'}</Button>
       <Tip label="Close signup">
         <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Close signup" onClick={() => setExpanded(false)}>
-          <span className="material-symbols-outlined" aria-hidden>close</span>
+          <Icon name="close" />
         </Button>
       </Tip>
       {status && <p role={status === 'Subscribed.' ? 'status' : 'alert'} className={status === 'Subscribed.' ? 'w-full text-success' : 'w-full text-error'}>{status}</p>}

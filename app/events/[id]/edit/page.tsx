@@ -25,6 +25,7 @@ import NewEventForm, {
   type SubmitPayload,
 } from '@/app/events/new/NewEventForm';
 import type { BlockKind, TopicDraft } from '@/components/event-form/AgendaSection';
+import { Icon } from '@/components/ui/Icon';
 
 export const metadata = {
   title: 'Edit event',
@@ -418,7 +419,7 @@ export default async function StaffEventEditPage({
                   className="inline-flex items-center gap-xs font-label-md text-label-md text-primary-ink hover:underline"
                 >
                   View public page
-                  <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>open_in_new</span>
+                  <Icon name="open_in_new" className="text-[calc(1rem*var(--text-scale))]" />
                 </Link>
               </ActionCard>
 
@@ -432,7 +433,7 @@ export default async function StaffEventEditPage({
                   className="inline-flex items-center gap-xs font-label-md text-label-md text-primary-ink hover:underline"
                 >
                   View details
-                  <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>arrow_forward</span>
+                  <Icon name="arrow_forward" className="text-[calc(1rem*var(--text-scale))]" />
                 </Link>
               </ActionCard>
 
@@ -446,7 +447,7 @@ export default async function StaffEventEditPage({
                   className="inline-flex items-center gap-xs font-label-md text-label-md text-primary-ink hover:underline"
                 >
                   View analytics
-                  <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>arrow_forward</span>
+                  <Icon name="arrow_forward" className="text-[calc(1rem*var(--text-scale))]" />
                 </Link>
               </ActionCard>
 
@@ -464,7 +465,7 @@ export default async function StaffEventEditPage({
                     className="inline-flex items-center gap-xs font-label-md text-label-md text-primary-ink hover:underline"
                   >
                     View poster
-                    <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>open_in_new</span>
+                    <Icon name="open_in_new" className="text-[calc(1rem*var(--text-scale))]" />
                   </Link>
                 </div>
               </ActionCard>
@@ -653,7 +654,7 @@ function Section({
     <section className="bg-surface-container-lowest border border-outline-variant rounded-card p-lg shadow-sm">
       <div className="flex items-center gap-md mb-md">
         <div aria-hidden className={`w-10 h-10 rounded-full flex items-center justify-center ${iconBg} ${iconColor}`}>
-          <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">{icon}</span>
+          <Icon name={icon} className="text-[calc(1.25rem*var(--text-scale))]" />
         </div>
         <h2 className="font-headline-sm text-title-lg text-on-surface">{title}</h2>
       </div>
@@ -676,9 +677,7 @@ function ActionCard({
   return (
     <div className="bg-surface-container-lowest border border-outline-variant rounded-card p-md shadow-sm">
       <div className="flex items-start gap-sm mb-sm">
-        <span className="material-symbols-outlined text-primary-ink text-[calc(1.25rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>
-          {icon}
-        </span>
+        <Icon name={icon} className="text-primary-ink text-[calc(1.25rem*var(--text-scale))] mt-[0.125rem]" />
         <div className="flex-1 min-w-0">
           <h3 className="font-title-lg text-body-lg text-on-surface leading-tight">{title}</h3>
           <p className="font-body-md text-label-md text-on-surface-variant mt-xs">{body}</p>

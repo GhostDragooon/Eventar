@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '@/components/ui/Icon';
 
 // Live-only sticky strip — Design Session Log §"For-show vs for-use":
 // carries the live state + primary CTA THROUGH SCROLL. At rest the header +
@@ -83,7 +84,7 @@ export function StickyLiveBar({
             tabIndex={pinned ? 0 : -1}
             className="inline-flex items-center gap-xs bg-primary text-on-primary px-md py-[0.375rem] rounded-full text-label-md font-semibold hover:opacity-90 transition-opacity shrink-0"
           >
-            <span className="material-symbols-outlined text-[calc(0.9375rem*var(--text-scale))]" aria-hidden>group</span>
+            <Icon name="group" className="text-[calc(0.9375rem*var(--text-scale))]" />
             Open check-in →
           </Link>
         </div>

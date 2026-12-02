@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/Sheet';
 import { useIsMobile } from '@/lib/useIsMobile';
+import { Icon } from '@/components/ui/Icon';
 
 export type Workspace = { id: string; name: string; description?: string };
 
@@ -127,9 +128,7 @@ export function WorkspaceSwitcher({
               >
                 <span>{workspace.name}</span>
                 {workspace.id === currentId && (
-                  <span className="material-symbols-outlined text-success" aria-hidden>
-                    check
-                  </span>
+                  <Icon name="check" className="text-success" />
                 )}
               </button>
             ))}
@@ -161,9 +160,7 @@ export function WorkspaceSwitcher({
           <strong className="block text-on-surface">{current?.name ?? 'Select workspace'}</strong>
           <small className="text-on-surface-variant">{current?.description}</small>
         </span>
-        <span className="material-symbols-outlined" aria-hidden>
-          expand_more
-        </span>
+        <Icon name="expand_more" />
       </Button>
 
       {open && !mobile && (

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/Icon';
 
 export type ComboboxOption = { id: string; label: string };
 
@@ -77,7 +78,7 @@ export function MultiSelectCombobox({
               >
                 <span>{option.label}</span>
                 {selected.includes(option.id) && (
-                  <span className="material-symbols-outlined text-success" aria-hidden>check</span>
+                  <Icon name="check" className="text-success" />
                 )}
               </button>
             </li>

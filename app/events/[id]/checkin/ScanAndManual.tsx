@@ -5,6 +5,7 @@ import { isValidRegistrationCode } from '@/lib/registrationCode';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/Dialog';
 import { shake } from '@/lib/motion/shake';
+import { Icon } from '@/components/ui/Icon';
 
 /**
  * Check-in entry (E.4). Two peer actions — scan a badge, or type the code —
@@ -68,9 +69,7 @@ export function ScanAndManual({
           aria-describedby={closedMessage ? 'checkin-closed-note' : undefined}
           className="w-full gap-sm text-body-lg font-semibold"
         >
-          <span className="material-symbols-outlined text-[calc(1.375rem*var(--text-scale))]" aria-hidden>
-            qr_code_scanner
-          </span>
+          <Icon name="qr_code_scanner" className="text-[calc(1.375rem*var(--text-scale))]" />
           Scan badge
         </Button>
 
@@ -83,9 +82,7 @@ export function ScanAndManual({
           aria-describedby={closedMessage ? 'checkin-closed-note' : undefined}
           className="w-full gap-sm text-body-lg font-semibold"
         >
-          <span className="material-symbols-outlined text-[calc(1.375rem*var(--text-scale))]" aria-hidden>
-            keyboard
-          </span>
+          <Icon name="keyboard" className="text-[calc(1.375rem*var(--text-scale))]" />
           Enter code
         </Button>
 
@@ -99,9 +96,7 @@ export function ScanAndManual({
             aria-describedby={walkIn.disabled ? 'checkin-closed-note' : undefined}
             className="w-full gap-sm text-body-lg font-semibold"
           >
-            <span className="material-symbols-outlined text-[calc(1.375rem*var(--text-scale))]" aria-hidden>
-              person_add
-            </span>
+            <Icon name="person_add" className="text-[calc(1.375rem*var(--text-scale))]" />
             Walk-in
           </Button>
         )}
@@ -211,9 +206,9 @@ function ManualCodeDialog({
           }
         >
           <span className="icon-swap">
-            <span className="material-symbols-outlined" aria-hidden data-state={state.kind !== 'ok' && state.kind !== 'error' ? 'in' : 'out'}>keyboard</span>
-            <span className="material-symbols-outlined" aria-hidden data-fill="1" data-state={state.kind === 'ok' ? 'in' : 'out'}>check_circle</span>
-            <span className="material-symbols-outlined" aria-hidden data-state={state.kind === 'error' ? 'in' : 'out'}>error</span>
+            <Icon name="keyboard" data-state={state.kind !== 'ok' && state.kind !== 'error' ? 'in' : 'out'} />
+            <Icon name="check_circle" data-state={state.kind === 'ok' ? 'in' : 'out'} />
+            <Icon name="error" data-state={state.kind === 'error' ? 'in' : 'out'} />
           </span>
         </div>
 

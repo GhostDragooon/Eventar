@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { supabaseBrowser } from '@/lib/supabase/browser';
+import { Icon } from '@/components/ui/Icon';
 
 // Wave 3 — hero background uploader. Uploads directly to the
 // event-hero-images bucket via the browser Supabase client (authenticated
@@ -147,9 +148,7 @@ export function HeroImageSection({ value, onChange, eventId }: Props) {
           onClick={() => fileInputRef.current?.click()}
           disabled={uploading}
         >
-          <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mr-xs" aria-hidden>
-            image
-          </span>
+          <Icon name="image" className="text-[calc(1.125rem*var(--text-scale))] mr-xs" />
           {uploading ? 'Uploading…' : 'Upload hero image'}
         </Button>
       )}

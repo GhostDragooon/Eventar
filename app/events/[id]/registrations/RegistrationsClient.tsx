@@ -6,6 +6,8 @@ import { Dialog } from '@/components/ui/Dialog';
 import { EmptyState } from '@/components/help/EmptyState';
 import { setRegistrationRole, removeRegistrationRole } from '../details/multiBodyActions';
 import { updateRegistrationContact } from './actions';
+import { Icon } from '@/components/ui/Icon';
+import { cn } from '@/lib/utils';
 
 type Role = 'chair' | 'presenter';
 type Status = 'registered' | 'attended' | 'cancelled';
@@ -323,12 +325,7 @@ function RoleChips({
         }`}
       >
         {(saving || has) && (
-          <span
-            className={`material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] ${saving ? 'animate-spin leading-none motion-reduce:animate-none' : ''}`}
-            aria-hidden="true"
-          >
-            {saving ? 'progress_activity' : 'check'}
-          </span>
+          <Icon name={saving ? 'progress_activity' : 'check'} className={cn('text-[calc(1.125rem*var(--text-scale))]', saving && 'animate-spin leading-none motion-reduce:animate-none')} />
         )}
         {role}
       </button>

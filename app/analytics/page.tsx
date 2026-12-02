@@ -8,6 +8,7 @@ import { formatInTz } from '@/lib/tz';
 import { ownEvents } from '@/app/dashboard/data';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Icon } from '@/components/ui/Icon';
 
 export const metadata = {
   title: 'History',
@@ -120,7 +121,7 @@ export default async function AnalyticsIndexPage() {
                     {e.responses} response{e.responses === 1 ? '' : 's'}
                   </p>
                 </div>
-                <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant shrink-0" aria-hidden>insights</span>
+                <Icon name="insights" className="text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant shrink-0" />
               </Link>
             </li>
           ))}

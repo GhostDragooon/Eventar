@@ -8,6 +8,7 @@
  */
 
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/Icon';
 
 export function UploadActionButton({
   count,
@@ -20,7 +21,7 @@ export function UploadActionButton({
 }) {
   return (
     <Button type="button" variant="outline" disabled={disabled} onClick={onChoose} className="gap-xs px-lg">
-      <span className="material-symbols-outlined" aria-hidden>upload_file</span>
+      <Icon name="upload_file" />
       Choose files
       {count > 0 && <span className="ml-xs rounded-full bg-primary-container px-xs text-on-primary-container">{count}</span>}
     </Button>

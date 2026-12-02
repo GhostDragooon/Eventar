@@ -14,6 +14,7 @@
 import { useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
+import { Icon } from '@/components/ui/Icon';
 
 export type SelectedFile = { id: string; file: File };
 
@@ -68,7 +69,7 @@ export function MultiFileUpload({
         onClick={() => inputRef.current?.click()}
         className="flex min-h-40 w-full flex-col items-center justify-center rounded-control border border-dashed border-outline bg-surface-container-low p-lg text-center text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
-        <span className="material-symbols-outlined text-[32px] text-primary-ink" aria-hidden>cloud_upload</span>
+        <Icon name="cloud_upload" className="text-[32px] text-primary-ink" />
         <strong>Choose evidence files</strong>
         <span className="text-on-surface-variant">Up to {maxFiles} files. The host defines accepted types and size limits.</span>
       </button>
@@ -76,14 +77,14 @@ export function MultiFileUpload({
         <ul className="divide-y divide-outline-variant" aria-label="Selected files">
           {files.map((item) => (
             <li key={item.id} className="flex items-center gap-sm py-sm">
-              <span className="material-symbols-outlined text-on-surface-variant" aria-hidden>description</span>
+              <Icon name="description" className="text-on-surface-variant" />
               <span className="min-w-0 flex-1">
                 <Tip label={item.file.name}><strong className="flex min-w-0 text-on-surface"><NameMiddle name={item.file.name} /></strong></Tip>
                 <small className="text-on-surface-variant">{formatBytes(item.file.size)}</small>
               </span>
               <Tip label="Remove file">
                 <Button type="button" variant="ghost" size="icon" className="size-11 text-error" aria-label={`Remove ${item.file.name}`} onClick={() => remove(item.id)}>
-                  <span className="material-symbols-outlined" aria-hidden>close</span>
+                  <Icon name="close" />
                 </Button>
               </Tip>
             </li>

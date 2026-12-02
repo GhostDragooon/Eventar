@@ -18,8 +18,9 @@ describe('Participants on a phone', () => {
       />,
     );
     const cells = within(screen.getAllByRole('row')[1]).getAllByRole('cell');
-    // The arrow that says the row opens sits between the name and the email (pick 4A, 2026-11-30).
-    expect(cells[0].textContent).toBe('Alex Wongexpand_morealex@example.invalid');
+    // The arrow that says the row opens (an icon, no text) sits in the first cell with the name and the email (pick 4A, 2026-11-30).
+    expect(cells[0].textContent).toBe('Alex Wongalex@example.invalid');
+    expect(cells[0].querySelector('[data-icon="expand_more"]')).not.toBeNull();
     expect(within(cells[0]).getByText('alex@example.invalid').classList.contains('lg:hidden')).toBe(true);
     const phone = cells.find((c) => c.classList.contains('lg:hidden'))!;
     expect(phone.textContent).toBe('1 event0 attended');

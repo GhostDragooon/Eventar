@@ -1,3 +1,4 @@
+import { Icon } from '@/components/ui/Icon';
 /**
  * BLOCK-ARCHITECTURE GATED — see UploadActionButton.tsx header. Library-only
  * until B6 (Stage 13).
@@ -16,7 +17,7 @@ export function FileSubmissionStatus({ state, message }: { state: FileSubmission
   const [icon, style, label] = CONFIG[state];
   return (
     <div role={state === 'rejected' ? 'alert' : 'status'} className={`flex items-start gap-sm rounded-control p-md ${style}`}>
-      <span className="material-symbols-outlined" aria-hidden>{icon}</span>
+      <Icon name={icon} />
       <span>
         <strong className="block">{label}</strong>
         {message && <span>{message}</span>}

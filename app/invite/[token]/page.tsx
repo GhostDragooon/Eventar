@@ -10,6 +10,7 @@ import { supabaseBrowser } from '@/lib/supabase/browser';
 import { signOutAndLeave } from '@/lib/signOut';
 import { acceptInvite } from './actions';
 import { INVALID_INVITE_LINK, isInviteToken } from './linkFailure';
+import { Icon } from '@/components/ui/Icon';
 
 type View =
   | { kind: 'ready' }
@@ -140,9 +141,7 @@ export default function InviteAcceptPage() {
   if (error?.final) {
     return (
       <InviteFrame>
-        <span className="material-symbols-outlined text-[48px] text-on-surface-variant mb-md" aria-hidden>
-          {error.alreadyMember ? 'group' : 'link_off'}
-        </span>
+        <Icon name={error.alreadyMember ? 'group' : 'link_off'} className="text-[48px] text-on-surface-variant mb-md" />
         <h1 ref={headingRef} tabIndex={-1} className="font-headline-lg text-headline-lg text-on-surface mb-sm text-balance outline-none">
           {error.alreadyMember ? "You’re already on this team" : "This invite can’t be used"}
         </h1>
@@ -173,7 +172,7 @@ export default function InviteAcceptPage() {
   if (view.kind === 'success') {
     return (
       <InviteFrame token={token}>
-        <span className="material-symbols-outlined text-[48px] text-success mb-md" aria-hidden>check_circle</span>
+        <Icon name="check_circle" className="text-[48px] text-success mb-md" />
         <h1 ref={headingRef} tabIndex={-1} className="font-headline-lg text-headline-lg text-on-surface mb-sm text-balance outline-none">You’re in!</h1>
         <p className="font-body-lg text-body-lg text-on-surface-variant mb-lg [overflow-wrap:anywhere]">
           You’ve joined <strong>{view.orgName}</strong>
@@ -189,7 +188,7 @@ export default function InviteAcceptPage() {
   if (view.kind === 'confirm') {
     return (
       <InviteFrame token={token}>
-        <span className="material-symbols-outlined text-[48px] text-primary mb-md" aria-hidden>info</span>
+        <Icon name="info" className="text-[48px] text-primary mb-md" />
         <h1 ref={headingRef} tabIndex={-1} className="font-headline-lg text-headline-lg text-on-surface mb-md text-balance outline-none">
           This email already has practitioner records
         </h1>
@@ -221,7 +220,7 @@ export default function InviteAcceptPage() {
 
   return (
     <InviteFrame token={token}>
-      <span className="material-symbols-outlined text-[48px] text-primary mb-md" aria-hidden>group_add</span>
+      <Icon name="group_add" className="text-[48px] text-primary mb-md" />
       <h1 className="font-headline-lg text-headline-lg text-on-surface mb-sm text-balance">Join your team</h1>
       <p className="font-body-lg text-body-lg text-on-surface-variant mb-lg">
         You’ve been invited to join an organisation on Eventar. Click below to accept.

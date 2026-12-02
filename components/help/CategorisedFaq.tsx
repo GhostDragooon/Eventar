@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { FaqAccordion, type FaqItem } from './FaqAccordion';
 import { cn } from '@/lib/utils';
+import { Icon } from '@/components/ui/Icon';
 
 export type FaqCategory = { id: string; label: string; items: readonly FaqItem[] };
 
@@ -32,7 +33,7 @@ export function CategorisedFaq({ categories }: { categories: readonly FaqCategor
           <FaqAccordion items={category.items} />
         ) : (
           <div className="rounded-card border border-outline-variant bg-surface-container-lowest p-xl text-center">
-            <span className="material-symbols-outlined text-[32px] text-on-surface-variant" aria-hidden>help</span>
+            <Icon name="help" className="text-[32px] text-on-surface-variant" />
             <p className="mt-sm text-on-surface-variant">No help articles are available in this category.</p>
           </div>
         )}

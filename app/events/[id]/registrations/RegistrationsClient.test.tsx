@@ -286,7 +286,7 @@ describe('Edit window review picks', () => {
     renderPage({ initialRoles: { r1: ['chair'] } });
     const dialog = open('Edit Alex Wong');
     const on = dialog.getByRole('button', { name: 'chair — Alex Wong' });
-    expect(on.querySelector('[aria-hidden="true"]')?.textContent).toBe('check');
+    expect(on.querySelector('[aria-hidden="true"]')?.getAttribute('data-icon')).toBe('check');
     expect(dialog.getByRole('button', { name: 'presenter — Alex Wong' }).querySelector('[aria-hidden="true"]')).toBeNull();
   });
 
@@ -352,7 +352,7 @@ describe('Edit window review picks', () => {
     const chair = dialog.getByRole('button', { name: 'chair — Alex Wong' });
     fireEvent.click(chair);
     const icons = chair.querySelectorAll('[aria-hidden="true"]');
-    expect([...icons].map((i) => i.textContent)).toEqual(['progress_activity']);
+    expect([...icons].map((i) => i.getAttribute('data-icon'))).toEqual(['progress_activity']);
     for (const c of ['animate-spin', 'motion-reduce:animate-none']) expect(icons[0].classList.contains(c)).toBe(true);
     expect(dialog.getByRole('button', { name: 'presenter — Alex Wong' }).querySelector('[aria-hidden="true"]')).toBeNull();
     finish({ ok: true, data: undefined });

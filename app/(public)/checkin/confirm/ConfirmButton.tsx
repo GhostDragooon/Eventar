@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { selfCheckIn } from './actions';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/Icon';
 
 // The success banner used to render here, but user-lens 2026-08-26 caught
 // that `revalidatePath('/checkin/confirm')` in selfCheckIn replaces the whole
@@ -64,7 +65,7 @@ export default function ConfirmButton({
           role="alert"
           className="font-body-md text-body-md text-error bg-error-container border border-error-container rounded-lg px-md py-sm flex items-start gap-sm m-0"
         >
-          <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>warning</span>
+          <Icon name="warning" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
           <span>{state.message}</span>
         </p>
       )}

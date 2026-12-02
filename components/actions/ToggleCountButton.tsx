@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Icon } from '@/components/ui/Icon';
 
 export function ToggleCountButton({
   label,
@@ -22,9 +23,7 @@ export function ToggleCountButton({
       onClick={() => onChange(!pressed)}
       className="gap-xs px-md"
     >
-      <span className={cn('material-symbols-outlined', pressed && '[font-variation-settings:"FILL"_1]')} aria-hidden>
-        bookmark
-      </span>
+      <Icon name="bookmark" className={cn(pressed && 'fill-current')} />
       {label} <span className="ml-xs">{count}</span>
     </Button>
   );

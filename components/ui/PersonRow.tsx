@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { Icon } from '@/components/ui/Icon';
 
 // Below the table's own breakpoint the email folds under the name and is cut, so every row is one height.
 // A tap on the row, or the keyboard button, shows both in full (Ivan, 2026-11-29, pick 4A). The arrow says so,
@@ -40,9 +41,7 @@ export function PersonRow({
       <td className="relative px-sm sm:px-md text-body-md text-on-surface">
         <span className={`flex items-center gap-xs ${at.name}`}>
           <span className={`min-w-0 ${open ? at.wrap : at.cut}`}>{name ?? '—'}</span>
-          <span data-arrow className={`material-symbols-outlined shrink-0 select-none text-[calc(1.125rem*var(--text-scale))] leading-none ${at.hide}`} aria-hidden="true">
-            {open ? 'expand_less' : 'expand_more'}
-          </span>
+          <Icon data-arrow name={open ? 'expand_less' : 'expand_more'} className={`select-none text-[calc(1.125rem*var(--text-scale))] leading-none ${at.hide}`} />
         </span>
         <span className={`block text-on-surface-variant ${at.hide} ${open ? '[overflow-wrap:anywhere]' : 'truncate'}`}>{email}</span>
         <button

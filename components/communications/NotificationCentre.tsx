@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Icon } from '@/components/ui/Icon';
 
 export type NotificationItem = {
   id: string;
@@ -44,7 +45,7 @@ export function NotificationCentre({
         {visible.map((item) => (
           <li key={item.id} className={item.read ? 'p-md' : 'bg-primary-container p-md text-on-primary-container'}>
             <div className="flex items-start gap-md">
-              <span className="material-symbols-outlined" aria-hidden>{item.read ? 'notifications' : 'notifications_unread'}</span>
+              <Icon name={item.read ? 'notifications' : 'notifications_unread'} />
               <div className="min-w-0 flex-1">
                 <strong className="block">{item.title}</strong>
                 <p className={item.read ? 'text-on-surface-variant' : 'text-on-primary-container'}>{item.body}</p>

@@ -8,6 +8,7 @@ import { formatInTz } from '@/lib/tz';
 import { ownEvents } from '@/app/dashboard/data';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Icon } from '@/components/ui/Icon';
 
 export const metadata = {
   title: 'Check-in',
@@ -124,7 +125,7 @@ export default async function CheckinIndexPage() {
                   </p>
                   <p className="font-label-md text-label-md text-on-surface-variant normal-case tracking-normal mt-[0.125rem]">checked in</p>
                 </div>
-                <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant shrink-0" aria-hidden>arrow_forward</span>
+                <Icon name="arrow_forward" className="text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant shrink-0" />
               </Link>
             </li>
           ))}

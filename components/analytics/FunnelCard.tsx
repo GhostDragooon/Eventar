@@ -1,3 +1,4 @@
+import { Icon } from '@/components/ui/Icon';
 /**
  * E.5 funnel card: Registered → Attended → Responded. Each step shows the
  * absolute count and the conversion percentage from the previous step
@@ -41,9 +42,7 @@ export function FunnelCard({
       className="mt-lg p-lg bg-surface-container-lowest border border-outline-variant rounded-card shadow-sm"
     >
       <div className="flex items-center gap-sm mb-md">
-        <span className="material-symbols-outlined text-primary-ink" aria-hidden>
-          filter_alt
-        </span>
+        <Icon name="filter_alt" className="text-primary-ink" />
         <h2 className="font-title-lg text-title-lg text-on-surface">Conversion funnel</h2>
       </div>
       <ol className="grid grid-cols-1 md:grid-cols-3 gap-sm">
@@ -71,7 +70,7 @@ export function FunnelCard({
                 aria-hidden
                 className="hidden md:block absolute right-[-0.75rem] top-1/2 -translate-y-1/2 text-on-surface-variant"
               >
-                <span className="material-symbols-outlined">chevron_right</span>
+                <Icon name="chevron_right" />
               </span>
             )}
           </li>

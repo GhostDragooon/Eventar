@@ -1,3 +1,4 @@
+import { Icon } from '@/components/ui/Icon';
 export function InlineHelpCallout({
   title,
   children,
@@ -11,7 +12,7 @@ export function InlineHelpCallout({
 }) {
   return (
     <aside className="flex items-start gap-md rounded-control bg-primary-container p-md text-on-primary-container">
-      <span className="material-symbols-outlined" aria-hidden>info</span>
+      <Icon name="info" />
       <div className="min-w-0 flex-1">
         <strong className="block">{title}</strong>
         <div className="mt-xs">{children}</div>

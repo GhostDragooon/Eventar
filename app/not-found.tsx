@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { SiteShell } from '@/components/shell/SiteShell';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Icon } from '@/components/ui/Icon';
 
 export const metadata = { title: 'Page not found' };
 
@@ -27,7 +28,7 @@ export default function NotFound() {
           </Link>
           <Link href="/events" className={cn(buttonVariants({ variant: 'default' }), 'min-h-11 gap-xs px-lg')}>
             Upcoming events
-            <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>arrow_forward</span>
+            <Icon name="arrow_forward" className="text-[calc(1rem*var(--text-scale))]" />
           </Link>
         </div>
       </div>

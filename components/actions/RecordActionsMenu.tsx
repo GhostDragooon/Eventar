@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/Sheet';
 import { useIsMobile } from '@/lib/useIsMobile';
+import { Icon } from '@/components/ui/Icon';
 
 export type RecordAction = {
   id: string;
@@ -43,7 +44,7 @@ export function RecordActionsMenu({
                 action.destructive ? 'text-error' : 'text-on-surface'
               }`}
             >
-              <span className="material-symbols-outlined" aria-hidden>{action.icon}</span>
+              <Icon name={action.icon} />
               <span>
                 <strong className="block">{action.label}</strong>
                 <small className={action.destructive ? 'text-on-error-container' : 'text-on-surface-variant'}>
@@ -67,7 +68,7 @@ export function RecordActionsMenu({
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <span className="material-symbols-outlined" aria-hidden>more_vert</span>
+        <Icon name="more_vert" />
       </Button>
       {open && !mobile && (
         <div className="absolute right-0 z-30 mt-xs w-72 origin-top-right animate-overlay-in rounded-control border border-outline-variant bg-popover p-xs shadow-lg">

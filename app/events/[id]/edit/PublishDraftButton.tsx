@@ -8,6 +8,7 @@ import { PublishConfirmDialog } from '@/components/event-form/PublishConfirmDial
 import { useDraftDirty } from '@/lib/draftDirty';
 import { publishFacts, type PublishFacts } from '@/lib/publishFacts';
 import { publishEvent } from './actions';
+import { Icon } from '@/components/ui/Icon';
 
 // The draft page's "Ready to publish?" control. Publish asks first (a confirm that lists what goes live and
 // what starts), then lands on the details page in its Published state. The server action returns a result
@@ -102,7 +103,7 @@ export default function PublishDraftButton({
       </Button>
       {notice && dirty && (
         <p role="alert" className="flex items-start gap-xs font-body-md text-body-md text-error">
-          <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>warning</span>
+          <Icon name="warning" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
           You have changes that are not saved. Save them first, then publish.
         </p>
       )}

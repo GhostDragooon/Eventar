@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { changeEmail } from '@/app/account/actions';
 import { isSignedOutError, signedOutCopy } from '@/app/account/signedOutCopy';
+import { Icon } from '@/components/ui/Icon';
+import { cn } from '@/lib/utils';
 
 // SSR snapshot: localStorage doesn't exist on the server, so the initial
 // render uses the defaults. The FOUC script in app/layout.tsx has already
@@ -233,7 +235,7 @@ function SettingsSection({
           aria-hidden
           className="w-10 h-10 rounded-full bg-primary-fixed text-primary-ink flex items-center justify-center"
         >
-          <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">{icon}</span>
+          <Icon name={icon} className="text-[calc(1.25rem*var(--text-scale))]" />
         </div>
         <h2 className="font-headline-sm text-title-lg text-on-surface">{title}</h2>
       </div>
@@ -278,15 +280,7 @@ function RadioCardGroup<V extends string>({
               onChange={() => onPick(opt.value)}
               className="sr-only"
             />
-            <span
-              className={`material-symbols-outlined text-[calc(1.5rem*var(--text-scale))] mt-[0.125rem] shrink-0 ${
-                isSelected ? 'text-primary-ink' : 'text-on-surface-variant'
-              }`}
-              aria-hidden
-              data-fill={isSelected ? '1' : undefined}
-            >
-              {opt.icon}
-            </span>
+            <Icon name={opt.icon} className={cn('text-[calc(1.5rem*var(--text-scale))] mt-[0.125rem] shrink-0', isSelected ? 'text-primary-ink' : 'text-on-surface-variant')} />
             <div className="flex-1 min-w-0">
               <p className={`font-title-lg text-body-lg ${isSelected ? 'text-primary-ink' : 'text-on-surface'}`}>
                 {opt.label}
@@ -295,15 +289,7 @@ function RadioCardGroup<V extends string>({
                 {opt.description}
               </p>
             </div>
-            <span
-              className={`material-symbols-outlined text-[calc(1.25rem*var(--text-scale))] mt-[0.125rem] shrink-0 ${
-                isSelected ? 'text-primary-ink' : 'text-outline'
-              }`}
-              aria-hidden
-              data-fill={isSelected ? '1' : undefined}
-            >
-              {isSelected ? 'radio_button_checked' : 'radio_button_unchecked'}
-            </span>
+            <Icon name={isSelected ? 'radio_button_checked' : 'radio_button_unchecked'} className={cn('text-[calc(1.25rem*var(--text-scale))] mt-[0.125rem] shrink-0', isSelected ? 'text-primary-ink' : 'text-outline')} />
           </label>
         );
       })}

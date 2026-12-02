@@ -8,6 +8,7 @@
 import Link from 'next/link';
 import { formatInTz } from '@/lib/tz';
 import type { AttendanceRecordView, CreditRecordView } from '../schema';
+import { Icon } from '@/components/ui/Icon';
 
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -157,7 +158,7 @@ function SectionCard({
           aria-hidden
           className="w-10 h-10 rounded-full bg-primary-fixed text-primary-ink flex items-center justify-center"
         >
-          <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">{icon}</span>
+          <Icon name={icon} className="text-[calc(1.25rem*var(--text-scale))]" />
         </div>
         <h2 className="font-headline-sm text-title-lg text-on-surface">{title}</h2>
       </div>

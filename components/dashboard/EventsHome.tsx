@@ -15,6 +15,7 @@ import { csvEscape } from '@/lib/csv';
 import { StatusChip } from './StatusChip';
 import type { ProgrammeEvent } from './programmeEvent';
 import type { TabKey } from './eventTabs';
+import { Icon } from '@/components/ui/Icon';
 
 const PILL: Record<Lifecycle, { label: string }> = {
   live:        { label: 'Live' },
@@ -320,12 +321,12 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
         </div>
         {canCreate ? (
           <Link href="/events/new" className={cn(buttonVariants(), 'h-11 gap-xs px-lg font-label-md text-label-md')}>
-            <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))]" aria-hidden>add</span>New event
+            <Icon name="add" className="text-[calc(1.125rem*var(--text-scale))]" />New event
           </Link>
         ) : (
           <div className="flex flex-col items-start gap-xs sm:ml-auto sm:items-end">
             <Button disabled aria-describedby="new-event-why" className="gap-xs px-lg font-label-md text-label-md">
-              <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))]" aria-hidden>add</span>New event
+              <Icon name="add" className="text-[calc(1.125rem*var(--text-scale))]" />New event
             </Button>
             <p id="new-event-why" className="m-0 max-w-[20rem] text-body-sm text-on-surface-variant sm:text-right">
               Your role can’t create events. Ask an organiser admin or member.
@@ -354,7 +355,7 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
 
       <div className="mb-md flex flex-col gap-sm sm:flex-row">
         <div className="relative flex-1">
-          <span className="material-symbols-outlined pointer-events-none absolute left-md top-1/2 -translate-y-1/2 text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant" aria-hidden>search</span>
+          <Icon name="search" className="pointer-events-none absolute left-md top-1/2 -translate-y-1/2 text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant" />
           <Input
             type="text" value={query} onChange={(e) => setQuery(e.target.value)}
             placeholder="Search events" aria-label="Search events"
@@ -362,7 +363,7 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
           />
         </div>
         <div className="inline-flex min-h-11 shrink-0 items-center gap-sm rounded-lg border border-outline-variant bg-surface-container-lowest px-md">
-          <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant" aria-hidden>swap_vert</span>
+          <Icon name="swap_vert" className="text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant" />
           <span className="font-label-md text-label-md text-on-surface-variant">Sort</span>
           <Select
             items={SORT_ITEMS}
@@ -385,20 +386,20 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
           <span className="font-label-md text-label-md font-semibold text-on-surface">{picked.size} selected</span>
           <div className="flex flex-wrap items-center gap-sm">
             <Button type="button" variant="outline" onClick={exportCsv} disabled={pending} className={btn}>
-              <span className={cn('material-symbols-outlined', icon16)} aria-hidden>download</span>Export CSV
+              <Icon name="download" className={icon16} />Export CSV
             </Button>
             {inBin ? (
               <Button type="button" variant="outline" onClick={() => runBulk('restore')} disabled={busy || readOnly} aria-describedby={readOnly ? 'bulk-why' : undefined} className={btn}>
-                <span className={cn('material-symbols-outlined', icon16)} aria-hidden>restore_from_trash</span>Restore
+                <Icon name="restore_from_trash" className={icon16} />Restore
               </Button>
             ) : (
               <>
                 <Button type="button" variant="outline" onClick={() => runBulk('archive')} disabled={busy || readOnly} aria-describedby={readOnly ? 'bulk-why' : undefined} className={btn}>
-                  <span className={cn('material-symbols-outlined', icon16)} aria-hidden>delete</span>Delete
+                  <Icon name="delete" className={icon16} />Delete
                 </Button>
                 {tab === 'active' && (
                   <Button type="button" variant="destructive" onClick={() => runBulk('cancel')} disabled={busy || readOnly} aria-describedby={readOnly ? 'bulk-why' : undefined} className={btn}>
-                    <span className={cn('material-symbols-outlined', icon16)} aria-hidden>block</span>Cancel
+                    <Icon name="block" className={icon16} />Cancel
                   </Button>
                 )}
               </>
@@ -437,7 +438,7 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
           </p>
           {events.length === 0 && canCreate && (
             <Link href="/events/new" className={cn(buttonVariants(), 'mt-md h-11 gap-sm px-lg font-label-md text-label-md')}>
-              <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))]" aria-hidden>add</span>Create your first event
+              <Icon name="add" className="text-[calc(1.125rem*var(--text-scale))]" />Create your first event
             </Link>
           )}
         </div>
@@ -528,8 +529,8 @@ function EventRow({ e, nowMs, selected, onToggle, onRestore, inBin, pending, rea
           </div>
           <div className="-mt-xs pb-xs">
             <div className="mt-xs flex flex-wrap items-center gap-x-md gap-y-xs text-body-sm text-on-surface-variant">
-              <span className="inline-flex items-center gap-xs tabular-nums"><span className="material-symbols-outlined text-[calc(0.875rem*var(--text-scale))]" aria-hidden>schedule</span>{e.timeLabel}</span>
-              {e.venueName && <span className="inline-flex min-w-0 items-center gap-xs"><span className="material-symbols-outlined text-[calc(0.875rem*var(--text-scale))]" aria-hidden>location_on</span><span className="truncate">{e.venueName}</span></span>}
+              <span className="inline-flex items-center gap-xs tabular-nums"><Icon name="schedule" className="text-[calc(0.875rem*var(--text-scale))]" />{e.timeLabel}</span>
+              {e.venueName && <span className="inline-flex min-w-0 items-center gap-xs"><Icon name="location_on" className="text-[calc(0.875rem*var(--text-scale))]" /><span className="truncate">{e.venueName}</span></span>}
               {e.category && CATEGORY_LABEL[e.category] && <span>{CATEGORY_LABEL[e.category]}</span>}
               {e.lifecycle !== 'drafted' && (
                 <span className="tabular-nums">
@@ -542,7 +543,7 @@ function EventRow({ e, nowMs, selected, onToggle, onRestore, inBin, pending, rea
           <div className={cn('mt-xs grid gap-sm', e.lifecycle === 'drafted' || e.lifecycle === 'cancelled' ? 'grid-cols-2' : 'grid-cols-2 min-[24rem]:grid-cols-3 [&>:nth-child(3):last-child]:max-[24rem]:col-span-2')}>
             {inBin ? (
               <Button type="button" variant="outline" onClick={onRestore} disabled={pending || readOnly} aria-describedby={readOnly ? 'bulk-why' : undefined} className={cn(link, 'col-span-full')}>
-                <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>restore_from_trash</span>Restore
+                <Icon name="restore_from_trash" className="text-[calc(1rem*var(--text-scale))]" />Restore
               </Button>
             ) : (
               <>

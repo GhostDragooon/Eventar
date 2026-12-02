@@ -2,6 +2,7 @@
 
 import VenueSearchBox from '@/components/VenueSearchBox';
 import type { Venue } from '@/lib/venue';
+import { Icon } from '@/components/ui/Icon';
 
 type Props = {
   value: Venue | null;
@@ -18,7 +19,7 @@ export default function VenueSection({ value, onChange }: Props) {
       {value && (
         <div className="rounded-lg border border-outline-variant bg-surface-container-low p-md">
           <p className="font-body-md text-body-md font-semibold text-on-surface flex items-center gap-xs">
-            <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] text-primary-ink" aria-hidden>location_on</span>
+            <Icon name="location_on" className="text-[calc(1.125rem*var(--text-scale))] text-primary-ink" />
             {value.venue_name}
           </p>
           {value.venue_address && (

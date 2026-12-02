@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import type { Audience } from './AudienceExperience';
+import { Icon } from '@/components/ui/Icon';
 
 /**
  * How it works — the five-beat walkthrough of the actual product loop.
@@ -139,7 +140,7 @@ function StepCircle({ icon, index }: { icon: string; index: number }) {
   return (
     <div className="relative">
       <div className="grid size-14 place-items-center rounded-full bg-primary-container text-on-primary-container">
-        <span className="material-symbols-outlined text-[24px]" aria-hidden>{icon}</span>
+        <Icon name={icon} className="text-[24px]" />
       </div>
       <span
         className="absolute -left-1 -top-1 grid size-6 place-items-center rounded-full bg-primary text-label-md font-semibold text-on-primary"

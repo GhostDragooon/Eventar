@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { isOrganiserWorkspacePath } from '@/lib/authDoor';
+import { Icon } from '@/components/ui/Icon';
 
 // Branded error boundary. Client component by Next contract; keeps the
 // design language even when a page render throws. The digest (never the raw
@@ -107,7 +108,7 @@ export default function GlobalError({
           }}
           className="gap-xs font-label-md text-label-md text-on-primary! py-sm px-lg"
         >
-          <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>refresh</span>
+          <Icon name="refresh" className="text-[calc(1rem*var(--text-scale))]" />
           Try again
         </Button>
       </div>

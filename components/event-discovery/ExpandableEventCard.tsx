@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { EventCard, type EventCardRecord } from './EventCard';
+import { Icon } from '@/components/ui/Icon';
 
 type Props = {
   event: EventCardRecord;
@@ -134,7 +135,7 @@ export function ExpandableEventCard({
               aria-label="Close event details"
               className="absolute right-md top-md z-10 grid size-11 place-items-center rounded-full bg-surface-container-high text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
             >
-              <span className="material-symbols-outlined" aria-hidden>close</span>
+              <Icon name="close" />
             </button>
 
             <div className="aspect-[16/7] bg-surface-container" aria-hidden>
@@ -191,13 +192,9 @@ export function ExpandableEventCard({
                     onClick={() => onSaveChange(event.id, !saved)}
                     className="font-label-md text-label-md text-primary-ink hover:bg-primary-container hover:text-primary-ink"
                   >
-                    <span
-                      className="material-symbols-outlined align-middle text-[18px]"
-                      data-fill={saved ? '1' : undefined}
-                      aria-hidden
-                    >
-                      bookmark
-                    </span>
+                    <Icon name="bookmark" className="align-middle text-[18px]"
+                      
+                      data-fill={saved ? '1' : undefined} />
                     {saved ? 'Saved' : 'Save'}
                   </Button>
                 </div>

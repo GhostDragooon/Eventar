@@ -38,6 +38,7 @@ import { PublishConfirmDialog } from '@/components/event-form/PublishConfirmDial
 import { markDraftSaved, resetDraftStatus, setDraftDirty } from '@/lib/draftDirty';
 import { publishFacts, type PublishFacts } from '@/lib/publishFacts';
 import { shake } from '@/lib/motion/shake';
+import { Icon } from '@/components/ui/Icon';
 
 // `preview` is edit-mode only — same write path as `draft` (no status sent)
 // but Save & Preview opens the public page in a new tab after save resolves.
@@ -975,7 +976,7 @@ export default function NewEventForm(props: Props) {
           role="alert"
           className="font-body-md text-body-md text-error bg-error-container border border-error-container rounded-lg px-md py-sm flex items-start gap-sm outline-none"
         >
-          <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>warning</span>
+          <Icon name="warning" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
           <span className="flex-1">{err}</span>
         </p>
       )}
@@ -996,7 +997,7 @@ export default function NewEventForm(props: Props) {
           data-testid="save-confirmation"
           className="font-body-md text-body-md text-on-success-container bg-success-container border border-success-container rounded-lg px-md py-sm flex items-start gap-sm"
         >
-          <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden data-fill="1">check_circle</span>
+          <Icon name="check_circle" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
           <span className="flex-1">Saved.</span>
         </p>
       )}
@@ -1046,7 +1047,7 @@ function FormSection({
           tabIndex={-1}
           className="font-body-md text-body-md text-error bg-error-container border border-error-container rounded-lg px-md py-sm flex items-start gap-sm outline-none"
         >
-          <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>warning</span>
+          <Icon name="warning" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
           <span className="flex-1">{error}</span>
         </p>
       )}

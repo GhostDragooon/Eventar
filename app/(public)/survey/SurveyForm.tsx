@@ -15,6 +15,7 @@ import {
 import type { SurveyInput } from './schema';
 import { submitSurvey } from './actions';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/Icon';
 
 type State =
   | { kind: 'idle' }
@@ -103,15 +104,11 @@ export default function SurveyForm({
           <h1 className="font-headline-lg text-headline-lg text-primary-ink mb-sm">{eventTitle}</h1>
           <div className="font-body-md text-body-md text-on-surface-variant mb-md space-y-1">
             <p className="flex items-start gap-xs">
-              <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>
-                schedule
-              </span>
+              <Icon name="schedule" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
               <span>{formatInTz(eventStartTime, eventTimezone)}</span>
             </p>
             <p className="flex items-start gap-xs">
-              <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>
-                location_on
-              </span>
+              <Icon name="location_on" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
               <span>{eventVenueName}</span>
             </p>
           </div>
@@ -121,9 +118,7 @@ export default function SurveyForm({
           </p>
           <div className="bg-primary/5 border border-primary/10 p-md rounded-lg">
             <div className="flex items-center gap-sm text-primary-ink mb-1">
-              <span className="material-symbols-outlined text-xl" aria-hidden>
-                lock
-              </span>
+              <Icon name="lock" className="text-xl" />
               <p className="font-label-md text-label-md font-semibold">
                 Confidential feedback
               </p>
@@ -143,9 +138,7 @@ export default function SurveyForm({
                   aria-hidden
                   className="inline-flex items-center justify-center w-14 h-14 bg-on-primary/10 rounded-full"
                 >
-                  <span className="material-symbols-outlined text-[calc(1.75rem*var(--text-scale))]" data-fill="1">
-                    check_circle
-                  </span>
+                  <Icon name="check_circle" className="text-[calc(1.75rem*var(--text-scale))]" />
                 </div>
                 <p className="font-headline-sm text-headline-sm">Thank you</p>
                 <p className="font-body-md text-body-md text-on-primary/80">
@@ -342,9 +335,7 @@ export default function SurveyForm({
                     role="alert"
                     className="font-body-md text-body-md text-error bg-error-container border border-error-container rounded-lg px-md py-sm flex items-start gap-sm"
                   >
-                    <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>
-                      warning
-                    </span>
+                    <Icon name="warning" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
                     <span>{state.message}</span>
                   </p>
                 )}

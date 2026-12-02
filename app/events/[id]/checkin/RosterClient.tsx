@@ -14,6 +14,7 @@ import { SpeakersCard, type SpeakerCheckinRow } from './SpeakersCard';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/help/EmptyState';
 import { useToast } from '@/components/ui/toast';
+import { Icon } from '@/components/ui/Icon';
 
 type RosterRow = {
   id: string;
@@ -302,7 +303,7 @@ export default function RosterClient({
             <FilterPill active={statusFilter === 'registered'} onClick={() => setStatusFilter('registered')} label={`Pending (${registeredTotal - attendedCount})`} />
           </div>
           <div className="relative w-full md:w-64">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[calc(1.125rem*var(--text-scale))]" aria-hidden>search</span>
+            <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[calc(1.125rem*var(--text-scale))]" />
             <input
               type="text"
               value={search}
@@ -413,12 +414,7 @@ function RosterRowItem({
         </p>
         {eligibility && ELIGIBILITY_NOTE[eligibility] && (
           <p className="mt-[0.125rem] flex items-start gap-xs font-body-md text-label-md text-on-surface-variant">
-            <span
-              className="material-symbols-outlined text-[calc(0.875rem*var(--text-scale))] leading-none mt-[0.125rem]"
-              aria-hidden
-            >
-              error
-            </span>
+            <Icon name="error" className="text-[calc(0.875rem*var(--text-scale))] leading-none mt-[0.125rem]" />
             <span>{ELIGIBILITY_NOTE[eligibility]}</span>
           </p>
         )}

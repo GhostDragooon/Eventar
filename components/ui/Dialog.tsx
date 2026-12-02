@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { Icon } from '@/components/ui/Icon';
 
 /**
  * General content dialog.
@@ -153,7 +154,7 @@ export function Dialog({
           aria-label={`Close ${title}`}
           className="absolute right-md top-md grid size-11 place-items-center rounded-full text-on-surface-variant hover:bg-surface-container-high outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
-          <span className="material-symbols-outlined" aria-hidden>close</span>
+          <Icon name="close" />
         </button>
 
         <div className="flex items-start gap-md pr-11">
@@ -161,13 +162,13 @@ export function Dialog({
             <span
               aria-hidden
               className={cn(
-                'material-symbols-outlined grid size-11 shrink-0 place-items-center rounded-full',
+                'grid size-11 shrink-0 place-items-center rounded-full',
                 iconTone === 'error'
                   ? 'bg-error-container text-on-error-container'
                   : 'bg-primary-container text-on-primary-container',
               )}
             >
-              {icon}
+              <Icon name={icon} className="text-[calc(1.5rem*var(--text-scale))]" />
             </span>
           )}
           <div className="min-w-0 flex-1">

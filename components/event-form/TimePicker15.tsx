@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Sheet } from '@/components/ui/Sheet';
 import { useIsMobile } from '@/lib/useIsMobile';
+import { Icon } from '@/components/ui/Icon';
 
 /**
  * 15-minute increment time picker.
@@ -164,9 +165,7 @@ export function TimePicker15({
         <span className={value === null ? 'font-body-md text-body-md text-outline' : 'font-body-md text-body-md text-on-surface'}>
           {value === null ? placeholder : formatMinutes12h(value)}
         </span>
-        <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant" aria-hidden>
-          schedule
-        </span>
+        <Icon name="schedule" className="text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant" />
       </button>
 
       {open && !mobile && (

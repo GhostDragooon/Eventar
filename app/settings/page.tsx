@@ -6,6 +6,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { StaffShell } from '@/components/shell/StaffShell';
 import SettingsClient, { SettingsSignOut } from './SettingsClient';
 import { OrgOnboardingClient } from './OrgOnboardingClient';
+import { Icon } from '@/components/ui/Icon';
 
 export const metadata = {
   title: 'Settings',
@@ -93,7 +94,7 @@ export default async function SettingsPage() {
               href="/settings/team"
               className="inline-flex min-h-11 items-center gap-sm rounded-lg border border-outline-variant px-md py-sm font-label-md text-label-md text-primary hover:bg-surface-container-high transition-colors"
             >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden>group</span>
+              <Icon name="group" className="text-[20px]" />
               Manage team
             </Link>
           </>

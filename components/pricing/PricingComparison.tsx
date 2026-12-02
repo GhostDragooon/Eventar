@@ -1,6 +1,7 @@
 import type { BillingPeriod } from './BillingPeriodToggle';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Icon } from '@/components/ui/Icon';
 
 export type PricingTier = {
   id: string;
@@ -43,7 +44,7 @@ export function PricingComparison({
           <ul className="mb-lg flex-1 space-y-sm">
             {tier.features.map((feature) => (
               <li key={feature} className="flex gap-sm">
-                <span className="material-symbols-outlined text-success" aria-hidden>check_circle</span>
+                <Icon name="check_circle" className="text-success" />
                 <span>{feature}</span>
               </li>
             ))}

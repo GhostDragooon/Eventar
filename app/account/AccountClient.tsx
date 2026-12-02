@@ -23,6 +23,7 @@ import { changeEmail, claimMyRegistrations, resendVerificationEmail, updateMyAcc
 import { claimErrorCopy } from './claimErrorCopy';
 import type { AccountView, ProfessionalProfileView } from './schema';
 import { isSignedOutError, signedOutCopy } from './signedOutCopy';
+import { Icon } from '@/components/ui/Icon';
 
 type Status =
   | null
@@ -296,7 +297,7 @@ export function AccountClient({
               aria-hidden
               className="w-10 h-10 rounded-full bg-surface-container-lowest text-primary-ink flex items-center justify-center shrink-0"
             >
-              <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]" data-fill="1">link</span>
+              <Icon name="link" className="text-[calc(1.25rem*var(--text-scale))]" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-body-md font-semibold text-on-surface m-0">
@@ -626,7 +627,7 @@ function SectionCard({
           aria-hidden
           className="w-10 h-10 rounded-full bg-primary-fixed text-primary-ink flex items-center justify-center"
         >
-          <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">{icon}</span>
+          <Icon name={icon} className="text-[calc(1.25rem*var(--text-scale))]" />
         </div>
         <h2 className="font-headline-sm text-title-lg text-on-surface">{title}</h2>
       </div>
@@ -665,14 +666,9 @@ function ReadinessRow({
   const isUnknown = done === null;
   return (
     <li className="record-row flex items-center gap-sm m-0">
-      <span
-        className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] shrink-0"
-        aria-hidden
+      <Icon name={isDone ? 'check_circle' : isUnknown ? 'help_outline' : 'radio_button_unchecked'} className="text-[calc(1.125rem*var(--text-scale))] shrink-0"
         data-fill={isDone ? '1' : undefined}
-        style={isDone ? { color: 'var(--on-primary-container)' } : undefined}
-      >
-        {isDone ? 'check_circle' : isUnknown ? 'help_outline' : 'radio_button_unchecked'}
-      </span>
+        style={isDone ? { color: 'var(--on-primary-container)' } : undefined} />
       <span className={`font-body-md text-body-md flex-1 ${isDone ? 'text-on-surface' : 'text-on-surface-variant'}`}>
         {isUnknown && unknownLabel ? unknownLabel : label}
       </span>

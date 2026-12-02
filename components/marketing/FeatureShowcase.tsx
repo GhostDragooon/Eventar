@@ -6,6 +6,7 @@
 import Link from 'next/link';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Icon } from '@/components/ui/Icon';
 
 export type FeaturePoint = { id: string; label: string };
 
@@ -35,7 +36,7 @@ export function FeatureShowcase({
         <ul className="grid gap-sm sm:grid-cols-2">
           {features.map((feature) => (
             <li key={feature.id} className="flex items-start gap-sm text-on-surface">
-              <span className="material-symbols-outlined text-success" aria-hidden>check_circle</span>
+              <Icon name="check_circle" className="text-success" />
               {feature.label}
             </li>
           ))}

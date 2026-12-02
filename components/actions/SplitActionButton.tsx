@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Sheet } from '@/components/ui/Sheet';
 import { useIsMobile } from '@/lib/useIsMobile';
 import { Tip } from '@/components/ui/tooltip';
+import { Icon } from '@/components/ui/Icon';
 
 /**
  * DISPUTED SHAPE — flagged for Ivan, not silently resolved.
@@ -73,7 +74,7 @@ export function SplitActionButton({
           onClick={() => setOpen(!open)}
           className="grid min-h-11 min-w-11 place-items-center rounded-r-lg border-l border-on-primary bg-primary text-on-primary focus:z-10 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
-          <span className="material-symbols-outlined" aria-hidden>expand_more</span>
+          <Icon name="expand_more" />
         </button>
       </Tip>
       {open && !mobile && (

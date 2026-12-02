@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { Icon } from '@/components/ui/Icon';
 
 /**
  * "Needs attention" queue — docs/plans/2026-07-12-organiser-ia-spec.md,
@@ -55,9 +56,7 @@ function AttentionRow({ it }: { it: AttentionItem }) {
           className={`mt-[0.125rem] grid h-[1.625rem] w-[1.625rem] shrink-0 place-items-center rounded-lg ${TONE[it.tone].chip}`}
           aria-hidden
         >
-          <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]">
-            {it.icon || TONE[it.tone].icon}
-          </span>
+          <Icon name={it.icon || TONE[it.tone].icon} className="text-[calc(1rem*var(--text-scale))]" />
         </span>
 
         <span className="min-w-0 flex-1">
@@ -81,9 +80,7 @@ function AttentionRow({ it }: { it: AttentionItem }) {
           )}
         </span>
 
-        <span className="material-symbols-outlined mt-[0.125rem] shrink-0 text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant" aria-hidden>
-          chevron_right
-        </span>
+        <Icon name="chevron_right" className="mt-[0.125rem] shrink-0 text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant" />
       </Link>
     </li>
   );

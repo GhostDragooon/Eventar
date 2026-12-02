@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { claimMyRegistrations } from '../actions';
 import { claimErrorCopy } from '../claimErrorCopy';
+import { Icon } from '@/components/ui/Icon';
 
 type Status =
   | null
@@ -62,7 +63,7 @@ export function ClaimClient({
             aria-hidden
             className="w-10 h-10 rounded-full bg-primary-fixed text-primary-ink flex items-center justify-center shrink-0"
           >
-            <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">link</span>
+            <Icon name="link" className="text-[calc(1.25rem*var(--text-scale))]" />
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="font-headline-sm text-title-lg text-on-surface m-0 [overflow-wrap:anywhere]">
@@ -81,9 +82,7 @@ export function ClaimClient({
             aria-live="polite"
             className="font-body-md text-body-md text-on-warning-container bg-warning-container border border-warning-container rounded-lg px-md py-sm flex items-start gap-sm"
           >
-            <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>
-              info
-            </span>
+            <Icon name="info" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
             <span className="flex-1">
               Verify your email first.{' '}
               <Link href="/account" className="font-semibold text-primary-ink underline">
@@ -99,9 +98,7 @@ export function ClaimClient({
             aria-live="polite"
             className="font-body-md text-body-md text-on-success-container bg-success-container border border-success-container rounded-lg px-md py-sm flex items-start gap-sm"
           >
-            <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden data-fill="1">
-              check_circle
-            </span>
+            <Icon name="check_circle" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
             <span className="flex-1">
               Linked {status.count} past {status.count === 1 ? 'registration' : 'registrations'} to your account.
             </span>
@@ -114,9 +111,7 @@ export function ClaimClient({
             aria-live="polite"
             className="font-body-md text-body-md text-on-surface-variant bg-surface-container border border-outline-variant rounded-lg px-md py-sm flex items-start gap-sm"
           >
-            <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" aria-hidden>
-              info
-            </span>
+            <Icon name="info" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
             <span className="flex-1">
               No past guest registrations found under your email.{' '}
               <Link href="/account" className="font-semibold text-primary-ink underline">

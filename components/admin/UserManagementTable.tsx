@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { IdentityAvatar } from './IdentityAvatar';
 import { StatusBadge, type RecordStatus } from './StatusBadge';
+import { Icon } from '@/components/ui/Icon';
 
 export type UserRecord = { id: string; name: string; email: string; role: string; status: RecordStatus };
 
@@ -28,11 +29,11 @@ export function UserManagementTable({
       <header className="flex flex-col gap-md border-b border-outline-variant p-md sm:flex-row sm:items-center sm:justify-between">
         <label className="relative">
           <span className="sr-only">Search users</span>
-          <span className="material-symbols-outlined absolute left-sm top-1/2 -translate-y-1/2 text-on-surface-variant" aria-hidden>search</span>
+          <Icon name="search" className="absolute left-sm top-1/2 -translate-y-1/2 text-on-surface-variant" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search users" className="w-full pl-xl pr-md" />
         </label>
         <Button type="button" onClick={onCreate} className="px-lg">
-          <span className="material-symbols-outlined align-middle" aria-hidden>person_add</span>
+          <Icon name="person_add" className="align-middle" />
           Create user
         </Button>
       </header>

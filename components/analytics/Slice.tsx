@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Icon } from '@/components/ui/Icon';
 
 type IconBgVariant = 'fixed' | 'secondary-container' | 'tertiary-fixed' | 'primary-container' | 'primary';
 
@@ -38,9 +39,7 @@ export function Slice({
     >
       <div className="w-full md:w-1/3 flex items-start gap-sm">
         <div className={`w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 ${iconBgClasses[iconBg]}`}>
-          <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))]" aria-hidden>
-            {icon}
-          </span>
+          <Icon name={icon} className="text-[calc(1.125rem*var(--text-scale))]" />
         </div>
         <div className="min-w-0">
           <h2 className="text-body-lg font-semibold tracking-[-0.01em] text-on-surface leading-tight pt-1">{title}</h2>

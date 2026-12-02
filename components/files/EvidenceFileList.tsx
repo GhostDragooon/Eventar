@@ -10,6 +10,7 @@
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Tip } from '@/components/ui/tooltip';
+import { Icon } from '@/components/ui/Icon';
 
 export type EvidenceFile = {
   id: string;
@@ -30,7 +31,7 @@ export function EvidenceFileList({
     <ul className="divide-y divide-outline-variant rounded-control border border-outline-variant bg-surface-container-lowest">
       {files.map((file) => (
         <li key={file.id} className="flex flex-wrap items-center gap-sm p-md">
-          <span className="material-symbols-outlined text-on-surface-variant" aria-hidden>folder_open</span>
+          <Icon name="folder_open" className="text-on-surface-variant" />
           <span className="min-w-0 flex-1">
             <Tip label={file.name}>
               <strong className="flex min-w-0 text-on-surface">

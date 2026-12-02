@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Tip } from '@/components/ui/tooltip';
+import { Icon } from '@/components/ui/Icon';
 
 export type ServiceCard = { id: string; icon: string; title: string; description: string; action: { label: string; href: string } };
 
@@ -21,7 +22,7 @@ export function ServiceCardCarousel({ cards }: { cards: readonly ServiceCard[] }
   return (
     <section aria-roledescription="carousel" aria-label="Eventar services" className="space-y-md">
       <article className="mx-auto flex min-h-80 max-w-md flex-col rounded-card border border-outline-variant bg-surface-container-lowest p-xl shadow-sm">
-        <span className="material-symbols-outlined text-[40px] text-primary-ink" aria-hidden>{card.icon}</span>
+        <Icon name={card.icon} className="text-[40px] text-primary-ink" />
         <h2 className="mt-md font-title-lg text-title-lg text-on-surface">{card.title}</h2>
         <p className="mt-sm flex-1 text-on-surface-variant">{card.description}</p>
         <Link href={card.action.href} className={cn(buttonVariants({ variant: 'default' }), 'mt-lg px-lg')}>{card.action.label}</Link>

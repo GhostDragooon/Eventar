@@ -24,6 +24,7 @@ import { acceptRequiredConsents } from './actions';
 import type { AccountView, AccreditingBodyView, LicenceRowView, ProfessionalProfileView } from '../schema';
 import type { ControlledListOption } from './schema';
 import { isSignedOutError, signedOutCopy } from '../signedOutCopy';
+import { Icon } from '@/components/ui/Icon';
 
 type Status =
   | null
@@ -537,9 +538,7 @@ export function CompleteClient({
                 <ul className="flex flex-col m-0 p-0 list-none mb-md">
                   {licences.map((l) => (
                     <li key={l.id} className="record-row flex flex-wrap items-center gap-sm">
-                      <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] text-[color:var(--on-primary-container)]" aria-hidden data-fill="1">
-                        check_circle
-                      </span>
+                      <Icon name="check_circle" className="text-[calc(1.125rem*var(--text-scale))] text-[color:var(--on-primary-container)]" />
                       <span className="text-body-md font-semibold text-on-surface">{l.body_short_name ?? 'Body'}</span>
                       <span className="font-mono font-body-md text-body-md text-on-surface-variant">{l.licence_number}</span>
                     </li>
@@ -697,7 +696,7 @@ function StepIndicator({ current }: { current: number }) {
                 }`}
               >
                 {done ? (
-                  <span className="material-symbols-outlined text-[14px]" aria-hidden data-fill="1">check</span>
+                  <Icon name="check" className="text-[14px]" />
                 ) : (
                   n
                 )}
@@ -727,7 +726,7 @@ function SectionCard({ icon, title, children }: { icon: string; title: string; c
     <section className="bg-surface-container-lowest border border-outline-variant rounded-card p-lg shadow-sm">
       <div className="flex items-center gap-md mb-md">
         <div aria-hidden className="w-10 h-10 rounded-full bg-primary-fixed text-primary-ink flex items-center justify-center">
-          <span className="material-symbols-outlined text-[calc(1.25rem*var(--text-scale))]">{icon}</span>
+          <Icon name={icon} className="text-[calc(1.25rem*var(--text-scale))]" />
         </div>
         <h2 className="font-headline-sm text-title-lg text-on-surface">{title}</h2>
       </div>

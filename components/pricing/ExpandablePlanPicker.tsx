@@ -5,6 +5,7 @@ import type { PricingTier } from './PricingComparison';
 import type { BillingPeriod } from './BillingPeriodToggle';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Icon } from '@/components/ui/Icon';
 
 export function ExpandablePlanPicker({
   tiers,
@@ -44,14 +45,14 @@ export function ExpandablePlanPicker({
                 <small className={selected ? 'text-on-primary-container' : 'text-on-surface-variant'}>{tier.description}</small>
               </span>
               <strong>{billing === 'monthly' ? tier.monthlyLabel : tier.annualLabel}</strong>
-              <span className="material-symbols-outlined" aria-hidden>{open ? 'expand_less' : 'expand_more'}</span>
+              <Icon name={open ? 'expand_less' : 'expand_more'} />
             </button>
             {open && (
               <div className="border-t border-outline-variant p-md">
                 <ul className="space-y-xs">
                   {tier.features.map((feature) => (
                     <li key={feature} className="flex gap-sm">
-                      <span className="material-symbols-outlined text-success" aria-hidden>check</span>
+                      <Icon name="check" className="text-success" />
                       {feature}
                     </li>
                   ))}

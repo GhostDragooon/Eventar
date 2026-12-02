@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { DatePicker } from '@/components/event-form/DatePicker';
 import { TimePicker15 } from '@/components/event-form/TimePicker15';
+import { Icon } from '@/components/ui/Icon';
 
 export type EventDateTimeRangeValue = {
   startDate: string; // ISO YYYY-MM-DD, or empty
@@ -86,9 +87,7 @@ export function EventDateTimeRangePicker({ value, onChange }: Props) {
         // role="alert" so the conflict is announced when it appears, not just
         // drawn (matches CreateEventWizard's basics error).
         <p role="alert" className="font-body-md text-body-md text-error flex items-center gap-xs">
-          <span className="material-symbols-outlined text-[calc(1rem*var(--text-scale))]" aria-hidden>
-            warning
-          </span>
+          <Icon name="warning" className="text-[calc(1rem*var(--text-scale))]" />
           {error}
         </p>
       )}

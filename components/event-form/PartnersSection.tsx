@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { Partner } from '@/app/events/new/schema';
 import { PARTNER_MAX, partnerLinkError } from '@/app/events/new/schema';
+import { Icon } from '@/components/ui/Icon';
 
 export type PartnerDraft = { name: string; url: string };
 
@@ -106,9 +107,7 @@ export function PartnersSection({ label, emptyHint, value, onChange, showLinkErr
             aria-label={`Remove ${label} ${i + 1}`}
             className="self-end sm:self-start"
           >
-            <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))]" aria-hidden>
-              close
-            </span>
+            <Icon name="close" className="text-[calc(1.125rem*var(--text-scale))]" />
           </Button>
         </div>
         );
@@ -116,9 +115,7 @@ export function PartnersSection({ label, emptyHint, value, onChange, showLinkErr
 
       {value.length < PARTNER_MAX && (
         <Button type="button" variant="outline" size="sm" onClick={add}>
-          <span className="material-symbols-outlined text-[calc(1.125rem*var(--text-scale))] mr-xs" aria-hidden>
-            add
-          </span>
+          <Icon name="add" className="text-[calc(1.125rem*var(--text-scale))] mr-xs" />
           Add {label.toLowerCase().replace(/^\w/, () => label[0]!.toLowerCase()).replace(/s$/, '')}
         </Button>
       )}
