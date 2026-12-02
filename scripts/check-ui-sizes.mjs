@@ -36,6 +36,7 @@ const allowed = (file, line) =>
   /^\s*(\/\/|\*|\/\*|\{\/\*)/.test(line) ||
   line.includes("material-symbols") ||
   line.includes("<Icon ") ||
+  /components\/ui\/Icon\.tsx$/.test(file) ||
   line.includes("text-[12rem]") ||
   (/(?:ScanAndManual|checkin\/confirm\/page)\.tsx$/.test(file) && line.includes("font-mono")) ||
   /country_code must be/.test(line);

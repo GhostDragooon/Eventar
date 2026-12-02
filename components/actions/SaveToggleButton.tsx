@@ -35,7 +35,7 @@ export function SaveToggleButton({
       >
         <span className="icon-swap">
           <Icon name="bookmark"  data-state={saved ? 'out' : 'in'} />
-          <Icon name="bookmark" className="[font-variation-settings:'FILL'_1]"  data-state={saved ? 'in' : 'out'} />
+          <Icon name="bookmark" className="fill-current"  data-state={saved ? 'in' : 'out'} />
         </span>
         {pending ? 'Saving…' : saved ? 'Saved' : 'Save'}
       </Button>

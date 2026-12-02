@@ -673,6 +673,8 @@
   .font-semibold, .font-bold { --icon-wght: 500; }
   /* lucide default stroke 2 is heavy beside Geist at 14px (S2). */
   svg.lucide { stroke-width: 1.5; }
+  /* Lucide has no FILL axis: the saved-state bookmark fills with its own colour. */
+  svg.lucide[data-fill='1'] { fill: currentColor; }
   /* Links and underlines clear descenders (T2). */
   :where(a), .underline { text-underline-offset: 0.2em; }
   /* abbr is semantic only: no dotted underline, no small caps (Ivan 2026-11-20). */

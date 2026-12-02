@@ -44,15 +44,20 @@ const warned = new Set<string>();
 
 type IconProps = Omit<React.ComponentProps<'span'>, 'children'> & { name: string };
 
-/** Size follows the surrounding font-size (1em), the way the Material glyph did, so every existing `text-[…]` size class still applies. */
-export function Icon({ name, className, ...rest }: IconProps) {
+/** Unsized icons are 1.5rem, the old Material default; any `text-…` size class on the call site overrides it. A `title` or `aria-label` makes the icon a labelled image instead of hiding it. */
+export function Icon({ name, className, title, ...rest }: IconProps) {
   const Glyph = MAP[name];
   if (!Glyph) {
     if (process.env.NODE_ENV !== 'production' && !warned.has(name)) {
       warned.add(name);
       console.warn(`Icon: no lucide mapping for "${name}", rendering the Material glyph`);
     }
-    return <span aria-hidden="true" data-icon={name} {...rest} className={cn('material-symbols-outlined', className)}>{name}</span>;
+    return <span aria-hidden="true" data-icon={name} title={title} {...rest} className={cn('material-symbols-outlined', className)}>{name}</span>;
   }
-  return <Glyph aria-hidden="true" data-icon={name} {...(rest as object)} className={cn('inline-block size-[1em] shrink-0', className)} />;
+  const labelled = Boolean(title || rest['aria-label']);
+  return (
+    <Glyph aria-hidden={labelled ? undefined : 'true'} data-icon={name} {...(rest as object)} className={cn('inline-block size-[1em] shrink-0 text-[calc(1.5rem*var(--text-scale))]', className)}>
+      {title ? <title>{title}</title> : null}
+    </Glyph>
+  );
 }
