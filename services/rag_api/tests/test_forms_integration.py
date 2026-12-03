@@ -118,6 +118,13 @@ def test_forms_commands_end_to_end(tmp_path, capsys, monkeypatch):
         assert show(tid2)["map_status"] == "approved"
         assert show(tid1)["map_status"] == "superseded"
 
+        # show lists the revision link from both sides, with the approved map of the other form (ruling 2a6)
+        newer, older = show(tid2), show(tid1)
+        assert [(x["relation"], x["file"], x["version"], x["approved_template_ids"]) for x in newer["links"]] == [("replaces", "first.pdf", "v1", [])]
+        assert [(x["relation"], x["file"], x["version"], x["approved_template_ids"]) for x in older["links"]] == [("replaced_by", "second.pdf", "v2", [tid2])]
+        assert newer["approved_template_ids"] == [tid2] and older["approved_template_ids"] == []
+        assert newer["effective_from"] is None and newer["effective_to"] is None
+
         code, out, err = cli("unlink", "--template-id", tid1, "--reason", "test")
         assert (code, out) == (0, "")
         unlinked = next(json.loads(x) for x in err.splitlines() if x.startswith("{"))
@@ -131,6 +138,65 @@ def test_forms_commands_end_to_end(tmp_path, capsys, monkeypatch):
         assert retired == {"code": "retired", "template_id": tid2, "file": "second.pdf", "version": "v2"}
         assert cli("retire", "--template-id", tid2, "--reason", "test")[0] == 3
         assert show(tid2)["map_status"] == "superseded"
+
+        # Two versions of one PDF: ordered by --effective-from alone (ruling 2c); a withdrawn version steps aside (2b, 2a5).
+        pdf3, map3 = draft("third")
+
+        def register3(version, *extra):
+            return cli("register", "--map", map3, "--pdf", pdf3, "--body", body_name, "--declared-version", version, *extra)
+
+        def approve_refusal(template_id):
+            assert cli("approve-document", "--template-id", template_id, "--basis", "integration test")[0] == 0
+            for f in show(template_id)["fields"]:
+                assert cli("review", "--item", "field", "--id", f["id"], "--decision", "approved")[0] == 0
+            return cli("approve", "--template-id", template_id)
+
+        code, t3a, err = register3("v3a", "--effective-from", "2026-03-01")
+        assert code == 0, err
+        assert show(t3a)["effective_from"] == "2026-03-01"
+        assert register3("v3a", "--effective-from", "2026-04-01")[0] == 1  # a registered version keeps its date
+        code, t3a2, err = register3("v3a", "--effective-from", "2026-03-01")  # the same date is accepted: a second map
+        assert code == 0 and t3a2 != t3a, err
+        approve_through(t3a)
+        approve_through(t3a2)  # a later map of the same version never counts as an unorderable sibling
+        assert show(t3a)["map_status"] == "superseded" and show(t3a2)["map_status"] == "approved"
+        code, t3b, err = register3("v3b", "--effective-from", "2026-03-01")
+        assert code == 0, err
+        code, out, err = approve_refusal(t3b)
+        assert code == 3 and "cannot be ordered" in err and show(t3b)["map_status"] == "draft"
+        field = show(t3b)["fields"][0]["id"]
+        code, out, err = cli("cite", "--field-id", field, "--chunk-id", str(uuid.uuid4()), "--quote", "x")
+        assert (code, out) == (3, "") and "chunk is not an eligible source" in err  # wiring: the function ran and refused
+        code, t3c, err = register3("v3c", "--effective-from", "2026-05-01")
+        assert code == 0, err
+        code, out, err = approve_refusal(t3c)
+        assert code == 0, err
+        assert show(t3a)["map_status"] == "superseded" and show(t3c)["approved_template_ids"] == [t3c]
+        code, out, err = cli("withdraw-document", "--template-id", t3c, "--reason", "publisher withdrew it")
+        assert (code, out) == (0, "")
+        line = next(json.loads(x) for x in err.splitlines() if x.startswith("{"))
+        assert line == {"code": "withdrawn", "template_id": t3c, "file": "third.pdf", "version": "v3c", "map_status": "approved"}
+        assert "Run retire for it" in err and show(t3c)["document_review_status"] == "withdrawn"
+        # v3c is withdrawn, so a version dated before it (after v3a) is approvable: it retires the withdrawn map
+        code, t3d, err = register3("v3d", "--effective-from", "2026-04-01")
+        assert code == 0, err
+        code, out, err = approve_refusal(t3d)
+        assert code == 0, err
+        assert show(t3d)["map_status"] == "approved" and show(t3c)["map_status"] == "superseded"
+        # a missing date is filled in by register; a set date is not changed
+        code, t3e, err = register3("v3e")
+        assert code == 0 and show(t3e)["effective_from"] is None, err
+        code, t3e2, err = register3("v3e", "--effective-from", "2026-07-01")
+        assert code == 0 and show(t3e2)["effective_from"] == "2026-07-01" and show(t3e)["effective_from"] == "2026-07-01", err
+        assert register3("v3e", "--effective-from", "2026-08-01")[0] == 1
+        # the refusal names the version that blocks
+        code, out, err = approve_refusal(t3e)
+        assert code == 0, err  # v3e (2026-07-01) is newer than the approved v3d (2026-04-01): forward is fine
+        code, t3f, err = register3("v3f")
+        assert code == 0, err
+        code, out, err = approve_refusal(t3f)
+        # this version has no date, so every earlier version blocks it; the message names the oldest
+        assert code == 3 and "version 'v3a' and this version need two different effective_from dates" in err, err
     finally:
         teardown(created)
 

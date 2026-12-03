@@ -6,6 +6,8 @@
 Case files are evaluation/cases/<partition>/<case_id>.json. Their format and the trace format are in card
 B9-S2-A of docs/plans/2026-08-29-rag-execution-plan.md.
 
+Cases with review_status "rejected" are loaded and validated but not scored; the report counts them (rejected_case_count) and stderr says "<n> rejected case(s) not scored".
+
 Exit 0, or 1 for bad arguments, an invalid case or trace, or a blocking metric below 1.0.
 """
 
@@ -62,12 +64,13 @@ def run_stub(cases: list[Case], traces_path: Path) -> list:
         extra = sorted(set(pipeline.traces) - {c.case_id for c in cases})
         if extra:
             raise ValueError(f"traces for cases not in the partition: {', '.join(extra)}")
-        return [(case, pipeline.run(case)) for case in cases]
+        # A rejected case is not scored, so it needs no trace; a trace for one is still allowed.
+        return [(case, pipeline.run(case)) for case in cases if case.review_status != "rejected"]
     except (OSError, ValueError) as error:
         raise Invalid(f"{traces_path.name}: {error}") from error
 
 
-def build_report(partition: str, pairs: list) -> Report:
+def build_report(partition: str, pairs: list, rejected: int = 0) -> Report:
     metrics, blocking_failures = {}, []
     for name, metric in REGISTRY.items():
         if metric.by_k:
@@ -91,6 +94,7 @@ def build_report(partition: str, pairs: list) -> Report:
         partition=partition,
         pipeline_versions={"pipeline": "stub"},
         case_count=len(pairs),
+        rejected_case_count=rejected,
         cases_per_stratum=Counter(s for case, _ in pairs for s in set(case.strata)),
         metrics=metrics,
         blocking_failures=blocking_failures,
@@ -126,8 +130,13 @@ def main(argv: list[str] | None = None, cases_root: Path = CASES_ROOT) -> int:
         if args.validate_only:
             print(len(cases))
             return 0
+        rejected = sum(c.review_status == "rejected" for c in cases)
+        if rejected == len(cases):
+            raise Invalid(f"every case in {args.partition} is rejected: nothing to score")
         pairs = run_stub(cases, args.traces)
-        report = build_report(args.partition, pairs)
+        report = build_report(args.partition, pairs, rejected)
+        if rejected:
+            print(f"{rejected} rejected case{'s' if rejected > 1 else ''} not scored", file=sys.stderr)
         out = args.out or default_out(args.partition)
         try:
             out.parent.mkdir(parents=True, exist_ok=True)

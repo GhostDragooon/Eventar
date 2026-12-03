@@ -230,7 +230,7 @@ def test_register_creates_document_version_and_template(env, tmp_path, capsys):
         "scope_type": "global_authority", "body_id": BODY, "family": "template_form", "source_filename": "form.pdf",
         "source_mime": "application/pdf", "source_sha256": "\\x" + sha, "storage_path": f"rag/templates/{sha}.pdf"}
     assert db.call("POST document_versions")[3] == {"document_id": DOC, "declared_version": "2026-a", "parser_policy_version": "forms-v1"}
-    assert db.call("GET document_versions")[2] == {"document_id": f"eq.{DOC}", "declared_version": "eq.2026-a", "select": "id"}
+    assert db.call("GET document_versions")[2] == {"document_id": f"eq.{DOC}", "declared_version": "eq.2026-a", "select": "id,effective_from"}
     create = db.call("POST rpc/rag_create_form_template")[3]
     assert create == {
         "p_document_version_id": VER, "p_fill_method": "acroform", "p_page_count": 1,
@@ -356,10 +356,11 @@ def test_unknown_template_exits_1(env, capsys, cmd):
     assert not any(n.startswith("POST") for n in db.names())
 
 
-def test_show_prints_the_planned_shape_in_order(env, capsys):
+def show_db(**over):
     row = {
         "id": T_OLD, "map_status": "draft",
-        "document_versions": {"review_status": "approved", "declared_version": "v1", "documents": {"source_filename": "f.pdf"}},
+        "document_versions": {"id": VER, "document_id": D_OLD, "review_status": "approved", "declared_version": "v1",
+                              "effective_from": "2026-01-01", "effective_to": None, "documents": {"source_filename": "f.pdf"}},
         "form_fields": [
             {"id": R1, "ordinal": 2, "field_key": "b", "label_text": "B", "field_type": "text", "value_source": "attendee_entered",
              "needs_citation": True, "review_status": "pending",
@@ -369,22 +370,92 @@ def test_show_prints_the_planned_shape_in_order(env, capsys):
              "needs_citation": False, "review_status": "approved", "form_field_citations": []},
         ],
     }
-    db = Db(**{"GET form_templates": (200, [row])})
+    link = {"id": R1,
+            "new": {"document_id": D_NEW, "declared_version": "2", "documents": {"source_filename": "new.pdf"}},
+            "old": {"document_id": D_OLD, "declared_version": "1", "documents": {"source_filename": "f.pdf"}}}
+
+    def templates(params, body):
+        if "document_versions.document_id" in params:  # the main row read has an id filter; the others filter on a document
+            wanted = params["document_versions.document_id"].removeprefix("eq.")
+            return 200, [{"id": T_NEW}] if wanted == D_NEW else [{"id": T_OLD}]
+        return 200, [row]
+
+    routes = {
+        "GET form_templates": templates,
+        "GET document_versions": (200, [{"id": V1}, {"id": V2}]),
+        "GET document_relationships": (200, [link]),
+        "GET document_approvals": (200, [{"approval_status": "approved"}]),
+    }
+    routes.update(over)
+    return Db(**routes)
+
+
+def test_show_prints_the_planned_shape_in_order(env, capsys):
+    db = show_db()
     env(db)
     code, out, _ = run(["show", "--template-id", T_OLD], capsys)
     assert code == 0
     data = json.loads(out)
-    assert list(data) == ["template_id", "map_status", "document_review_status", "source_filename", "declared_version", "fields"]
+    assert list(data) == ["template_id", "map_status", "document_review_status", "source_filename", "declared_version",
+                          "effective_from", "effective_to", "approved_template_ids", "links", "fields"]
     assert (data["template_id"], data["document_review_status"], data["source_filename"], data["declared_version"]) == (T_OLD, "approved", "f.pdf", "v1")
+    assert (data["effective_from"], data["effective_to"]) == ("2026-01-01", None)
     assert [f["field_key"] for f in data["fields"]] == ["a", "b"]
     assert list(data["fields"][0]) == ["id", "ordinal", "field_key", "label_text", "field_type", "value_source",
                                        "needs_citation", "review_status", "citations"]
     assert [c["id"] for c in data["fields"][1]["citations"]] == ["a", "z"]
     assert list(data["fields"][1]["citations"][0]) == ["id", "chunk_id", "quote", "review_status"]
     assert db.call("GET form_templates")[2]["select"] == (
-        "id,map_status,document_versions(review_status,declared_version,documents(source_filename)),"
+        "id,map_status,document_versions(id,document_id,review_status,declared_version,effective_from,effective_to,documents(source_filename)),"
         "form_fields(id,ordinal,field_key,label_text,field_type,value_source,needs_citation,review_status,"
         "form_field_citations(id,chunk_id,quote,review_status))")
+
+
+def test_show_lists_the_approved_map_of_the_document_and_of_each_linked_form(env, capsys):
+    db = show_db()
+    env(db)
+    data = json.loads(run(["show", "--template-id", T_OLD], capsys)[1])
+    assert data["approved_template_ids"] == [T_OLD]
+    assert data["links"] == [{
+        "relation": "replaced_by", "file": "new.pdf", "version": "2", "document_id": D_NEW, "approved_template_ids": [T_NEW]}]
+    approved_reads = [c for c in db.calls if c[0] == "GET" and c[1].endswith("form_templates") and c[2].get("map_status")]
+    assert [c[2]["map_status"] for c in approved_reads] == ["eq.approved", "eq.approved"]
+    rel = db.call("GET document_relationships")[2]
+    assert rel["relationship_type"] == "eq.supersedes" and rel["or"] == (
+        f"(source_document_version_id.in.({V1},{V2}),target_document_version_id.in.({V1},{V2}))")
+
+
+def test_show_names_the_direction_of_a_link_to_an_older_form(env, capsys):
+    link = {"id": R1,
+            "new": {"document_id": D_OLD, "declared_version": "1", "documents": {"source_filename": "f.pdf"}},
+            "old": {"document_id": D_NEW, "declared_version": "0", "documents": {"source_filename": "older.pdf"}}}
+    db = show_db(**{"GET document_relationships": (200, [link])})
+    env(db)
+    data = json.loads(run(["show", "--template-id", T_OLD], capsys)[1])
+    assert data["links"] == [{"relation": "replaces", "file": "older.pdf", "version": "0", "document_id": D_NEW,
+                              "approved_template_ids": [T_NEW]}]
+
+
+def test_show_with_no_links_makes_no_further_template_reads(env, capsys):
+    db = show_db(**{"GET document_relationships": (200, [])})
+    env(db)
+    data = json.loads(run(["show", "--template-id", T_OLD], capsys)[1])
+    assert data["links"] == [] and data["approved_template_ids"] == [T_OLD]
+    assert db.names().count("GET form_templates") == 2
+
+
+def test_show_read_failure_exits_3_and_prints_nothing(env, capsys):
+    db = show_db(**{"GET document_relationships": (500, {"message": "boom"})})
+    env(db)
+    code, out, err = run(["show", "--template-id", T_OLD], capsys)
+    assert (code, out) == (3, "") and "boom" in err
+
+
+def test_show_unknown_template_exits_1_after_one_read(env, capsys):
+    db = show_db(**{"GET form_templates": (200, [])})
+    env(db)
+    code, _, err = run(["show", "--template-id", T_OLD], capsys)
+    assert code == 1 and "template not found" in err and db.names() == ["GET form_templates"]
 
 
 def test_review_sends_the_four_arguments(env, capsys):
@@ -629,3 +700,225 @@ def test_extract_refuses_out_equal_spec_and_reads_spec_as_utf8(tmp_path, capsys)
     out = tmp_path / "m.json"
     assert run(["extract", "--pdf", str(pdf), "--fill-method", "overlay", "--spec", str(spec), "--out", str(out)], capsys)[0] == 0
     assert json.loads(out.read_text(encoding="utf-8"))["fields"][0]["label_text"] == "姓名"
+
+
+# ---------------------------------------------------------------- withdraw-document, cite, effective-from
+
+def withdraw_db(**over):
+    routes = {
+        "GET form_templates": (200, [{"document_version_id": VER, "map_status": "approved",
+                                      "document_versions": {"declared_version": "v9", "documents": {"source_filename": "f.pdf"}}}]),
+        "POST rpc/rag_record_document_approval": (200, R1),
+    }
+    routes.update(over)
+    return Db(**routes)
+
+
+def test_withdraw_document_records_the_withdrawal_and_says_the_map_is_still_approved(env, capsys):
+    db = withdraw_db()
+    env(db)
+    code, out, err = run(["withdraw-document", "--template-id", T_OLD, "--reason", "publisher withdrew it"], capsys)
+    assert (code, out) == (0, "")
+    assert db.names() == ["GET form_templates", "POST rpc/rag_record_document_approval"]
+    assert db.call("POST rpc/rag_record_document_approval")[3] == {
+        "p_document_version_id": VER, "p_approval_status": "withdrawn", "p_approval_basis": "publisher withdrew it",
+        "p_actor": ACTOR, "p_actor_role": "eventar_staff"}
+    assert jlines(err) == [{"code": "withdrawn", "template_id": T_OLD, "file": "f.pdf", "version": "v9", "map_status": "approved"}]
+    assert "Run retire for it" in err
+
+
+def test_withdraw_document_unknown_template_exits_1_without_the_call(env, capsys):
+    db = withdraw_db(**{"GET form_templates": (200, [])})
+    env(db)
+    code, _, err = run(["withdraw-document", "--template-id", T_OLD, "--reason", "r"], capsys)
+    assert code == 1 and "template not found" in err and db.names() == ["GET form_templates"]
+
+
+@pytest.mark.parametrize("argv", [["--template-id", "nope", "--reason", "r"], ["--template-id", T_OLD], ["--reason", "r"]])
+def test_withdraw_document_argument_errors_make_no_call(env, capsys, argv):
+    db = withdraw_db()
+    env(db)
+    assert run(["withdraw-document", *argv], capsys)[0] == 1 and db.calls == []
+
+
+def test_withdraw_document_function_error_prints_no_line(env, capsys):
+    db = withdraw_db(**{"POST rpc/rag_record_document_approval": (400, {"message": "document version not found"})})
+    env(db)
+    code, _, err = run(["withdraw-document", "--template-id", T_OLD, "--reason", "r"], capsys)
+    assert code == 3 and "document version not found" in err and jlines(err) == []
+
+
+def test_cite_adds_a_staff_citation_and_prints_its_id(env, capsys):
+    db = Db(**{"POST rpc/rag_add_form_field_citation": (200, R2)})
+    env(db)
+    code, out, err = run(["cite", "--field-id", R1, "--chunk-id", V1, "--quote", "a verbatim sentence"], capsys)
+    assert (code, out, err) == (0, R2 + "\n", "")
+    assert db.call("POST rpc/rag_add_form_field_citation")[3] == {
+        "p_field_id": R1, "p_chunk_id": V1, "p_quote": "a verbatim sentence", "p_proposed_by_kind": "staff",
+        "p_actor": ACTOR, "p_actor_role": "eventar_staff"}
+
+
+@pytest.mark.parametrize("argv", [
+    ["--field-id", "nope", "--chunk-id", V1, "--quote", "q"], ["--field-id", R1, "--chunk-id", "nope", "--quote", "q"],
+    ["--field-id", R1, "--chunk-id", V1], ["--chunk-id", V1, "--quote", "q"]])
+def test_cite_argument_errors_make_no_call(env, capsys, argv):
+    db = Db()
+    env(db)
+    assert run(["cite", *argv], capsys)[0] == 1 and db.calls == []
+
+
+def test_cite_refusal_exits_3_with_the_message_and_prints_no_id(env, capsys):
+    db = Db(**{"POST rpc/rag_add_form_field_citation": (400, {"message": "quote is not verbatim in the chunk"})})
+    env(db)
+    code, out, err = run(["cite", "--field-id", R1, "--chunk-id", V1, "--quote", "q"], capsys)
+    assert (code, out) == (3, "") and "not verbatim" in err
+
+
+def test_cite_non_string_answer_exits_3(env, capsys):
+    db = Db(**{"POST rpc/rag_add_form_field_citation": (200, None)})
+    env(db)
+    code, out, err = run(["cite", "--field-id", R1, "--chunk-id", V1, "--quote", "q"], capsys)
+    assert (code, out) == (3, "") and "unexpected response" in err
+
+
+def test_register_effective_from_goes_on_a_new_version(env, tmp_path, capsys):
+    argv, _, _ = register_fixture(tmp_path)
+    db = register_db()
+    env(db)
+    assert run([*argv, "--effective-from", "2026-03-01"], capsys)[0] == 0
+    assert db.call("POST document_versions")[3] == {
+        "document_id": DOC, "declared_version": "2026-a", "parser_policy_version": "forms-v1", "effective_from": "2026-03-01"}
+
+
+@pytest.mark.parametrize("value", ["2026-3-1", "next week", "2026-02-30", "", "20260301", "2026-W09-1"])
+def test_register_effective_from_must_be_an_iso_date(env, tmp_path, capsys, value):
+    argv, _, _ = register_fixture(tmp_path)
+    db = register_db()
+    env(db)
+    code, _, err = run([*argv, "--effective-from", value], capsys)
+    assert code == 1 and "--effective-from" in err and db.calls == []
+
+
+def test_register_effective_from_matching_an_existing_version_is_accepted(env, tmp_path, capsys):
+    argv, _, _ = register_fixture(tmp_path)
+    db = register_db(**{"GET documents": (200, [{"id": DOC, "body_id": BODY, "family": "template_form"}]),
+                        "GET document_versions": (200, [{"id": VER, "effective_from": "2026-03-01"}])})
+    env(db)
+    assert run([*argv, "--effective-from", "2026-03-01"], capsys)[0] == 0
+    assert "POST document_versions" not in db.names()
+
+
+@pytest.mark.parametrize("stored", ["2026-04-01"])
+def test_register_effective_from_differing_from_an_existing_version_exits_1_and_creates_nothing(env, tmp_path, capsys, stored):
+    argv, _, _ = register_fixture(tmp_path)
+    db = register_db(**{"GET documents": (200, [{"id": DOC, "body_id": BODY, "family": "template_form"}]),
+                        "GET document_versions": (200, [{"id": VER, "effective_from": stored}])})
+    env(db)
+    code, _, err = run([*argv, "--effective-from", "2026-03-01"], capsys)
+    assert code == 1 and "2026-03-01" in err and "2026-04-01" in err and "already registered" in err
+    assert not any(n.startswith(("POST", "PATCH")) for n in db.names())
+
+
+@pytest.mark.parametrize("reason", ["", "  \n\t "])
+def test_withdraw_document_blank_reason_exits_1_without_a_call(env, capsys, reason):
+    db = withdraw_db()
+    env(db)
+    code, _, err = run(["withdraw-document", "--template-id", T_OLD, "--reason", reason], capsys)
+    assert code == 1 and "--reason must not be blank" in err and db.calls == []
+
+
+def test_withdraw_document_of_a_draft_map_prints_no_retire_hint(env, capsys):
+    db = withdraw_db(**{"GET form_templates": (200, [{"document_version_id": VER, "map_status": "draft", "document_versions": {}}])})
+    env(db)
+    code, _, err = run(["withdraw-document", "--template-id", T_OLD, "--reason", "r"], capsys)
+    assert code == 0 and "retire" not in err and jlines(err)[0]["map_status"] == "draft"
+
+
+@pytest.mark.parametrize("quote", ["", "   "])
+def test_cite_blank_quote_exits_1_without_a_call(env, capsys, quote):
+    db = Db()
+    env(db)
+    code, _, err = run(["cite", "--field-id", R1, "--chunk-id", V1, "--quote", quote], capsys)
+    assert code == 1 and "--quote must not be blank" in err and db.calls == []
+
+
+def test_show_sorts_approved_ids_and_links(env, capsys):
+    second = {"id": "00000000-0000-4000-8000-000000000001",
+              "new": {"document_id": D_NEW, "declared_version": "3", "documents": {"source_filename": "a.pdf"}},
+              "old": {"document_id": D_OLD, "declared_version": "1", "documents": {"source_filename": "f.pdf"}}}
+    first = {"id": "ffffffff-0000-4000-8000-000000000001", **{k: second[k] for k in ("new", "old")}}
+    db = show_db(**{"GET document_relationships": (200, [first, second]),
+                    "GET form_templates": lambda params, body: (200, [{"id": "c"}, {"id": "a"}, {"id": "b"}]) if "map_status" in params else show_db().routes[("GET", "/rest/v1/form_templates")](params, body)})
+    env(db)
+    data = json.loads(run(["show", "--template-id", T_OLD], capsys)[1])
+    assert data["approved_template_ids"] == ["a", "b", "c"]
+    assert [link["approved_template_ids"] for link in data["links"]] == [["a", "b", "c"]] * 2
+    reads = [c[2]["or"] for c in db.calls if c[1].endswith("document_relationships")]
+    assert len(reads) == 1
+
+
+def test_show_order_of_links_follows_the_relationship_id(env, capsys):
+    mk = lambda i, name: {"id": i, "new": {"document_id": D_NEW, "declared_version": "9", "documents": {"source_filename": name}},
+                          "old": {"document_id": D_OLD, "declared_version": "1", "documents": {"source_filename": "f.pdf"}}}
+    db = show_db(**{"GET document_relationships": (200, [mk("b0", "second.pdf"), mk("a0", "first.pdf")])})
+    env(db)
+    data = json.loads(run(["show", "--template-id", T_OLD], capsys)[1])
+    assert [link["file"] for link in data["links"]] == ["first.pdf", "second.pdf"]
+
+
+def test_show_of_a_document_with_no_versions_reads_no_links(env, capsys):
+    db = show_db(**{"GET document_versions": (200, [])})
+    env(db)
+    data = json.loads(run(["show", "--template-id", T_OLD], capsys)[1])
+    assert data["links"] == [] and "GET document_relationships" not in db.names()
+
+
+def test_show_says_withdrawn_when_the_latest_approval_row_is_a_withdrawal(env, capsys):
+    row = {**show_db().routes[("GET", "/rest/v1/form_templates")]({}, None)[1][0]}
+    row["document_versions"] = {**row["document_versions"], "review_status": "pending"}
+    db = show_db(**{"GET form_templates": lambda params, body: (200, [row]) if "id" in params else (200, []),
+                    "GET document_approvals": (200, [{"approval_status": "withdrawn"}])})
+    env(db)
+    data = json.loads(run(["show", "--template-id", T_OLD], capsys)[1])
+    assert data["document_review_status"] == "withdrawn"
+    read = db.call("GET document_approvals")[2]
+    assert read == {"document_version_id": f"eq.{VER}", "select": "approval_status", "order": "created_at.desc,id.desc", "limit": "1"}
+
+
+@pytest.mark.parametrize("rows, status", [([], "approved"), ([{"approval_status": "approved"}], "approved"), ([{"approval_status": "rejected"}], "approved")])
+def test_show_keeps_the_stored_status_unless_the_latest_row_withdrew(env, capsys, rows, status):
+    db = show_db(**{"GET document_approvals": (200, rows)})
+    env(db)
+    assert json.loads(run(["show", "--template-id", T_OLD], capsys)[1])["document_review_status"] == status
+
+
+def test_cite_quote_over_240_characters_exits_1_without_a_call(env, capsys):
+    db = Db()
+    env(db)
+    assert run(["cite", "--field-id", R1, "--chunk-id", V1, "--quote", "x" * 240], capsys)[0] == 3  # 240 reaches the function (route missing: 500 -> 3)
+    db2 = Db()
+    env(db2)
+    code, _, err = run(["cite", "--field-id", R1, "--chunk-id", V1, "--quote", "x" * 241], capsys)
+    assert code == 1 and "the limit is 240" in err and db2.calls == []
+
+
+def test_register_effective_from_sets_a_missing_date_on_an_existing_version(env, tmp_path, capsys):
+    argv, _, _ = register_fixture(tmp_path)
+    db = register_db(**{"GET documents": (200, [{"id": DOC, "body_id": BODY, "family": "template_form"}]),
+                        "GET document_versions": (200, [{"id": VER, "effective_from": None}]),
+                        "PATCH document_versions": (200, [{"id": VER}])})
+    env(db)
+    assert run([*argv, "--effective-from", "2026-03-01"], capsys)[0] == 0
+    method, path, params, body = db.call("PATCH document_versions")
+    assert params == {"id": f"eq.{VER}", "effective_from": "is.null"} and body == {"effective_from": "2026-03-01"}
+    assert db.names().index("PATCH document_versions") < db.names().index("POST rpc/rag_create_form_template")
+
+
+def test_register_effective_from_lost_race_exits_3_and_creates_no_template(env, tmp_path, capsys):
+    argv, _, _ = register_fixture(tmp_path)
+    db = register_db(**{"GET documents": (200, [{"id": DOC, "body_id": BODY, "family": "template_form"}]),
+                        "GET document_versions": (200, [{"id": VER, "effective_from": None}]),
+                        "PATCH document_versions": (200, [])})
+    env(db)
+    code, _, err = run([*argv, "--effective-from", "2026-03-01"], capsys)
+    assert code == 3 and "run the same command again" in err and "POST rpc/rag_create_form_template" not in db.names()

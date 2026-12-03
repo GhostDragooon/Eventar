@@ -546,12 +546,8 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG audited-table write guard', () =
       const newerDocumentVersion = 'a newer document version already has an approved map';
 
       it.each([
-        ['no effective dates', null, null, 'second'],
         ['a later effective date on the first upload', '2026-01-01', '2025-01-01', 'first'],
         ['a later effective date on the second upload', '2025-01-01', '2026-01-01', 'second'],
-        ['a date on the first upload only', '2026-01-01', null, 'second'],
-        ['a date on the second upload only', null, '2025-01-01', 'second'],
-        ['equal effective dates', '2025-01-01', '2025-01-01', 'second'],
       ])('orders document versions with %s', async (_case, firstFrom, secondFrom, newerOne) => {
         const [first, second] = await versionPair(firstFrom, secondFrom);
         const [newer, older] = newerOne === 'first' ? [first, second] : [second, first];
@@ -572,8 +568,113 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG audited-table write guard', () =
         });
       });
 
+      // Ivan 2026-12-03 (ruling 2c): two versions that cannot be ordered by effective_from are refused, not guessed by upload time.
+      const unorderable = (sibling: string) =>
+        `two versions of this document cannot be ordered: version '${sibling}' and this version need two different effective_from dates`;
+      const statusOf = async (...ids: string[]) => {
+        const rows = await sqlSuperuserQuery<{ id: string; map_status: string }>(
+          'select id, map_status from public.form_templates where id = any($1::uuid[])',
+          [ids],
+        );
+        return ids.map((id) => rows.find((r) => r.id === id)?.map_status);
+      };
+      it.each([
+        ['no effective dates', null, null],
+        ['a date on the first upload only', '2026-01-01', null],
+        ['a date on the second upload only', null, '2025-01-01'],
+        ['equal effective dates', '2025-01-01', '2025-01-01'],
+      ])('refuses the second approved version of a document with %s, whichever is approved first', async (_case, firstFrom, secondFrom) => {
+        for (const [a, b] of [[0, 1], [1, 0]]) {
+          const pair = await versionPair(firstFrom, secondFrom);
+          const [one, two] = [await readyTemplate(pair[a]), await readyTemplate(pair[b])];
+          expect((await approveMap(one)).error).toBeNull();
+          refused(await approveMap(two), unorderable(a === 0 ? 'B9S1A v1' : 'B9S1A v2')); // names the version already holding a map
+          expect(await statusOf(one, two)).toEqual(['approved', 'draft']);
+        }
+      });
+
+      it('does not count a draft-only version, or another version of the same template, as unorderable', async () => {
+        const [first, second] = await versionPair(null, null);
+        await newTemplate(second); // a draft on the sibling orders nothing
+        const a = await readyTemplate(first);
+        const b = await readyTemplate(first);
+        expect((await approveMap(a)).error).toBeNull();
+        expect((await approveMap(b)).error).toBeNull(); // same version, later map version
+      });
+
+      const withdraw = (version: string) =>
+        admin.rpc('rag_record_document_approval', {
+          p_document_version_id: version,
+          p_approval_status: 'withdrawn',
+          p_approval_basis: 'B9S1A fixture',
+        });
+
+      // Ivan 2026-12-03 (ruling 2b): a withdrawn version stops blocking the older one.
+      describe('a withdrawn version of the same document', () => {
+        it('stops blocking an older version, and approving the older one retires the withdrawn map', async () => {
+          const [older, newer] = await versionPair('2025-01-01', '2026-01-01');
+          const olderDraft = await readyTemplate(older);
+          const newerMap = await readyTemplate(newer);
+          expect((await approveMap(newerMap)).error).toBeNull();
+          refused(await approveMap(olderDraft), newerDocumentVersion);
+          expect((await withdraw(newer)).error).toBeNull();
+          expect((await approveMap(olderDraft)).error).toBeNull();
+          expect(await statusOf(newerMap, olderDraft)).toEqual(['superseded', 'approved']);
+        });
+
+        it('blocks again once its approval is recorded again', async () => {
+          const [older, newer] = await versionPair('2025-01-01', '2026-01-01');
+          const olderDraft = await readyTemplate(older);
+          const newerMap = await readyTemplate(newer);
+          expect((await approveMap(newerMap)).error).toBeNull();
+          expect((await withdraw(newer)).error).toBeNull();
+          expect((await approveMap(olderDraft)).error).toBeNull();
+          await approveVersion(newer);
+          refused(await approveMap(await readyTemplate(older)), newerDocumentVersion);
+        });
+
+        it('is not counted when its date ties with the other version', async () => {
+          const [first, second] = await versionPair(null, null);
+          const firstMap = await readyTemplate(first);
+          const secondMap = await readyTemplate(second);
+          expect((await approveMap(firstMap)).error).toBeNull();
+          refused(await approveMap(secondMap), unorderable('B9S1A v1'));
+          expect((await withdraw(first)).error).toBeNull();
+          expect((await approveMap(secondMap)).error).toBeNull();
+          expect(await statusOf(firstMap, secondMap)).toEqual(['superseded', 'approved']);
+        });
+
+        it('a rejected latest row is not a withdrawal: the version keeps blocking (as the ruling words it)', async () => {
+          const [older, newer] = await versionPair('2025-01-01', '2026-01-01');
+          const olderDraft = await readyTemplate(older);
+          const newerMap = await readyTemplate(newer);
+          expect((await approveMap(newerMap)).error).toBeNull();
+          const rejected = await admin.rpc('rag_record_document_approval', {
+            p_document_version_id: newer,
+            p_approval_status: 'rejected',
+            p_approval_basis: 'B9S1A fixture',
+          });
+          expect(rejected.error).toBeNull();
+          refused(await approveMap(olderDraft), newerDocumentVersion);
+        });
+
+        it('keeps rag_version_withdrawn closed to every API role', async () => {
+          for (const client of [admin, staffUser.client, createAnonClient()]) {
+            const { error } = await client.rpc('rag_version_withdrawn', { p_version_id: BOGUS });
+            expect(error).not.toBeNull();
+          }
+          for (const role of ['anon', 'authenticated', 'service_role']) {
+            const [r] = await sqlSuperuserQuery<{ ok: boolean }>(
+              `select has_function_privilege($1, 'public.rag_version_withdrawn(uuid)', 'execute') as ok`,
+              [role],
+            );
+            expect(r.ok, role).toBe(false);
+          }
+        });
+      });
+
       it('refuses an older version when the newer map is itself superseded', async () => {
-        const [older, newer] = await versionPair(null, null);
+        const [older, newer] = await versionPair('2025-01-01', '2026-01-01');
         const olderDraft = await readyTemplate(older);
         const newerDraft = await readyTemplate(newer);
         expect((await approveMap(newerDraft)).error).toBeNull();
@@ -1028,6 +1129,8 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG audited-table write guard', () =
                select document_id, 'B9S1A v2', 'p1' from public.document_versions where id = $1 returning id`,
               [older],
             );
+            await sqlSuperuserQuery('update public.document_versions set effective_from = $1 where id = $2', ['2025-01-01', older]);
+            await sqlSuperuserQuery('update public.document_versions set effective_from = $1 where id = $2', ['2026-01-01', sibling.id]);
             const siblingMap = await readyTemplate(sibling.id);
             await approved(siblingMap);
             await retired(siblingMap);
@@ -1106,6 +1209,81 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG audited-table write guard', () =
     });
   });
 
+  // Ivan 2026-12-03 (ruling 3): review_status moves only through rag_record_document_approval.
+  describe('document_versions.review_status is definer-only', () => {
+    it('no API role holds a column grant on it, and service_role keeps every other column', async () => {
+      const rows = await sqlSuperuserQuery<{ role: string; col: string; priv: string; ok: boolean }>(
+        `select r.role, c.col, p.priv, has_column_privilege(r.role, 'public.document_versions', c.col, p.priv) as ok
+           from (values ('anon'), ('authenticated'), ('service_role')) r(role)
+          cross join (select column_name as col from information_schema.columns
+                       where table_schema = 'public' and table_name = 'document_versions') c
+          cross join (values ('INSERT'), ('UPDATE')) p(priv)`,
+      );
+      for (const r of rows) {
+        const expected = r.role === 'service_role' && r.col !== 'review_status';
+        if (r.role !== 'service_role') expect(r.ok, `${r.role} ${r.priv} ${r.col}`).toBe(false);
+        else expect(r.ok, `service_role ${r.priv} ${r.col}`).toBe(expected);
+      }
+      expect(rows.filter((r) => r.role === 'service_role' && r.ok).length).toBeGreaterThan(20);
+    });
+
+    it('service_role UPDATE of review_status is 42501, in one column or among others', async () => {
+      for (const patch of [{ review_status: 'approved' }, { review_status: 'approved', effective_to: '2099-01-01' }]) {
+        const upd = await admin.from('document_versions').update(patch).eq('id', otherVersionId);
+        expect(upd.error?.code).toBe(PERMISSION_DENIED);
+      }
+      const [row] = await sqlSuperuserQuery<{ review_status: string; effective_to: string | null }>(
+        'select review_status, effective_to::text from public.document_versions where id = $1',
+        [otherVersionId],
+      );
+      expect(row.effective_to).toBeNull();
+      expect(row.review_status).not.toBe('approved');
+    });
+
+    it('service_role INSERT that names review_status is 42501; one that omits it works', async () => {
+      const [doc] = await sqlSuperuserQuery<{ id: string }>(
+        `select document_id as id from public.document_versions where id = $1`,
+        [otherVersionId],
+      );
+      const named = await admin
+        .from('document_versions')
+        .insert({ document_id: doc.id, declared_version: `B9S1A rs ${ts}`, parser_policy_version: 'p1', review_status: 'approved' });
+      expect(named.error?.code).toBe(PERMISSION_DENIED);
+      const plain = await admin
+        .from('document_versions')
+        .insert({ document_id: doc.id, declared_version: `B9S1A rs ${ts}`, parser_policy_version: 'p1' })
+        .select('id, review_status')
+        .single();
+      expect(plain.error).toBeNull();
+      expect(plain.data?.review_status).toBe('pending');
+      const del = await admin.from('document_versions').delete().eq('id', plain.data?.id as string);
+      expect(del.error).toBeNull();
+    });
+
+    it('service_role can still update the other columns', async () => {
+      const upd = await admin.from('document_versions').update({ revision_label: 'B9S1A' }).eq('id', otherVersionId);
+      expect(upd.error).toBeNull();
+    });
+
+    it('the definer function still moves review_status', async () => {
+      const before = await sqlSuperuserQuery<{ review_status: string }>(
+        'select review_status from public.document_versions where id = $1',
+        [otherVersionId],
+      );
+      const r = await admin.rpc('rag_record_document_approval', {
+        p_document_version_id: otherVersionId,
+        p_approval_status: 'rejected',
+        p_approval_basis: 'B9S1A fixture',
+      });
+      expect(r.error).toBeNull();
+      const after = await sqlSuperuserQuery<{ review_status: string }>(
+        'select review_status from public.document_versions where id = $1',
+        [otherVersionId],
+      );
+      expect([before[0].review_status, after[0].review_status]).toEqual(['pending', 'rejected']);
+    });
+  });
+
   describe('seed.sql mirrors the migration grants', () => {
     const seed = readFileSync('supabase/seed.sql', 'utf8');
     const block = seed.slice(seed.indexOf('-- B9 RAG.'), seed.indexOf('-- B9 forms.'));
@@ -1127,6 +1305,13 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG audited-table write guard', () =
       const after = seed.slice(seed.indexOf('-- B9 revision links.')).split(';');
       expect(seed.indexOf('-- B9 revision links.')).toBeGreaterThan(seed.indexOf('-- B9 forms.'));
       expect(has(after.find((x) => /from service_role\s*$/.test(x.trim())) ?? '', LINK_TABLE)).toBe(true);
+    });
+    it('the review_status block takes insert and update from service_role and grants back every column but review_status', () => {
+      const at = seed.indexOf('-- B9 review status.');
+      expect(at).toBeGreaterThan(seed.indexOf('-- B9 revision links.'));
+      const text = seed.slice(at);
+      expect(text).toMatch(/revoke insert, update on public\.document_versions from service_role;/);
+      expect(text).toMatch(/column_name <> 'review_status'/);
     });
     it('the forms block revokes the three form tables from anon, authenticated and service_role', () => {
       const at = seed.indexOf('-- B9 forms.');

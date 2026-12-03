@@ -8,7 +8,7 @@ What approval now refuses:
 1. An older draft after a newer map version of the same template version was approved, also when that newer map is now superseded.
 2. A draft on a template version that is superseded, withdrawn, archived or outside its effective dates.
 3. A map whose cited chunk text changed after the citation was added. A citation now stores the SHA-256 of the quoted chunk text; `chunks.content_sha256` plays no part.
-4. (`20261126130000_rag_forms_version_order.sql`, Ivan 2026-11-30: "Yes, refuse it") A map on an older version once a newer version **of the same document** has an approved or superseded map. Newer = later `effective_from` when both are set and differ, else later upload (implementer's choice, veto-able). The check locks every version of the document.
+4. (`20261126130000_rag_forms_version_order.sql`, Ivan 2026-11-30: "Yes, refuse it") A map on an older version once a newer version **of the same document** has an approved or superseded map. Newer = later `effective_from` when both are set and differ, else later upload (implementer's choice, veto-able). The check locks every version of the document. **Replaced 2026-12-03 (`20261203100000`, ruling 2c): newer = later `effective_from` alone; two versions with a missing or equal date are refused; a version whose latest approval row is `withdrawn` takes no part (2b). Hand-back: `B9-rulings-2-3-5.md`.**
 5. (`20261126140000`) A map on a form that has a newer **linked revision** with an approved or superseded map.
 
 Revision links (`20261126140000`, Ivan 2026-12-01: "Yes, link them"):
@@ -79,12 +79,12 @@ Reviews of `20261126120000`: dev lens and user lens, separate agents, no blocker
 
 Not covered, revision links (reviewer-executed unless marked [I]):
 - Undo exists since `20261126150000`. A retired map still has to be created and approved again.
-- A map with a field that needs a citation cannot be restored: card F2-A has no citation command and no map export. Needs Ivan's ruling.
+- ~~A map with a field that needs a citation cannot be restored~~ `cite` added 2026-12-03 (a map export is still missing; `show` prints each citation's chunk id and quote).
 - Registering the same PDF under another `declared_version` gets past the out-of-effect refusal [reviewer X].
 - Unlink takes only the replaced form's template id, so a stale re-run can remove a newer, correct link. The command prints the removed pair; nothing asks to confirm.
 - Not asserted in the suite: a same-document row during unlink (mutant killed outside it), approval after a middle split, audit actor and organisation.
-- Retire does not record a withdrawal: a new map of the withdrawn PDF, or a leftover draft with a higher map version, can be approved, giving two approved forms [reviewer X]. `rag_record_document_approval(..., 'withdrawn')` stops it until someone approves the version again; no card command calls it. Needs Ivan's ruling.
-- No card command lists a document's templates, shows links or shows effective dates. Staff depend on their own records to find the approved map [I]. Needs Ivan's ruling.
+- Retire does not record a withdrawal. `withdraw-document` (2026-12-03) calls `rag_record_document_approval(..., 'withdrawn')`, which stops a new map until the version is approved again.
+- ~~No card command lists a document's templates, shows links or shows effective dates~~ `show` does since 2026-12-03 (approved template ids of the file, links, dates).
 - `unlink` before `retire` is accepted and can end with two approved forms; only the card text orders the two [reviewer X].
 - `retire` on the old form, when the revision was never approved, succeeds and leaves no approved form [reviewer X].
 - Linking after a retire keeps the old map approved and refuses a corrected new map for the old form [reviewer X; the refusal I]. The card says not to link the withdrawn PDF again.
@@ -102,11 +102,11 @@ Not covered, earlier:
 - Advance approval: a template version that starts tomorrow is refused. Dates are UTC `current_date`, so a version effective today in Hong Kong is refused until 08:00.
 - Refusals name no field or citation. A staff member cannot find the stale citation from the message.
 - Refusal 4 alone does not cover a publisher revision (refusal 5 covers a linked one). Card B9-F2-A `register` keys a document on the PDF SHA-256, so new bytes make a new document; two such documents can both hold approved maps. Confirmed in the card text and `rag_create_form_template` (template hash comes from the document) [I]; two documents approved side by side [reviewer X].
-- A withdrawn newer version still blocks the older one, and its map stays `approved`. No command recovers it [reviewer X].
-- An older edition uploaded later with no `effective_from` counts as newer and replaces the dated map [reviewer X]. The planned `register` sends no dates.
-- Mixed dated and undated versions can order in a circle; equal `created_at` makes neither newer [reviewer X]. Refusal 4 does not read `document_relationships`. Dates edited after approval are not rechecked.
+- ~~A withdrawn newer version still blocks the older one~~ fixed 2026-12-03 (2b; `withdraw-document` records the withdrawal).
+- ~~An older edition uploaded later with no `effective_from` counts as newer~~ fixed 2026-12-03 (2c: refused; `register --effective-from`).
+- ~~Mixed dated and undated versions can order in a circle~~ fixed 2026-12-03 (2c). Refusal 4 does not read `document_relationships`. Dates edited after approval are not rechecked.
 - The new refusal names no blocking version and no next step.
-- `service_role` can set `document_versions.review_status` directly, skipping the audited approval (`has_column_privilege` true).
+- ~~`service_role` can set `document_versions.review_status` directly~~ revoked 2026-12-03 (ruling 3, `20261203100000`; insert and update).
 - Older minors: blank quote `' '` accepted; duplicate `pdf_field_name`, condition cycles and a wrong registry version accepted; raw constraint names on duplicate or malformed citations.
 - No RLS test for cross-organisation citation or approval-time source ineligibility (backtest covers both).
 

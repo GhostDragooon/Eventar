@@ -85,4 +85,10 @@ HELD_FORMS=$(q "select coalesce(string_agg(r.role || ' ' || p.priv || ' ' || t.n
  where case when p.priv = 'DELETE' then has_table_privilege(r.role, t.name, p.priv)
             else has_any_column_privilege(r.role, t.name, p.priv) end")
 [ -z "$HELD_FORMS" ] || { echo "API roles hold DML on form tables: $HELD_FORMS"; exit 1; }
+# 8) B9 forms (20261203100000): no API role writes document_versions.review_status; only rag_record_document_approval does
+HELD_REVIEW=$(q "select coalesce(string_agg(r.role || ' ' || p.priv, ', '), '') from (values ('anon'),('authenticated'),('service_role')) r(role)
+ cross join (values ('INSERT'),('UPDATE')) p(priv)
+ where has_column_privilege(r.role, 'public.document_versions', 'review_status', p.priv)")
+[ -z "$HELD_REVIEW" ] || { echo "API roles hold a write on document_versions.review_status: $HELD_REVIEW"; exit 1; }
+[ "$(q "select has_column_privilege('service_role', 'public.document_versions', 'effective_from', 'UPDATE') and has_column_privilege('service_role', 'public.document_versions', 'declared_version', 'INSERT')")" = "t" ] || { echo "service_role lost its other document_versions column grants"; exit 1; }
 echo "REPLAY + TAMPER GATE: PASS"

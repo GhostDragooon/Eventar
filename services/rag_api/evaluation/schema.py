@@ -107,6 +107,7 @@ class Report(_Model):
     partition: Partition
     pipeline_versions: dict[str, str]
     case_count: int
+    rejected_case_count: int
     cases_per_stratum: dict[str, int]
     metrics: dict[str, float | None | dict[str, float | None]]
     blocking_failures: list[str]

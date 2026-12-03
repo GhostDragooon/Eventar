@@ -2,7 +2,7 @@
 
     PYTHONPATH=src uv run python -m rag_api.worker.forms <command> [options]
 
-Commands: extract, register, approve-document, show, review, unlink, retire, approve. `extract` needs no environment.
+Commands: extract, register, approve-document, withdraw-document, show, cite, review, unlink, retire, approve. `extract` needs no environment.
 Every other command reads the staff token from RAG_STAFF_JWT and the database settings from the environment
 (see README.md, section "Forms").
 
@@ -11,6 +11,7 @@ Never prints a token or an email.
 """
 
 import argparse
+import datetime
 import hashlib
 import json
 import os
@@ -52,6 +53,16 @@ def uuid_arg(value: str) -> str:
         raise argparse.ArgumentTypeError(f"{value!r} is not a UUID") from None
 
 
+def date_arg(value: str) -> str:
+    try:
+        ok = datetime.date.fromisoformat(value).isoformat() == value  # fromisoformat also takes 20260301 and week dates
+    except ValueError:
+        ok = False
+    if not ok:
+        raise argparse.ArgumentTypeError(f"{value!r} is not a date written YYYY-MM-DD")
+    return value
+
+
 def describe(error: ValidationError) -> str:
     return "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in error.errors())
 
@@ -86,6 +97,12 @@ class Db:
             raise Exit(3, "unexpected response from the database")
         return rows
 
+    def patch(self, table: str, row: dict, **params) -> list:
+        rows = self._send("PATCH", f"/rest/v1/{table}", params=params, json=row, headers=REP)
+        if not isinstance(rows, list):
+            raise Exit(3, "unexpected response from the database")
+        return rows
+
     def insert(self, table: str, row: dict) -> dict:
         rows = self._send("POST", f"/rest/v1/{table}", json=row, headers=REP)
         if not isinstance(rows, list) or len(rows) != 1:
@@ -102,6 +119,34 @@ def embedded(row: dict, key: str) -> dict:
     if isinstance(value, list):
         value = value[0] if len(value) == 1 else None
     return value if isinstance(value, dict) else {}
+
+
+def approved_template_ids(db: Db, document_id: str) -> list[str]:
+    rows = db.get("form_templates", map_status="eq.approved", select="id,document_versions!inner(document_id)",
+                  **{"document_versions.document_id": f"eq.{document_id}"})
+    return sorted(r["id"] for r in rows)
+
+
+def document_links(db: Db, document_id: str) -> list[dict]:
+    """Every revision link that touches this document, with the form on the other side and its approved templates."""
+    ids = [v["id"] for v in db.get("document_versions", document_id=f"eq.{document_id}", select="id")]
+    if not ids:
+        return []
+    inside = f"in.({','.join(ids)})"
+    side = f"document_versions!{{}}(document_id,declared_version,{FILE_EMBED})"
+    found = db.get("document_relationships", relationship_type="eq.supersedes",
+                   select=f"id,new:{side.format('source_document_version_id')},old:{side.format('target_document_version_id')}",
+                   **{"or": f"(source_document_version_id.{inside},target_document_version_id.{inside})"})
+    links = []
+    for row in sorted(found, key=lambda r: r["id"]):
+        new, old = embedded(row, "new"), embedded(row, "old")
+        here = new.get("document_id") == document_id
+        other = old if here else new
+        other_id = other.get("document_id")
+        links.append({"relation": "replaces" if here else "replaced_by",
+                      "file": embedded(other, "documents").get("source_filename"), "version": other.get("declared_version"),
+                      "document_id": other_id, "approved_template_ids": approved_template_ids(db, other_id) if other_id else []})
+    return links
 
 
 def session():
@@ -198,11 +243,21 @@ def cmd_register(args, db: Db) -> None:
             "source_filename": args.pdf.name, "source_mime": "application/pdf",
             "source_sha256": "\\x" + sha, "storage_path": path})["id"]
 
-    versions = db.get("document_versions", document_id=f"eq.{doc_id}", declared_version=f"eq.{args.declared_version}", select="id")
+    versions = db.get("document_versions", document_id=f"eq.{doc_id}", declared_version=f"eq.{args.declared_version}",
+                      select="id,effective_from")
     if len(versions) > 1:
         raise Exit(1, "more than one document version has this declared version")
+    stored = versions[0].get("effective_from") if versions else None
+    if versions and args.effective_from and stored and stored != args.effective_from:
+        raise Exit(1, f"version {args.declared_version!r} is already registered with effective_from {stored}, "
+                      f"not {args.effective_from}. A set date is never changed: stop and tell Ivan.")
+    if versions and args.effective_from and not stored:
+        # Only a missing date is filled in; the filter makes it atomic. ponytail: unaudited, like the column grant; an audited definer if dates ever drive more than approval order.
+        if not db.patch("document_versions", {"effective_from": args.effective_from}, id=f"eq.{versions[0]['id']}", effective_from="is.null"):
+            raise Exit(3, "the date was set by someone else just now; run the same command again")
     version_id = versions[0]["id"] if versions else db.insert("document_versions", {
-        "document_id": doc_id, "declared_version": args.declared_version, "parser_policy_version": "forms-v1"})["id"]
+        "document_id": doc_id, "declared_version": args.declared_version, "parser_policy_version": "forms-v1",
+        **({"effective_from": args.effective_from} if args.effective_from else {})})["id"]
 
     if args.supersedes:
         db.rpc("rag_link_form_revision", {"p_document_version_id": version_id, "p_superseded_template_id": args.supersedes})
@@ -210,10 +265,8 @@ def cmd_register(args, db: Db) -> None:
         old_doc = embedded(old[0], "document_versions").get("document_id") if old else None
         if not old_doc:
             raise Exit(3, "cannot read the superseded form after linking; run the same command again")
-        approved = db.get("form_templates", map_status="eq.approved", select="id,document_versions!inner(document_id)",
-                          **{"document_versions.document_id": f"eq.{old_doc}"})
         print(json.dumps({"code": "superseded_form", "document_id": old_doc,
-                          "approved_template_ids": sorted(r["id"] for r in approved)}), file=sys.stderr)
+                          "approved_template_ids": approved_template_ids(db, old_doc)}), file=sys.stderr)
 
     template_id = db.rpc("rag_create_form_template", {
         "p_document_version_id": version_id, "p_fill_method": fm.fill_method, "p_page_count": fm.page_count,
@@ -234,15 +287,55 @@ def cmd_approve_document(args, db: Db) -> None:
 
 
 @with_db
+def cmd_withdraw_document(args, db: Db) -> None:
+    if not args.reason.strip():
+        raise Exit(1, "--reason must not be blank")
+    rows = db.get("form_templates", id=f"eq.{args.template_id}",
+                  select=f"document_version_id,map_status,document_versions(declared_version,{FILE_EMBED})")
+    if not rows:
+        raise Exit(1, "template not found")
+    db.rpc("rag_record_document_approval", {
+        "p_document_version_id": rows[0]["document_version_id"], "p_approval_status": "withdrawn", "p_approval_basis": args.reason})
+    version = embedded(rows[0], "document_versions")
+    print(json.dumps({"code": "withdrawn", "template_id": args.template_id, "file": embedded(version, "documents").get("source_filename"),
+                      "version": version.get("declared_version"), "map_status": rows[0]["map_status"]}), file=sys.stderr)
+    if rows[0]["map_status"] == "approved":
+        print("The map is still approved and still in use. Run retire for it, then show to check. "
+              "approve-document undoes this withdrawal if it was a mistake.", file=sys.stderr)
+
+
+@with_db
+def cmd_cite(args, db: Db) -> None:
+    if not args.quote.strip():
+        raise Exit(1, "--quote must not be blank")
+    if len(args.quote) > 240:
+        raise Exit(1, f"--quote is {len(args.quote)} characters; the limit is 240. Quote the shortest sentence that states the rule.")
+    citation_id = db.rpc("rag_add_form_field_citation", {
+        "p_field_id": args.field_id, "p_chunk_id": args.chunk_id, "p_quote": args.quote, "p_proposed_by_kind": "staff"})
+    if not isinstance(citation_id, str):
+        raise Exit(3, "unexpected response from the database")
+    print(citation_id)
+
+
+@with_db
 def cmd_show(args, db: Db) -> None:
     rows = db.get("form_templates", id=f"eq.{args.template_id}", select=(
-        "id,map_status,document_versions(review_status,declared_version,documents(source_filename)),"
+        "id,map_status,document_versions(id,document_id,review_status,declared_version,effective_from,effective_to,documents(source_filename)),"
         "form_fields(id,ordinal,field_key,label_text,field_type,value_source,needs_citation,review_status,"
         "form_field_citations(id,chunk_id,quote,review_status))"))
     if not rows:
         raise Exit(1, "template not found")
     row = rows[0]
     version = embedded(row, "document_versions")
+    document_id = version.get("document_id")
+    status = version.get("review_status")
+    if version.get("id"):  # a withdrawal is stored as "pending", the same as never approved: say which it is
+        latest = db.get("document_approvals", document_version_id=f"eq.{version['id']}", select="approval_status",
+                        order="created_at.desc,id.desc", limit="1")
+        if latest and latest[0].get("approval_status") == "withdrawn":
+            status = "withdrawn"
+    approved = approved_template_ids(db, document_id) if document_id else []
+    links = document_links(db, document_id) if document_id else []
     fields = []
     for f in sorted(row.get("form_fields") or [], key=lambda f: f["ordinal"]):
         fields.append({
@@ -250,9 +343,11 @@ def cmd_show(args, db: Db) -> None:
             "citations": [{k: c[k] for k in ("id", "chunk_id", "quote", "review_status")}
                           for c in sorted(f.get("form_field_citations") or [], key=lambda c: c["id"])]})
     print(json.dumps({
-        "template_id": row["id"], "map_status": row["map_status"], "document_review_status": version.get("review_status"),
+        "template_id": row["id"], "map_status": row["map_status"], "document_review_status": status,
         "source_filename": embedded(version, "documents").get("source_filename"),
-        "declared_version": version.get("declared_version"), "fields": fields}, indent=2))
+        "declared_version": version.get("declared_version"),
+        "effective_from": version.get("effective_from"), "effective_to": version.get("effective_to"),
+        "approved_template_ids": approved, "links": links, "fields": fields}, indent=2))
 
 
 @with_db
@@ -323,13 +418,23 @@ def build_parser() -> Parser:
     p.add_argument("--body", required=True, help="accrediting body short name")
     p.add_argument("--declared-version", required=True)
     p.add_argument("--supersedes", type=uuid_arg, help="template id of the older form this PDF replaces")
+    p.add_argument("--effective-from", type=date_arg, help="YYYY-MM-DD; needed when two versions of one PDF file are approved, so they can be ordered")
 
     p = add("approve-document", cmd_approve_document, "approve the template's PDF")
     p.add_argument("--template-id", type=uuid_arg, required=True)
     p.add_argument("--basis", required=True)
 
-    p = add("show", cmd_show, "print a map with its review state")
+    p = add("withdraw-document", cmd_withdraw_document, "withdraw this version of the template's PDF (run retire for its map first; see README, A withdrawn revision)")
     p.add_argument("--template-id", type=uuid_arg, required=True)
+    p.add_argument("--reason", required=True)
+
+    p = add("show", cmd_show, "print a map with its review state, its document's approved maps, links and effective dates")
+    p.add_argument("--template-id", type=uuid_arg, required=True)
+
+    p = add("cite", cmd_cite, "add a staff citation to a field (then review it); prints the citation id")
+    p.add_argument("--field-id", type=uuid_arg, required=True)
+    p.add_argument("--chunk-id", type=uuid_arg, required=True)
+    p.add_argument("--quote", required=True, help="exact text from the chunk, 1 to 240 characters")
 
     p = add("review", cmd_review, "approve or reject one field or citation")
     p.add_argument("--item", choices=["field", "citation"], required=True)

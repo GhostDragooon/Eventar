@@ -85,13 +85,14 @@ def test_report_and_exit_zero(tmp_path):
     assert full(root, trace_file, out) == 0
     report = json.loads(out.read_text())
     assert list(report) == [
-        "dataset_version", "partition", "pipeline_versions", "case_count",
+        "dataset_version", "partition", "pipeline_versions", "case_count", "rejected_case_count",
         "cases_per_stratum", "metrics", "blocking_failures", "per_case",
     ]
     assert report["dataset_version"] == "2026-11-v1"
     assert report["partition"] == "development"
     assert report["pipeline_versions"] == {"pipeline": "stub"}
     assert report["case_count"] == 3
+    assert report["rejected_case_count"] == 0
     assert report["cases_per_stratum"] == {"narrative": 2, "unanswerable": 1}
     assert report["metrics"]["passage_recall_at_k"] == {"5": 0.5, "10": 0.5, "20": 0.5}
     assert report["metrics"]["false_pass_rate"] == 0.0
@@ -214,3 +215,34 @@ def test_help_points_to_the_case_format(tmp_path, capsys):
         run(tmp_path, "--help")
     assert stop.value.code == 0
     assert "B9-S2-A" in capsys.readouterr().out
+
+
+def test_rejected_cases_are_not_scored_and_are_counted(tmp_path, capsys):
+    cases = [case("dev-0001"), case("dev-0002", review_status="rejected"), case("dev-0003", review_status="approved")]
+    traces = [trace("dev-0001"), fail_trace("dev-0002"), fail_trace("dev-0003")]
+    root, trace_file, out = setup(tmp_path, cases, traces)
+    assert full(root, trace_file, out) == 0
+    report = json.loads(out.read_text())
+    assert report["case_count"] == 2 and report["rejected_case_count"] == 1
+    assert sorted(o["case_id"] for o in report["per_case"]) == ["dev-0001", "dev-0003"]
+    assert report["cases_per_stratum"] == {"narrative": 2}
+    assert report["metrics"]["passage_recall_at_k"]["10"] == 0.5  # the rejected case would have made it 0.33
+    assert "1 rejected case" in capsys.readouterr().err
+
+
+def test_a_rejected_case_needs_no_trace(tmp_path):
+    root, trace_file, out = setup(tmp_path, [case("dev-0001"), case("dev-0002", review_status="rejected")], [trace("dev-0001")])
+    assert full(root, trace_file, out) == 0
+
+
+def test_every_case_rejected_exits_one_without_report(tmp_path, capsys):
+    root, trace_file, out = setup(tmp_path, [case("dev-0001", review_status="rejected")], [])
+    assert full(root, trace_file, out) == 1
+    assert not out.exists()
+    assert "every case in development is rejected" in capsys.readouterr().err
+
+
+def test_validate_only_counts_every_valid_file_rejected_included(tmp_path, capsys):
+    root, _, _ = setup(tmp_path, [case("dev-0001"), case("dev-0002", review_status="rejected")], [])
+    assert run(root, "--validate-only") == 0
+    assert capsys.readouterr().out == "2\n"

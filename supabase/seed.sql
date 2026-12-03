@@ -259,3 +259,16 @@ revoke insert, update, delete on public.form_templates, public.form_fields, publ
 
 -- B9 revision links. rag_link_form_revision is the one write path (20261126140000).
 revoke insert, update, delete on public.document_relationships from service_role;
+
+-- B9 review status. document_versions.review_status moves only through rag_record_document_approval (20261203100000).
+-- The table-level grant goes first: a column-level REVOKE does nothing against it.
+revoke insert, update on public.document_versions from service_role;
+do $$
+declare
+  cols text;
+begin
+  select string_agg(quote_ident(column_name), ', ' order by ordinal_position) into cols
+    from information_schema.columns
+   where table_schema = 'public' and table_name = 'document_versions' and column_name <> 'review_status';
+  execute format('grant insert (%s), update (%s) on public.document_versions to service_role', cols, cols);
+end $$;
