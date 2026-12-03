@@ -37,3 +37,50 @@ The service never reads `.env.local`. All three variables are required and the s
 | `GET /whoami` | 503 | `{"error":"AUTH_UNAVAILABLE"}` | Signing keys or staff lookup could not be reached. Check the Supabase stack, then retry. |
 
 `/health` reports liveness only, not whether Supabase is reachable. `/docs`, `/redoc` and `/openapi.json` are off on purpose (404).
+
+## Forms
+
+Staff turn an official form PDF into a reviewed field map. All commands run from `services/rag_api`. `extract` needs nothing. Every other command needs the three variables above and `RAG_STAFF_JWT`: the access token of a signed-in `eventar_staff` user. No command here fetches it. Sign in as that user to the local Supabase auth service (password grant), copy the `access_token` and export it. If you do not know how, ask an admin.
+
+    PYTHONPATH=src uv run python -m rag_api.worker.forms extract --pdf form.pdf --fill-method acroform --out map.json
+    PYTHONPATH=src uv run python -m rag_api.worker.forms register --map map.json --pdf form.pdf --body HKCP --declared-version "2026 edition"
+    PYTHONPATH=src uv run python -m rag_api.worker.forms approve-document --template-id <id> --basis "<why>"
+    PYTHONPATH=src uv run python -m rag_api.worker.forms show --template-id <id>
+    PYTHONPATH=src uv run python -m rag_api.worker.forms review --item field --id <field id> --decision approved
+    PYTHONPATH=src uv run python -m rag_api.worker.forms approve --template-id <id>
+
+Also: `unlink` and `retire` (both need `--template-id` and `--reason`). `--help` lists every option. `--body` is the exact, case-sensitive short name of the accrediting body.
+
+- Order: `extract`, edit the map, `register` (prints the template id; keep it), `approve-document`, `review` once per field (copy each field `id` from `show`), `approve` (prints a hash; nothing else to do with it).
+- `approve-document`, `review`, `unlink` and `retire` print nothing on stdout when they work: exit 0 is success. `unlink` and `retire` also print one JSON line on stderr that names the files and versions they touched.
+- `extract` writes a draft map and overwrites `--out`, so never point it at a map you edited. Every field starts as `attendee_entered`, `needs_citation` true, no condition.
+- **Edit the draft before `register`.** Set `field_type` to `date` or `number` where it applies (allowed: `text`, `date`, `number`, `checkbox`, `signature`). Set `value_source` to what fills the field: `attendee_entered`, `practitioner.full_name`, `practitioner.first_name`, `practitioner.last_name`, `practitioner.salutation`, `practitioner.email`, `practitioner.phone`, `profile.workplace`, `profile.department`, `licence.number`, `licence.type`, `licence.track`, `licence.cycle_started_on`, `event.title`, `event.start_date`, `event.end_date`, `event.venue_name`, `event.organiser_name`, `attendance.check_in_date`. A `signature` field must stay `attendee_entered`. `approve` refuses a map while a field with `needs_citation` true has no approved citation, and no command in this section adds a citation. Set `needs_citation` to `false` only for a field that needs no rule behind it (a name, a date of the event). A form that needs a citation cannot be approved yet: stop and tell Ivan.
+- **A warning on stderr means a field is missing from the map.** `unsupported_field`: radio group, push button, choice list or a field with no name or type; `no_rect`: the field has no usable rectangle; `repeated_widget`: a second box of the same field was ignored. Add the field by hand or stop. Exit 0 with a warning is not a complete map.
+- **No fillable fields** (`no_acroform_use_overlay`): use `--fill-method overlay --spec spec.json`. The spec is a JSON list of fields with these keys: `field_key` (lower-case letters, digits, `_`), `pdf_field_name` (`null`), `page` (from 1), `rect` (`{"x","y","w","h"}` in PDF points, origin bottom-left, `w` and `h` above 0), `label_text`, `field_type`, `required` (true or false), `condition` (`null`), `value_source`, `needs_citation`. Nothing checks that a rectangle lies inside the page: read the numbers off the grid and check them.
+- **Grid pictures** read rectangles off a page for an overlay spec (needs the extra group):
+
+      PYTHONPATH=src uv run --group forms-tools python -m rag_api.forms.grid --pdf form.pdf --out grids/
+
+  Writes `page-<n>.png`, 144 dpi, a line every 36 points. Labels are in points from the lower-left corner of the crop box, which is the page corner on most forms. The fill engine accepts overlay forms only when the crop box starts at 0,0 and the page is not rotated. If grid prints `page_rotated`, stop and tell Ivan. Fillable boxes are not drawn on the picture: it helps only for overlay forms.
+- Exit codes: 0 ok; 1 invalid input (the message says what to fix); 2 not authorised (token invalid or expired: sign in again; role missing: ask an admin); 3 database or function error (the message is the database's own; read it); 4 auth service unavailable (check the local Supabase stack, retry).
+
+### Revised forms
+
+- A publisher's revised PDF is a new document. Register it with `--supersedes <template id of the old form>`. Without the flag the two forms are not linked, and both can hold an approved map.
+- Before `register --supersedes`, run `show --template-id <old>` and check `source_filename` and `declared_version`.
+- `register --supersedes` prints one JSON line `superseded_form` on stderr. `approved_template_ids` lists the maps of the old form that stay in use until the new map is approved. Keep it with your records.
+- Record, for every `register` run: the PDF, its `--out` map file, the body short name, the declared version, the printed template id and the `--supersedes` id. No command exports a map or lists template ids or links.
+- Every procedure below ends with `show` on each form: check which template is `approved`.
+- **A forgotten flag:** run `register` again with it. This also creates one more draft map of the new form. Approve only the newest draft (the last id `register` printed). If you already approved an unlinked draft, use "A wrong link" below.
+- **A wrong link:** (1) `unlink --template-id <the id that was passed to --supersedes> --reason <why>`; check the `unlinked` line names the two files you meant; (2) `register` the new PDF with `--supersedes <correct old template id>`; (3) restore the wrongly replaced form (below); (4) approve a draft of the new form.
+- **A link in the wrong direction:** (1) `unlink` as above; (2) `register` the NEWER PDF with `--supersedes <template id of the OLDER form>`; (3) review and approve a draft of the newer form. The older form stays in use until step 3.
+- **Restore a retired map** (run `unlink` first if a newer form replaced it): (1) `register` the same PDF and map with exactly the `declared_version` of the map that was approved; (2) review every field; (3) `approve`. Citations are not copied, and no command here adds one: a map with a field that needs a citation cannot be restored, so stop and tell Ivan. A restore means doing the review again from the register step, not an undo. If `approve` says `a newer revision of this form already has an approved map`, `unlink` is still missing (the map it names can be retired). If it says `template document version is not approved`, check that your version text matches exactly and register again with the exact text; if it already matches, stop and tell Ivan. Never run `approve-document` during a restore. On any other `approve` error, stop and tell Ivan. Never use another `declared_version` to get past a refusal.
+- **A withdrawn revision** (the publisher withdraws the new PDF, so the old form must be in use). Before any change, run `show` on every template id you recorded for both PDFs. The old form NEEDS A RESTORE if none of its ids is `approved`. Stop, change nothing and tell Ivan if one of these is true: a later revision of the withdrawn form exists (check your records of every `register --supersedes` run); both PDFs are versions of one document; you may be missing a template id of the withdrawn PDF; the old form needs a restore and has a field with `needs_citation` true; the old form needs a restore and you lack its PDF, map file or body short name. Then:
+  1. `retire` the template of the withdrawn PDF that is `approved`, after checking its `source_filename` and `declared_version`. If none is approved, skip this step.
+  2. `unlink --template-id <the old form's id that was passed to --supersedes> --reason <why>`. Never before step 1: `unlink` accepts that order, and both forms can end up approved; if you did, run step 1 now. If `unlink` says `the form has no revision to unlink` and the id is the old form's, there is no link to remove.
+  3. Only if the old form needs a restore, restore it (above). `show` prints no effective dates, so the restore can still be refused; then no form is approved: tell Ivan at once.
+  4. Finish only when `show` says no template of the withdrawn PDF is `approved` and one template of the old form is `approved`.
+  5. Tell Ivan: no command records the withdrawal, so a new map of the withdrawn PDF can still be approved. Never run `approve-document`, `approve` or `register --supersedes` for the withdrawn PDF again.
+- **`retire` cannot be undone.** Before it, run `show` and check `source_filename`, `declared_version` and that `map_status` is `approved` (`template map is not approved` means it is a draft or already retired). A map retired by mistake is restored like any retired map; one with a field that needs a citation cannot be.
+- **A middle edition that arrives late** (E1 replaced by E3, then E2 appears): (1) `unlink` with E1's id; (2) `register` E2 with `--supersedes <E1 template>`; (3) `register` E3 again with `--supersedes <E2 template>`. Approve nothing until step 3 succeeds. The E2 draft and the extra E3 draft are not for approval.
+- Never register an altered copy of a PDF to get past a refusal.

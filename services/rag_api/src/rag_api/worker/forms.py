@@ -1,0 +1,364 @@
+"""Staff command line for form field maps (card B9-F2-A). Run from services/rag_api/:
+
+    PYTHONPATH=src uv run python -m rag_api.worker.forms <command> [options]
+
+Commands: extract, register, approve-document, show, review, unlink, retire, approve. `extract` needs no environment.
+Every other command reads the staff token from RAG_STAFF_JWT and the database settings from the environment
+(see README.md, section "Forms").
+
+Exit 0 ok; 1 invalid input; 2 not authorised; 3 database or function error; 4 auth service unavailable.
+Never prints a token or an email.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+import uuid
+from pathlib import Path
+
+import httpx
+from pydantic import ValidationError
+
+from rag_api.forms.extract import ExtractError, build_overlay_map, extract_acroform
+from rag_api.forms.models import FieldMap
+
+ROLE = "eventar_staff"
+HINTS = {
+    "encrypted_pdf": "encrypted_pdf: the PDF is password protected. Ask the publisher for an unprotected copy.",
+    "unreadable_pdf": "unreadable_pdf: pypdf cannot read this file. Check that it opens in a PDF viewer, or ask the publisher for another copy.",
+    "no_acroform_use_overlay": "no_acroform_use_overlay: the PDF has no fillable fields. Use --fill-method overlay with --spec (README, section Forms).",
+}
+REP = {"Prefer": "return=representation"}
+FILE_EMBED = "documents(source_filename)"
+
+
+class Exit(Exception):
+    def __init__(self, code: int, message: str = ""):
+        super().__init__(message)
+        self.code, self.message = code, message
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):  # argparse would exit 2
+        raise Exit(1, f"{message}. Run with --help for usage.")
+
+
+def uuid_arg(value: str) -> str:
+    try:
+        return str(uuid.UUID(value))
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{value!r} is not a UUID") from None
+
+
+def describe(error: ValidationError) -> str:
+    return "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in error.errors())
+
+
+# ---------------------------------------------------------------- database
+
+class Db:
+    """PostgREST over the privileged client. Every failure becomes Exit(3) with the response `message` only."""
+
+    def __init__(self, client: httpx.Client, actor: str):
+        self.client, self.actor = client, actor
+
+    def _send(self, method: str, path: str, **kwargs):
+        try:
+            res = self.client.request(method, path, **kwargs)
+        except httpx.HTTPError:
+            raise Exit(3, "database unreachable") from None
+        if res.status_code >= 400:
+            try:
+                message = res.json().get("message")
+            except (ValueError, AttributeError):
+                message = None
+            raise Exit(3, message if isinstance(message, str) and message else f"database error {res.status_code}")
+        try:
+            return res.json() if res.content else None
+        except ValueError:
+            raise Exit(3, "unexpected response from the database") from None
+
+    def get(self, table: str, **params) -> list:
+        rows = self._send("GET", f"/rest/v1/{table}", params=params)
+        if not isinstance(rows, list):
+            raise Exit(3, "unexpected response from the database")
+        return rows
+
+    def insert(self, table: str, row: dict) -> dict:
+        rows = self._send("POST", f"/rest/v1/{table}", json=row, headers=REP)
+        if not isinstance(rows, list) or len(rows) != 1:
+            raise Exit(3, "unexpected response from the database")
+        return rows[0]
+
+    def rpc(self, name: str, args: dict):
+        return self._send("POST", f"/rest/v1/rpc/{name}", json={**args, "p_actor": self.actor, "p_actor_role": ROLE})
+
+
+def embedded(row: dict, key: str) -> dict:
+    """PostgREST returns a to-one embed as an object, or as a one-item list when it cannot tell."""
+    value = row.get(key)
+    if isinstance(value, list):
+        value = value[0] if len(value) == 1 else None
+    return value if isinstance(value, dict) else {}
+
+
+def session():
+    """Order (a) and (b): import the environment-bound modules, then authorise. Returns (actor id, client factory)."""
+    try:
+        from rag_api.auth import membership, tokens
+        from rag_api.privileged import client
+    except RuntimeError as error:  # settings names the missing variable
+        raise Exit(1, str(error)) from None
+    token = os.environ.get("RAG_STAFF_JWT")
+    if not token:
+        raise Exit(2, "RAG_STAFF_JWT is not set")
+    try:
+        claims = tokens.verify_token(token)
+        staff = membership.resolve_staff(token, claims)
+    except membership.NotAuthorised:
+        raise Exit(2, "not authorised: the token is invalid or expired, or its address is not an active staff member. "
+                      "Sign in again; if that does not help, ask an admin.") from None
+    except membership.AuthUnavailable:
+        raise Exit(4, "auth service unavailable") from None
+    if staff.role != ROLE:
+        raise Exit(2, f"not authorised: this command needs the {ROLE} role")
+    return claims["sub"], client.privileged_client
+
+
+def with_db(fn):
+    def run(args):
+        actor, factory = session()
+        with factory() as client:
+            fn(args, Db(client, actor))
+
+    return run
+
+
+# ---------------------------------------------------------------- commands
+
+def cmd_extract(args) -> None:
+    if args.fill_method == "overlay" and not args.spec:
+        raise Exit(1, "--spec is required for --fill-method overlay")
+    if args.fill_method == "acroform" and args.spec:
+        raise Exit(1, "--spec is only for --fill-method overlay")
+    for target in (args.pdf, args.spec):
+        if target and args.out.exists() and args.out.samefile(target):
+            raise Exit(1, f"--out must not be {'--pdf' if target is args.pdf else '--spec'}: it would overwrite the input")
+    try:
+        pdf = args.pdf.read_bytes()
+        spec = args.spec.read_text(encoding="utf-8") if args.spec else ""
+    except (OSError, UnicodeDecodeError) as error:
+        raise Exit(1, f"cannot read input: {error}") from None
+    try:
+        if args.fill_method == "acroform":
+            fm, warnings = extract_acroform(pdf, args.pdf.name)
+        else:
+            fm, warnings = build_overlay_map(pdf, args.pdf.name, spec)
+    except ExtractError as error:
+        raise Exit(1, HINTS[error.code]) from None
+    except ValidationError as error:
+        raise Exit(1, f"invalid --spec: {describe(error)}") from None
+    try:
+        args.out.write_text(fm.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    except OSError as error:
+        raise Exit(1, f"cannot write --out: {error}") from None
+    for warning in warnings:
+        print(json.dumps(warning), file=sys.stderr)
+
+
+@with_db
+def cmd_register(args, db: Db) -> None:
+    try:
+        fm = FieldMap.model_validate_json(args.map.read_bytes())
+        pdf = args.pdf.read_bytes()
+    except (OSError, ValueError) as error:
+        raise Exit(1, f"--map or --pdf: {describe(error) if isinstance(error, ValidationError) else error}") from None
+    if hashlib.sha256(pdf).hexdigest() != fm.template_sha256:
+        raise Exit(1, "the SHA-256 of --pdf does not equal template_sha256 in --map")
+    if not args.body.strip() or not args.declared_version.strip():
+        raise Exit(1, "--body and --declared-version must not be blank")
+    sha = fm.template_sha256
+
+    bodies = db.get("accrediting_bodies", short_name=f"eq.{args.body}", select="id")
+    if len(bodies) != 1:
+        raise Exit(1, f"body {args.body!r}: expected exactly one accrediting body, found {len(bodies)}")
+    body_id = bodies[0]["id"]
+
+    path = f"rag/templates/{sha}.pdf"
+    docs = db.get("documents", storage_path=f"eq.{path}", select="id,body_id,family")
+    if docs:
+        if docs[0]["body_id"] != body_id or docs[0]["family"] != "template_form":
+            raise Exit(1, "template already registered for another body")
+        doc_id = docs[0]["id"]
+    else:
+        doc_id = db.insert("documents", {
+            "scope_type": "global_authority", "body_id": body_id, "family": "template_form",
+            "source_filename": args.pdf.name, "source_mime": "application/pdf",
+            "source_sha256": "\\x" + sha, "storage_path": path})["id"]
+
+    versions = db.get("document_versions", document_id=f"eq.{doc_id}", declared_version=f"eq.{args.declared_version}", select="id")
+    if len(versions) > 1:
+        raise Exit(1, "more than one document version has this declared version")
+    version_id = versions[0]["id"] if versions else db.insert("document_versions", {
+        "document_id": doc_id, "declared_version": args.declared_version, "parser_policy_version": "forms-v1"})["id"]
+
+    if args.supersedes:
+        db.rpc("rag_link_form_revision", {"p_document_version_id": version_id, "p_superseded_template_id": args.supersedes})
+        old = db.get("form_templates", id=f"eq.{args.supersedes}", select="document_versions(document_id)")
+        old_doc = embedded(old[0], "document_versions").get("document_id") if old else None
+        if not old_doc:
+            raise Exit(3, "cannot read the superseded form after linking; run the same command again")
+        approved = db.get("form_templates", map_status="eq.approved", select="id,document_versions!inner(document_id)",
+                          **{"document_versions.document_id": f"eq.{old_doc}"})
+        print(json.dumps({"code": "superseded_form", "document_id": old_doc,
+                          "approved_template_ids": sorted(r["id"] for r in approved)}), file=sys.stderr)
+
+    template_id = db.rpc("rag_create_form_template", {
+        "p_document_version_id": version_id, "p_fill_method": fm.fill_method, "p_page_count": fm.page_count,
+        "p_extraction_tool_version": fm.extraction_tool_version, "p_value_registry_version": fm.value_registry_version,
+        "p_fields": json.loads(fm.model_dump_json())["fields"]})
+    if not isinstance(template_id, str):
+        raise Exit(3, "unexpected response from the database")
+    print(template_id)
+
+
+@with_db
+def cmd_approve_document(args, db: Db) -> None:
+    rows = db.get("form_templates", id=f"eq.{args.template_id}", select="document_version_id")
+    if not rows:
+        raise Exit(1, "template not found")
+    db.rpc("rag_record_document_approval", {
+        "p_document_version_id": rows[0]["document_version_id"], "p_approval_status": "approved", "p_approval_basis": args.basis})
+
+
+@with_db
+def cmd_show(args, db: Db) -> None:
+    rows = db.get("form_templates", id=f"eq.{args.template_id}", select=(
+        "id,map_status,document_versions(review_status,declared_version,documents(source_filename)),"
+        "form_fields(id,ordinal,field_key,label_text,field_type,value_source,needs_citation,review_status,"
+        "form_field_citations(id,chunk_id,quote,review_status))"))
+    if not rows:
+        raise Exit(1, "template not found")
+    row = rows[0]
+    version = embedded(row, "document_versions")
+    fields = []
+    for f in sorted(row.get("form_fields") or [], key=lambda f: f["ordinal"]):
+        fields.append({
+            **{k: f[k] for k in ("id", "ordinal", "field_key", "label_text", "field_type", "value_source", "needs_citation", "review_status")},
+            "citations": [{k: c[k] for k in ("id", "chunk_id", "quote", "review_status")}
+                          for c in sorted(f.get("form_field_citations") or [], key=lambda c: c["id"])]})
+    print(json.dumps({
+        "template_id": row["id"], "map_status": row["map_status"], "document_review_status": version.get("review_status"),
+        "source_filename": embedded(version, "documents").get("source_filename"),
+        "declared_version": version.get("declared_version"), "fields": fields}, indent=2))
+
+
+@with_db
+def cmd_review(args, db: Db) -> None:
+    db.rpc("rag_review_form_item", {"p_item_kind": args.item, "p_item_id": args.id, "p_decision": args.decision})
+
+
+@with_db
+def cmd_unlink(args, db: Db) -> None:
+    links: dict = {}
+    rows = db.get("form_templates", id=f"eq.{args.template_id}", select="document_versions(document_id)")
+    if rows:
+        doc_id = embedded(rows[0], "document_versions").get("document_id")
+        ids = [v["id"] for v in db.get("document_versions", document_id=f"eq.{doc_id}", select="id")] if doc_id else []
+        if ids:
+            side = f"document_versions!{{}}(declared_version,{FILE_EMBED})"
+            found = db.get(
+                "document_relationships", relationship_type="eq.supersedes",
+                target_document_version_id=f"in.({','.join(ids)})",
+                select=f"id,new:{side.format('source_document_version_id')},old:{side.format('target_document_version_id')}")
+            links = {r["id"]: r for r in found}
+    removed = db.rpc("rag_unlink_form_revision", {"p_superseded_template_id": args.template_id, "p_reason": args.reason})
+    if not isinstance(removed, list):
+        raise Exit(3, "unexpected response from the database")
+    for relationship_id in removed:
+        row = links.get(relationship_id, {})
+        new, old = embedded(row, "new"), embedded(row, "old")
+        print(json.dumps({
+            "code": "unlinked", "new_file": embedded(new, "documents").get("source_filename"), "new_version": new.get("declared_version"),
+            "old_file": embedded(old, "documents").get("source_filename"), "old_version": old.get("declared_version")}), file=sys.stderr)
+
+
+@with_db
+def cmd_retire(args, db: Db) -> None:
+    rows = db.get("form_templates", id=f"eq.{args.template_id}", select=f"document_versions(declared_version,{FILE_EMBED})")
+    version = embedded(rows[0], "document_versions") if rows else {}
+    db.rpc("rag_retire_form_map", {"p_template_id": args.template_id, "p_reason": args.reason})
+    print(json.dumps({"code": "retired", "template_id": args.template_id,
+                      "file": embedded(version, "documents").get("source_filename"), "version": version.get("declared_version")}),
+          file=sys.stderr)
+
+
+@with_db
+def cmd_approve(args, db: Db) -> None:
+    print(db.rpc("rag_approve_form_map", {"p_template_id": args.template_id}))
+
+
+# ---------------------------------------------------------------- arguments
+
+def build_parser() -> Parser:
+    parser = Parser(prog="rag_api.worker.forms", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True, parser_class=Parser, metavar="command")
+
+    def add(name, fn, help_text):
+        p = sub.add_parser(name, help=help_text)
+        p.set_defaults(func=fn)
+        return p
+
+    p = add("extract", cmd_extract, "draft a field map from a template PDF (no network)")
+    p.add_argument("--pdf", type=Path, required=True)
+    p.add_argument("--fill-method", choices=["acroform", "overlay"], required=True)
+    p.add_argument("--spec", type=Path, help="overlay only: a JSON list of fields")
+    p.add_argument("--out", type=Path, required=True, help="the draft map; overwritten")
+
+    p = add("register", cmd_register, "register a PDF and its map; prints the template id")
+    p.add_argument("--map", type=Path, required=True)
+    p.add_argument("--pdf", type=Path, required=True)
+    p.add_argument("--body", required=True, help="accrediting body short name")
+    p.add_argument("--declared-version", required=True)
+    p.add_argument("--supersedes", type=uuid_arg, help="template id of the older form this PDF replaces")
+
+    p = add("approve-document", cmd_approve_document, "approve the template's PDF")
+    p.add_argument("--template-id", type=uuid_arg, required=True)
+    p.add_argument("--basis", required=True)
+
+    p = add("show", cmd_show, "print a map with its review state")
+    p.add_argument("--template-id", type=uuid_arg, required=True)
+
+    p = add("review", cmd_review, "approve or reject one field or citation")
+    p.add_argument("--item", choices=["field", "citation"], required=True)
+    p.add_argument("--id", type=uuid_arg, required=True)
+    p.add_argument("--decision", choices=["approved", "rejected"], required=True)
+
+    p = add("unlink", cmd_unlink, "remove the revision link of an older form")
+    p.add_argument("--template-id", type=uuid_arg, required=True, help="the id that was passed to --supersedes")
+    p.add_argument("--reason", required=True)
+
+    p = add("retire", cmd_retire, "retire an approved map (cannot be undone)")
+    p.add_argument("--template-id", type=uuid_arg, required=True)
+    p.add_argument("--reason", required=True)
+
+    p = add("approve", cmd_approve, "approve a reviewed map; prints its hash")
+    p.add_argument("--template-id", type=uuid_arg, required=True)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    try:
+        args = build_parser().parse_args(argv)
+        args.func(args)
+    except Exit as stop:
+        if stop.message:
+            print(stop.message, file=sys.stderr)
+        return stop.code
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
