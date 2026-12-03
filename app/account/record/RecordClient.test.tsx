@@ -58,24 +58,24 @@ describe('RecordClient — empty states', () => {
 // at /account, so a practitioner with nothing yet had no way to the events
 // they are meant to attend.
 describe('RecordClient — empty attendance links to the events list (FR-004)', () => {
-  it('the empty attendance state has a "Browse events" link to /events, beside the existing /account link', () => {
+  it('the empty attendance state has a "browse events" link to /events, beside the existing /account link', () => {
     render(<RecordClient attendance={[]} credits={[]} />);
-    expect(screen.getByRole('link', { name: 'Browse events' })).toHaveAttribute('href', '/events');
+    expect(screen.getByRole('link', { name: 'browse events' })).toHaveAttribute('href', '/events');
     expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
   });
 
   it('puts it in clear sentences after the lead-in, with no em-dash', () => {
     render(<RecordClient attendance={[]} credits={[]} />);
-    const line = screen.getByRole('link', { name: 'Browse events' }).closest('p');
+    const line = screen.getByRole('link', { name: 'browse events' }).closest('p');
     expect(line).toHaveTextContent(
-      'No past events yet. Events you have signed up for are under Registrations. Browse events to register, or link past registrations from Account.',
+      'No past events yet. See Registrations, browse events, or link past registrations from Account.',
     );
     expect(line?.textContent).not.toMatch(/[\u2014\u2013]/);
   });
 
   it('is only the empty state: a record that has attendance does not show the link', () => {
     render(<RecordClient attendance={[attendanceRow()]} credits={[]} />);
-    expect(screen.queryByRole('link', { name: 'Browse events' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'browse events' })).not.toBeInTheDocument();
   });
 });
 

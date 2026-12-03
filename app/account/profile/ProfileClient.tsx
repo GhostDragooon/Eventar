@@ -239,7 +239,7 @@ export function ProfileClient({
         setLicenceStatus({
           kind: 'success',
           message:
-            'Licence declared. Credit release also needs a confirmed email, accepted consents, and a complete profile — see the checklist at the top of this page. If you’ve already checked in to an event today, reopen your pass to see the updated credit status (or wait for reception to refresh it).',
+            'Licence declared. Credit release also needs a confirmed email, accepted consents, and a complete profile — see the status at the top of this page. If you’ve already checked in to an event today, reopen your pass to see the updated credit status (or wait for reception to refresh it).',
         });
       } else {
         setLicenceStatus({
@@ -357,52 +357,45 @@ export function ProfileClient({
         </p>
       </header>
 
-      {/* F3+F4 combined readiness banner. Goes green ONLY when both the
-          profile fields (workplace / position / profession — F3) AND a
-          non-terminal licence (declared or verified — F4) are in place.
-          User-lens BLOCKER: a green banner with no licence declared is a
-          lie — the caller would pass F3 but trip F4 silently at check-in.
-          Bullet list under the green copy names the remaining F1/F2/F5
-          gates so no user reads "green" as "you're done." */}
+      {/* F3+F4 combined readiness status. "Ready" shows ONLY when both the
+          profile fields (workplace / position / profession / specialty — F3)
+          AND a non-terminal licence (declared or verified — F4) are in place.
+          User-lens BLOCKER: a ready signal with no licence declared is a lie —
+          the caller would pass F3 but trip F4 silently at check-in.
+          Two rows, no email/consent row (Ivan, 2026-12-03, sweep B1): this page
+          redirects incomplete accounts away before it renders, so confirmed
+          email and accepted consents (F1/F2/F5) are already true here and a
+          row for them could never read "not yet". */}
       <div
         role="status"
         aria-live="polite"
-        className={
-          gatesReady
-            ? 'font-body-md text-body-md text-on-success-container bg-success-container border border-success-container rounded-lg px-md py-sm flex items-start gap-sm'
-            : 'font-body-md text-body-md text-on-surface-variant bg-surface-container border border-outline-variant rounded-lg px-md py-sm flex items-start gap-sm'
-        }
+        className="font-body-md text-body-md text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-md py-sm flex flex-col gap-sm"
       >
-        <Icon name={gatesReady ? 'check_circle' : 'info'} className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
-        <span className="flex-1">
-          {gatesReady ? (
-            <>
-              Profile and licences are in place. <abbr title="Continuing medical education">CME</abbr>/<abbr title="Continuing professional development">CPD</abbr> points at events for
-              your declared bodies will release automatically after
-              check-in, provided your email is confirmed and consents are
-              accepted.
-            </>
-          ) : (
-            <>
-              To release CME/CPD points you need all of the following:
-              <ul className="list-disc pl-lg mt-xs mb-0">
-                <li>
-                  Workplace + position + profession filled below —{' '}
-                  <span className={f3Ready ? 'text-on-success-container font-semibold' : 'font-semibold'}>
-                    {f3Ready ? 'done' : 'not yet'}
-                  </span>.
-                </li>
-                <li>
-                  At least one active licence declared for the accrediting body —{' '}
-                  <span className={f4Ready ? 'text-on-success-container font-semibold' : 'font-semibold'}>
-                    {f4Ready ? 'done' : 'not yet'}
-                  </span>.
-                </li>
-                <li>Confirmed email address, and platform + privacy consents accepted (handled when you log in).</li>
-              </ul>
-            </>
-          )}
-        </span>
+        {gatesReady ? (
+          <p className="m-0 flex items-center gap-sm">
+            <ReadinessChip ok>Ready</ReadinessChip>
+            <span>Points release automatically after check-in.</span>
+          </p>
+        ) : (
+          <>
+            <p className="m-0 font-semibold">CME/CPD points need two things</p>
+            <div className="flex items-center justify-between gap-sm">
+              <span>Profile (workplace, role, profession, specialty)</span>
+              <ReadinessChip ok={f3Ready}>{f3Ready ? 'Done' : 'Not yet'}</ReadinessChip>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-sm">
+              <span>Declared licence for the accrediting body</span>
+              <span className="flex items-center gap-sm">
+                <ReadinessChip ok={f4Ready}>{f4Ready ? 'Done' : 'Not yet'}</ReadinessChip>
+                {!f4Ready && (
+                  <a href="#licences" className="text-primary-ink font-semibold hover:underline">
+                    Declare a licence
+                  </a>
+                )}
+              </span>
+            </div>
+          </>
+        )}
       </div>
 
       <form onSubmit={onSubmit} className="space-y-md">
@@ -557,8 +550,7 @@ export function ProfileClient({
                 Discoverable as a potential speaker
               </span>
               <span className="block font-body-md text-body-md text-on-surface-variant mt-xs">
-                Storage-only in this slice — no discovery product yet. Opt in
-                if you want to be considered when we build it.
+                No discovery product yet. Opt in to be considered when we build one.
               </span>
             </span>
           </label>
@@ -703,8 +695,7 @@ export function ProfileClient({
                 {/* C3 — helper text so an attendee filling this out for the
                     first time knows which number the form is asking for. */}
                 <span className="block mt-xs font-body-md text-label-md text-on-surface-variant">
-                  The number your college or council uses for you — the same
-                  one you’d use on a CME/CPD claim form.
+                  The number your college or council uses for you, as on a CME/CPD claim form.
                 </span>
               </FieldGroup>
             </div>
@@ -738,7 +729,7 @@ export function ProfileClient({
           (write-up §3.3/§8). Same sibling-of-the-form posture as Licences. */}
       <SectionCard icon="apartment" title="Additional appointments">
         <p className="font-body-md text-body-md text-on-surface-variant m-0 mb-md">
-          Other institutions you hold a title at, beyond your primary workplace above.
+          Other institutions where you hold a title.
         </p>
         {appointments.length > 0 && (
           <ul className="flex flex-col gap-sm m-0 p-0 list-none mb-md">
@@ -780,7 +771,7 @@ export function ProfileClient({
 
       <SectionCard icon="group" title="Society & association roles">
         <p className="font-body-md text-body-md text-on-surface-variant m-0 mb-md">
-          Councils, fellowships, or roles you hold at a medical society or association.
+          Councils, fellowships or roles at a society or association.
         </p>
         {memberships.length > 0 && (
           <ul className="flex flex-col gap-sm m-0 p-0 list-none mb-md">
@@ -862,6 +853,19 @@ function credentialLabelForBody(shortName: string | null | undefined): string {
   if (s === 'HKAM' || s.startsWith('HKC')) return 'Fellowship number';
   if (s === 'MCHK' || s.startsWith('AHP')) return 'Registration number';
   return 'Membership / registration number';
+}
+
+// One-line status chip for the readiness rows at the top of the page.
+function ReadinessChip({ ok, children }: { ok: boolean; children: React.ReactNode }) {
+  return (
+    <span
+      className={`font-label-md text-label-md px-sm py-0 rounded-full inline-flex items-center whitespace-nowrap ${
+        ok ? 'bg-success-container text-on-success-container' : 'bg-warning-container text-on-warning-container'
+      }`}
+    >
+      {children}
+    </span>
+  );
 }
 
 function SectionCard({

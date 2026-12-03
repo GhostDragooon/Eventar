@@ -166,7 +166,7 @@ describe('ProfileClient — Licences SectionCard', () => {
     expect(screen.queryByText(/no licences declared yet/i)).not.toBeInTheDocument();
     expect(screen.getByText('M99999')).toBeInTheDocument();
     // Success banner copy — specific enough to not collide with the F4
-    // checklist item ("At least one active licence declared…") in the
+    // checklist item ("Declared licence for the accrediting body") in the
     // combined-readiness banner at the top of the page.
     expect(screen.getByText(/credit release also needs a confirmed email/i)).toBeInTheDocument();
     // Form cleared.
@@ -245,10 +245,12 @@ describe('ProfileClient — Licences SectionCard', () => {
         activeBodies={activeBodies}
       />,
     );
-    // Banner must NOT be in the "profile and licences are in place" state.
-    expect(screen.queryByText(/profile and licences are in place/i)).not.toBeInTheDocument();
+    // Status must NOT be in the "ready" state.
+    expect(screen.queryByText(/points release automatically after check-in/i)).not.toBeInTheDocument();
     // Checklist must call out the licence gap as the remaining hurdle.
-    expect(screen.getByText(/at least one active licence declared/i)).toBeInTheDocument();
+    expect(screen.getByText(/declared licence for the accrediting body/i)).toBeInTheDocument();
+    // The missing licence links to the Licences section on the same page.
+    expect(screen.getByRole('link', { name: 'Declare a licence' })).toHaveAttribute('href', '#licences');
   });
 
   it('F3+F4 readiness banner: goes green ONLY when profile + a non-terminal licence are both present', () => {
@@ -274,7 +276,8 @@ describe('ProfileClient — Licences SectionCard', () => {
         activeBodies={activeBodies}
       />,
     );
-    expect(screen.getByText(/profile and licences are in place/i)).toBeInTheDocument();
+    expect(screen.getByText(/points release automatically after check-in/i)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Declare a licence' })).not.toBeInTheDocument();
   });
 
   it('F3+F4 readiness banner: specialty missing alone keeps the banner in the "not yet" state (F3 gate widen)', () => {
@@ -306,7 +309,7 @@ describe('ProfileClient — Licences SectionCard', () => {
         activeBodies={activeBodies}
       />,
     );
-    expect(screen.queryByText(/profile and licences are in place/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/points release automatically after check-in/i)).not.toBeInTheDocument();
   });
 
   it('F3+F4 readiness: a lapsed licence does NOT satisfy F4', () => {
@@ -336,8 +339,8 @@ describe('ProfileClient — Licences SectionCard', () => {
         activeBodies={activeBodies}
       />,
     );
-    expect(screen.queryByText(/profile and licences are in place/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/at least one active licence declared/i)).toBeInTheDocument();
+    expect(screen.queryByText(/points release automatically after check-in/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/declared licence for the accrediting body/i)).toBeInTheDocument();
   });
 
   it('replaces the declare form with a genuine empty-state message when no bodies are open for self-declare (H5)', () => {
@@ -396,7 +399,7 @@ describe('ProfileClient — WP-B enrichment sections', () => {
     // (still-selectable) dropdown option — getAllByText, not getByText.
     expect(screen.getAllByText('Hong Kong College of Cardiology').length).toBeGreaterThanOrEqual(1);
     // \bfellow\b, not /fellow/i — the section's own description text
-    // ("Councils, fellowships, or roles…") also contains the substring.
+    // ("Councils, fellowships or roles…") also contains the substring.
     expect(screen.getByText(/\bfellow\b/i)).toBeInTheDocument();
   });
 

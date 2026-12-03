@@ -47,15 +47,15 @@ export function RecordClient({
       <SectionCard icon="event_available" title="Attendance">
         {attendance.length === 0 ? (
           <p className="font-body-md text-body-md text-on-surface-variant m-0">
-            No past events yet. Events you have signed up for are under{' '}
+            No past events yet. See{' '}
             <Link href="/account/registrations" className="text-primary-ink font-semibold hover:underline">
               Registrations
             </Link>
-            .{' '}
+            ,{' '}
             <Link href="/events" className="text-primary-ink font-semibold hover:underline">
-              Browse events
-            </Link>{' '}
-            to register, or link past registrations from{' '}
+              browse events
+            </Link>
+            , or link past registrations from{' '}
             <Link href="/account" className="text-primary-ink font-semibold hover:underline">
               Account
             </Link>
