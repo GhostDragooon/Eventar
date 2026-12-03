@@ -1,6 +1,6 @@
 # B9 rulings 2, 3 and 5 (forms command line, approval order, review_status guard, rejected cases)
 
-STATUS: DONE locally (2026-12-03). Reviewed by two separate agents, fixes applied. Committed `69f0d54` and pushed to `origin/main` 2026-12-04. Migration applied to the LOCAL database only. Seoul untouched.
+STATUS: DONE locally (2026-12-03). Reviewed by two separate agents, fixes applied. Committed `69f0d54` and pushed to `origin/main` 2026-12-04. Migration applied to Seoul 2026-12-04 on Ivan's go (`supabase db push --linked`).
 
 Authority: Ivan, 2026-12-03, "Yes, as recommended", answering the `docs/plans/handoff_20261130-b9-s2a-f1a.md` §0 "Decide" rulings 2, 3 and 5.
 
@@ -50,7 +50,7 @@ Ruling 5 (evaluation runner)
 
 ## Deploy
 
-The migration is local only. Applying it to Seoul or the future Singapore project is Stage 8 and needs Ivan's go. Rollback is in the migration header.
+Applied to Seoul 2026-12-04 (list shows it on both sides; read-only checks: `review_status` has no INSERT or UPDATE for anon, authenticated or service_role; `service_role` keeps `effective_from` UPDATE and `declared_version` INSERT; `rag_version_withdrawn` has no EXECUTE for any API role; the lock and the `cannot be ordered` refusal are in the deployed functions). The future Singapore project gets it at Stage 8. Rollback is in the migration header.
 
 Executor: Claude Sonnet 5.5, Claude Code
 Fixtures created: none left (`b9f2a-` organisations count 0 after the last run).
