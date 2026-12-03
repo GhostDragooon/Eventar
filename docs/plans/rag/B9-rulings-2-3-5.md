@@ -1,6 +1,6 @@
 # B9 rulings 2, 3 and 5 (forms command line, approval order, review_status guard, rejected cases)
 
-STATUS: DONE locally (2026-12-03). Reviewed by two separate agents, fixes applied. NOT committed, NOT pushed. Migration applied to the LOCAL database only. Seoul untouched.
+STATUS: DONE locally (2026-12-03). Reviewed by two separate agents, fixes applied. Committed `69f0d54` and pushed to `origin/main` 2026-12-04. Migration applied to the LOCAL database only. Seoul untouched.
 
 Authority: Ivan, 2026-12-03, "Yes, as recommended", answering the `docs/plans/handoff_20261130-b9-s2a-f1a.md` §0 "Decide" rulings 2, 3 and 5.
 
