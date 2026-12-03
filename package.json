@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",
+    "@cantoo/pdf-lib": "2.11.1",
     "@react-email/components": "^1.0.12",
     "@react-email/render": "^2.0.8",
     "@supabase/ssr": "^0.10.3",
@@ -29,6 +30,7 @@
     "canonicalize": "1.0.8",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "html-entities": "2.6.0",
     "html5-qrcode": "^2.3.8",
     "lucide-react": "^1.16.0",
     "motion": "^14.6.0",
@@ -58,6 +60,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.5",
     "jsdom": "^29.1.1",
+    "pdfjs-dist": "6.5.438",
     "pg": "^8.22.0",
     "shadcn": "^4.7.0",
     "tailwindcss": "^4",
