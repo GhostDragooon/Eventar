@@ -36,20 +36,20 @@ describe('DateTimeSection: what attendees will see', () => {
     show({ tz: 'Asia/Hong_Kong', venueTz: 'Europe/London', date: '2026-12-01', start: 9 * 60 });
     const el = line();
     expect(el).toHaveTextContent(
-      'You entered 09:00 in your time (Asia/Hong_Kong, GMT+8). This event will show 01:00 (Europe/London, GMT) to attendees.',
+      'You entered 09:00 (Asia/Hong_Kong, GMT+8). Attendees will see 01:00 (Europe/London, GMT).',
     );
   });
 
   it('same pair in summer: London is on BST, so 09:00 typed shows as 02:00', () => {
     show({ tz: 'Asia/Hong_Kong', venueTz: 'Europe/London', date: '2026-07-01', start: 9 * 60 });
     expect(line()).toHaveTextContent(
-      'You entered 09:00 in your time (Asia/Hong_Kong, GMT+8). This event will show 02:00 (Europe/London, BST) to attendees.',
+      'You entered 09:00 (Asia/Hong_Kong, GMT+8). Attendees will see 02:00 (Europe/London, BST).',
     );
   });
 
   it('names the day when the venue is on another date', () => {
     show({ tz: 'Asia/Hong_Kong', venueTz: 'Europe/London', date: '2026-12-01', start: 5 * 60 });
-    expect(line()).toHaveTextContent('This event will show 21:00 on 30 Nov 2026 (Europe/London, GMT) to attendees.');
+    expect(line()).toHaveTextContent('Attendees will see 21:00 on 30 Nov 2026 (Europe/London, GMT).');
   });
 
   it.each([
@@ -58,8 +58,22 @@ describe('DateTimeSection: what attendees will see', () => {
   ])('New York organiser, Hong Kong venue (%s)', (date, _name, label, shown) => {
     show({ tz: 'America/New_York', venueTz: 'Asia/Hong_Kong', date, start: 9 * 60 });
     expect(line()).toHaveTextContent(
-      `You entered 09:00 in your time (America/New_York, ${label}). This event will show ${shown} (Asia/Hong_Kong, GMT+8) to attendees.`,
+      `You entered 09:00 (America/New_York, ${label}). Attendees will see ${shown} (Asia/Hong_Kong, GMT+8).`,
     );
+  });
+
+  const HELPER = 'Enter times in your own timezone. Attendees see the venue’s local time.';
+
+  it('shows the abstract helper only while the exact line is absent (B6)', () => {
+    show({ tz: 'Asia/Hong_Kong', venueTz: 'Europe/London', date: '2026-12-01', start: null });
+    expect(screen.getByText(HELPER)).toBeInTheDocument();
+    cleanup();
+    show({ tz: 'Asia/Hong_Kong', venueTz: 'Europe/London', date: '2026-12-01', start: 9 * 60 });
+    expect(screen.queryByText(HELPER)).toBeNull();
+    expect(screen.getByTestId('venue-time-line')).toBeInTheDocument();
+    cleanup();
+    show({ tz: 'Asia/Hong_Kong', venueTz: 'Asia/Hong_Kong', date: '2026-12-01', start: 9 * 60 });
+    expect(screen.getByText(HELPER)).toBeInTheDocument();
   });
 
   it('is absent when the zones agree', () => {
@@ -87,9 +101,9 @@ describe('DateTimeSection: what attendees will see', () => {
     vi.stubEnv('TZ', 'Asia/Hong_Kong');
     const props = { onChange: () => {}, venueTz: 'Europe/London' };
     const { rerender } = render(<DateTimeSection {...props} value={{ date: '2026-12-01', startMinutes: 9 * 60, endMinutes: 10 * 60 }} />);
-    expect(line()).toHaveTextContent('will show 01:00');
+    expect(line()).toHaveTextContent('will see 01:00');
     rerender(<DateTimeSection {...props} value={{ date: '2026-12-01', startMinutes: 15 * 60, endMinutes: 16 * 60 }} />);
     expect(line()).toHaveTextContent('You entered 15:00');
-    expect(line()).toHaveTextContent('will show 07:00');
+    expect(line()).toHaveTextContent('will see 07:00');
   });
 });

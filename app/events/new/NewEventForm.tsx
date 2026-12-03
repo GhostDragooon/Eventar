@@ -682,19 +682,12 @@ export default function NewEventForm(props: Props) {
             </div>
           </div>
           {venueTz && (
+            // Outside Hong Kong the line is bold: one mis-click once picked a place in Xizang and a grey line hid it (RV-FINAL F50).
             <p
-              className="font-body-md text-body-md text-on-surface-variant"
+              className={`font-body-md text-body-md ${venueTz === 'Asia/Hong_Kong' ? 'text-on-surface-variant' : 'font-semibold text-on-surface'}`}
               data-testid="venue-tz-hint"
             >
-              Timezone follows the venue — {venueTz}.
-            </p>
-          )}
-          {venueTz && venueTz !== 'Asia/Hong_Kong' && (
-            <p
-              className="font-body-md text-body-md font-semibold text-on-surface"
-              data-testid="venue-tz-notice"
-            >
-              This venue is outside Hong Kong, so the event time will be shown in {venueTz} time.
+              Timezone follows the venue: {venueTz}{venueTz === 'Asia/Hong_Kong' ? '' : ' (outside Hong Kong)'}.
             </p>
           )}
           <DateTimeSection value={datetime} onChange={(p) => setDatetime({ ...datetime, ...p })} venueTz={venueTz} />

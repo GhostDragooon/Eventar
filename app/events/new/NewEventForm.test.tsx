@@ -437,28 +437,29 @@ describe('NewEventForm — D.3b linear layout', () => {
     // hint copy includes the resolved zone string verbatim.
     const hint = screen.getByTestId('venue-tz-hint');
     expect(hint.textContent ?? '').toMatch(/Los_Angeles/);
-    // v4 copy: "Timezone follows the venue — {tz}."
+    // B6 copy: "Timezone follows the venue: {tz}." plus " (outside Hong Kong)" when the zone is not Asia/Hong_Kong.
     expect(hint.textContent ?? '').toMatch(/timezone follows the venue/i);
   });
 
   // RV-FINAL F50: one mis-click picked a place in Xizang and the only sign was a small grey line. A venue outside
-  // Hong Kong now gets a visible sentence saying the event time will be shown in that zone.
-  it('picking a venue outside Hong Kong says the event time will be shown in that venue\'s zone', async () => {
+  // Hong Kong now gets one bold line naming the zone and saying the venue is outside Hong Kong (B6 merged the old notice into the hint).
+  it('picking a venue outside Hong Kong gets one bold line naming its zone', async () => {
     searchVenues.mockResolvedValue([
       { venue_name: 'Konghong Xian', venue_address: 'Xizang, China', city: '', region: 'Xizang', country: 'China', latitude: 33.5, longitude: 79.7 },
     ]);
     render(<NewEventForm mode="create" submit={vi.fn(async () => ({ ok: true as const }))} cpdBodies={[]} cpdBodiesUnavailable={false} />);
-    expect(screen.queryByTestId('venue-tz-notice')).toBeNull();
+    expect(screen.queryByTestId('venue-tz-hint')).toBeNull();
     fireEvent.change(screen.getByPlaceholderText(/search a venue/i), { target: { value: 'Hong Kong' } });
     fireEvent.click(within(await screen.findByRole('option', { name: /Konghong Xian/ })).getByRole('button'));
-    const zone = screen.getByTestId('venue-tz-hint').textContent!.match(/— (\S+)\./)![1]!;
+    const hint = screen.getByTestId('venue-tz-hint');
+    const zone = hint.textContent!.match(/: (\S+) \(outside Hong Kong\)\.$/)![1]!;
     expect(zone).not.toBe('Asia/Hong_Kong');
-    expect(screen.getByTestId('venue-tz-notice').textContent).toBe(
-      `This venue is outside Hong Kong, so the event time will be shown in ${zone} time.`,
-    );
+    expect(hint.textContent).toBe(`Timezone follows the venue: ${zone} (outside Hong Kong).`);
+    expect(hint).toHaveClass('font-semibold');
+    expect(screen.queryByTestId('venue-tz-notice')).toBeNull();
   });
 
-  it('a Hong Kong venue gets the timezone line and no outside-Hong-Kong notice', () => {
+  it('a Hong Kong venue gets the plain timezone line, not bold, no outside-Hong-Kong words', () => {
     render(
       <NewEventForm
         mode="edit"
@@ -468,8 +469,9 @@ describe('NewEventForm — D.3b linear layout', () => {
         submit={vi.fn(async () => ({ ok: true as const }))}
       />,
     );
-    expect(screen.getByTestId('venue-tz-hint').textContent).toMatch(/Asia\/Hong_Kong/);
-    expect(screen.queryByTestId('venue-tz-notice')).toBeNull();
+    const hint = screen.getByTestId('venue-tz-hint');
+    expect(hint.textContent).toBe('Timezone follows the venue: Asia/Hong_Kong.');
+    expect(hint).not.toHaveClass('font-semibold');
   });
 
   it('does NOT render the timezone hint before a venue is picked (create mode)', () => {

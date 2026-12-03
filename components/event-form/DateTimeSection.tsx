@@ -111,10 +111,12 @@ export default function DateTimeSection({ value, onChange, venueTz }: Props) {
           </p>
         )}
 
-        <p className="font-body-md text-label-md text-on-surface-variant">
-          Times are in your local timezone. The event page will display them in
-          the venue’s local time.
-        </p>
+        {/* The exact line below says the same thing with real clocks, so the abstract one shows only without it (B6). */}
+        {!venueClocks(value, venueTz) && (
+          <p className="font-body-md text-label-md text-on-surface-variant">
+            Enter times in your own timezone. Attendees see the venue’s local time.
+          </p>
+        )}
         <VenueTimeLine value={value} venueTz={venueTz} />
       </div>
     </div>
@@ -125,7 +127,7 @@ export default function DateTimeSection({ value, onChange, venueTz }: Props) {
  * The typed start is read in the browser's zone (new Date(`${date}T${hh:mm}:00`), the same read the form submits)
  * and shown to attendees in the venue's zone. When those two clocks differ, say so in plain words, with the result.
  */
-function VenueTimeLine({ value, venueTz }: { value: DateTimeValue; venueTz?: string | null }) {
+function venueClocks(value: DateTimeValue, venueTz?: string | null) {
   if (!venueTz || !value.date || value.startMinutes === null) return null;
   const instant = new Date(`${value.date}T${formatMinutes24h(value.startMinutes)}:00`);
   if (Number.isNaN(instant.getTime())) return null;
@@ -133,14 +135,21 @@ function VenueTimeLine({ value, venueTz }: { value: DateTimeValue; venueTz?: str
   const mine = splitClock(formatInTzWithZone(instant.toISOString(), yours));
   const theirs = splitClock(formatInTzWithZone(instant.toISOString(), venueTz));
   if (!mine || !theirs || (mine.day === theirs.day && mine.time === theirs.time)) return null;
+  return { yours, mine, theirs };
+}
+
+function VenueTimeLine({ value, venueTz }: { value: DateTimeValue; venueTz?: string | null }) {
+  const c = venueClocks(value, venueTz);
+  if (!c) return null;
+  const { yours, mine, theirs } = c;
   return (
     <p
       role="status"
       data-testid="venue-time-line"
       className="font-body-md text-body-md font-semibold text-on-surface"
     >
-      You entered {mine.time} in your time ({yours}, {mine.zone}). This event will show {theirs.time}
-      {theirs.day !== mine.day ? ` on ${theirs.day}` : ''} ({venueTz}, {theirs.zone}) to attendees.
+      You entered {mine.time} ({yours}, {mine.zone}). Attendees will see {theirs.time}
+      {theirs.day !== mine.day ? ` on ${theirs.day}` : ''} ({venueTz}, {theirs.zone}).
     </p>
   );
 }
