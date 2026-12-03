@@ -137,7 +137,7 @@ export default function RegisterCard({
       <Section>
         <span className="font-label-md text-label-md px-sm py-xs rounded-full inline-flex items-center gap-sm bg-success-container text-on-success-container border border-transparent self-start">
           <Icon name="check_circle" className="text-[calc(0.875rem*var(--text-scale))]" />
-          {isStaff ? 'Guest registered' : <>You’re registered</>}
+          {isStaff ? 'Guest registered' : 'You are registered'}
         </span>
         <h2
           ref={successHeadingRef}
@@ -163,8 +163,8 @@ export default function RegisterCard({
               An organiser registered someone else: the pass goes to the guest. */}
           <p className="font-body-md text-body-md text-on-surface m-0">
             {isStaff
-              ? 'Closer to the event the guest receives their personal check-in pass by email.'
-              : <>Closer to the event we’ll email your personal check-in pass.</>}
+              ? 'The guest will receive a personal check-in pass by email closer to the event.'
+              : 'Your personal check-in pass will be emailed closer to the event.'}
           </p>
         </div>
         {/* Cancel fine print: only mention "reply to your confirmation email"
@@ -176,8 +176,8 @@ export default function RegisterCard({
         {!isStaff && (
           <p className="font-body-md text-label-md text-on-surface-variant m-0">
             {state.emailDelivery === 'sent'
-              ? 'Need to cancel? Reply to your confirmation email.'
-              : 'Need to cancel? See event staff at check-in.'}
+              ? 'To cancel, reply to your confirmation email.'
+              : 'To cancel, please see event staff at check-in.'}
           </p>
         )}
         {/* FR-003: a way into the account from the result. Signed out (the host says so
@@ -198,7 +198,7 @@ export default function RegisterCard({
         )}
         {!isStaff && signedIn === true && (
           <div className="flex flex-col gap-sm">
-            {state.linked && <p className="font-body-md text-body-md text-on-surface m-0">You are registered. It is under Registrations.</p>}
+            {state.linked && <p className="font-body-md text-body-md text-on-surface m-0">You are registered. It is listed under Registrations.</p>}
             <Link href="/account/registrations" className={cn(buttonVariants({ variant: 'outline' }), 'min-h-11 w-full')}>
               Registrations
             </Link>
@@ -449,13 +449,13 @@ function Section({ children }: { children: React.ReactNode }) {
 
 /**
  * Success-block sentence per emailDelivery branch (playbook item 1).
- * Verbatim from Eventar_Demo_Diagnose_and_Optimize.txt §2.1(1):
+ * Per Eventar_Demo_Diagnose_and_Optimize.txt §2.1(1):
  *   sent    → "A confirmation has been sent to …"
- *   queued_dev → "You're registered. We couldn't send email; show this screen to staff."
- *   failed  → "You're registered. We couldn't send email; show this screen to staff."
+ *   queued_dev → "You are registered. The confirmation email could not be sent. Please show this screen to event staff."
+ *   failed  → the same sentence (wording revised 2026-12-03, sweep B22; the delivery logic is the playbook's).
  * The email string is a JSX fragment only for the `sent` branch (it renders
  * `<strong>{email}</strong>` inline); the other two never name the recipient,
- * matching the playbook copy exactly.
+ * as the playbook requires.
  */
 function successDeliveryCopy(emailDelivery: EmailDelivery, email: string, isStaff: boolean): React.ReactNode {
   if (emailDelivery === 'sent') {
@@ -470,10 +470,10 @@ function successDeliveryCopy(emailDelivery: EmailDelivery, email: string, isStaf
   if (emailDelivery === 'queued_dev') {
     return isStaff
       ? 'Registered. No confirmation email was sent.'
-      : "You’re registered. We couldn’t send email; show this screen to staff.";
+      : "You are registered. The confirmation email could not be sent. Please show this screen to event staff.";
   }
   // failed
   return isStaff
     ? 'Registered, but the confirmation email did not send. Check the address and contact the guest another way.'
-    : "You’re registered. We couldn’t send email; show this screen to staff.";
+    : "You are registered. The confirmation email could not be sent. Please show this screen to event staff.";
 }

@@ -288,7 +288,7 @@ describe('RegisterCard — organiser (staff) session (D2)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^register$/i }));
     expect(await screen.findByText(/registered as a guest/i)).toBeInTheDocument();
     expect(screen.getByText(/a confirmation has been sent to/i)).toBeInTheDocument();
-    expect(screen.getByText(/the guest receives their personal check-in pass/i)).toBeInTheDocument();
+    expect(screen.getByText(/the guest will receive a personal check-in pass/i)).toBeInTheDocument();
     expect(screen.queryByText(/see you on the day/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/your personal check-in pass/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/your confirmation email/i)).not.toBeInTheDocument();
@@ -299,7 +299,7 @@ describe('RegisterCard — organiser (staff) session (D2)', () => {
     render(<RegisterCard {...baseProps} lifecycle="registering" signedIn defaultName="Alice Wong" defaultEmail="alice@example.com" />);
     fireEvent.click(screen.getByRole('button', { name: /^register$/i }));
     expect(await screen.findByText(/see you on the day/i)).toBeInTheDocument();
-    expect(screen.getByText(/we.ll email your personal check-in pass/i)).toBeInTheDocument();
+    expect(screen.getByText(/your personal check-in pass will be emailed/i)).toBeInTheDocument();
     expect(screen.queryByText(/guest registered/i)).not.toBeInTheDocument();
   });
 
@@ -472,7 +472,7 @@ describe('RegisterCard — a failed registration', () => {
 // to claiming the registration they just made; a signed-in practitioner gets a
 // way to their record; an organiser gets nothing (the organiser line stays).
 //
-// "You are registered. It is under Registrations." is a claim about a database row, so it keys on
+// "You are registered. It is listed under Registrations." is a claim about a database row, so it keys on
 // what registerForEvent REPORTS (`linked`: user_id was written), never on a
 // guess from the email (CX-06a review D-02: a failed staff read at submit time
 // registers a plain guest row for an ordinary practitioner). A host that does
@@ -501,16 +501,16 @@ describe('RegisterCard — account prompt on the success card (FR-003)', () => {
     const create = screen.getByRole('link', { name: /^sign up$/i });
     expect(create).toHaveAttribute('href', '/account/sign-up?next=/account/claim');
     expect(screen.queryByRole('link', { name: /^registrations$/i })).not.toBeInTheDocument();
-    expect(screen.queryByText(/you are registered\. it is under registrations/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/you are registered\. it is listed under registrations/i)).not.toBeInTheDocument();
     // The sign-in nudge belongs to the form; the success card swaps it out.
     expect(hrefs().filter((h) => /^\/(login|dashboard)/.test(h ?? ''))).toEqual([]);
   });
 
-  it('signed in and the registration was linked: says "You are registered. It is under Registrations." with a "Registrations" link, no create prompt', async () => {
+  it('signed in and the registration was linked: says "You are registered. It is listed under Registrations." with a "Registrations" link, no create prompt', async () => {
     render(<RegisterCard {...props} signedIn defaultName="Alice Wong" defaultEmail="alice@example.com" />);
     await registerAs(null, true);
 
-    expect(screen.getByText('You are registered. It is under Registrations.')).toBeInTheDocument();
+    expect(screen.getByText('You are registered. It is listed under Registrations.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^registrations$/i })).toHaveAttribute('href', '/account/registrations');
     expect(screen.queryByRole('link', { name: /^sign up$/i })).not.toBeInTheDocument();
     expect(hrefs().filter((h) => /^\/(login|dashboard)/.test(h ?? ''))).toEqual([]);
@@ -521,7 +521,7 @@ describe('RegisterCard — account prompt on the success card (FR-003)', () => {
     render(<RegisterCard {...props} signedIn defaultName="Alice Wong" defaultEmail="alice@example.com" />);
     await registerAs(null, false);
 
-    expect(screen.queryByText(/you are registered\. it is under registrations/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/you are registered\. it is listed under registrations/i)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^registrations$/i })).toHaveAttribute('href', '/account/registrations');
     expect(screen.queryByRole('link', { name: /^sign up$/i })).not.toBeInTheDocument();
   });
@@ -530,7 +530,7 @@ describe('RegisterCard — account prompt on the success card (FR-003)', () => {
     render(<RegisterCard {...props} />);
     await registerAs('alice@work.com', true);
 
-    expect(screen.queryByText(/you are registered\. it is under registrations/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/you are registered\. it is listed under registrations/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^sign up$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^registrations$/i })).not.toBeInTheDocument();
   });
@@ -547,7 +547,7 @@ describe('RegisterCard — account prompt on the success card (FR-003)', () => {
     await registerAs('alice@work.com', true);
 
     expect(screen.getByRole('heading', { name: /registered as a guest/i })).toBeInTheDocument();
-    expect(screen.queryByText(/you are registered\. it is under registrations/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/you are registered\. it is listed under registrations/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 });
