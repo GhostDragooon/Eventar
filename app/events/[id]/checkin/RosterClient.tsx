@@ -52,9 +52,9 @@ const isSignedOutMessage = (m: string) => m.startsWith("You’ve been signed out
 // with. That distinction is the whole reason the RPC returns an enum instead
 // of licence rows (Hard Rule 10).
 const ELIGIBILITY_NOTE: Record<string, string> = {
-  no_licence: 'No verified licence with this event\u2019s accrediting body \u2014 checking in won\u2019t post a CPD credit.',
-  no_account: 'No practitioner account for this email \u2014 checking in won\u2019t post a CPD credit.',
-  cancelled: 'Registration cancelled \u2014 this attendee can\u2019t be checked in.',
+  no_licence: 'No verified licence with this body. No CPD credit.',
+  no_account: 'No practitioner account. No CPD credit.',
+  cancelled: 'Cancelled. Can\u2019t check in.',
 };
 
 // "Recent" window for the accent-fading roster row state (\u00a7 E.4 row states).
