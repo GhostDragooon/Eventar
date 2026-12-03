@@ -411,7 +411,7 @@ function PassView({
           <span className="text-on-surface-variant"> · {event.title}</span>
         </p>
         <p className="font-body-md text-body-md text-on-surface-variant m-0">
-          Present your personal QR code below to the reception for check-in.
+          Show this QR at reception.
         </p>
       </header>
 
@@ -453,7 +453,7 @@ function PassView({
               {code}
             </code>
             <p className="font-body-md text-label-md text-on-surface-variant mt-xs m-0">
-              If the QR won’t scan, give reception this code instead.
+              No scan? Give reception this code.
             </p>
           </div>
         </div>
@@ -472,8 +472,7 @@ function PassView({
         // the only way to discover check-in hadn't opened. The window is known
         // here — say so instead of letting the server refuse.
         <p className="font-body-md text-body-md text-on-surface-variant text-center m-0">
-          Check-in opens at {formatClock(opensAtIso, event.timezone)} on{' '}
-          {formatDate(event.start_time, event.timezone)} — an hour before the event starts. Keep this pass handy.
+          Check-in opens {formatClock(opensAtIso, event.timezone)}, {formatDate(event.start_time, event.timezone)}.
         </p>
       ) : checkinState === 'open' ? (
         selfServe ? (

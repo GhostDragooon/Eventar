@@ -94,11 +94,11 @@ describe('SurveyForm — Q2 session single-select (G1)', () => {
 });
 
 describe('SurveyForm — intro line (Design Session Log §SV, supersedes patterns §12)', () => {
-  it('greets personally ("Dear {name}") with the five-questions / ~2-minutes promise', () => {
+  it('greets personally ("Thanks for joining, {name}") with the five-questions / ~2-minutes promise', () => {
     const { getByText } = render(<SurveyForm {...baseProps} />);
 
     expect(
-      getByText('Dear Ivan, thank you for joining—five quick questions, about 2 minutes.'),
+      getByText('Thanks for joining, Ivan. Five questions, about 2 minutes.'),
     ).toBeInTheDocument();
   });
 });

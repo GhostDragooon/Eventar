@@ -114,7 +114,7 @@ export default function SurveyForm({
           </div>
           {/* Personalized greeting (Design Session Log §SV). */}
           <p className="font-body-md text-body-md text-on-surface-variant mb-lg leading-relaxed">
-            Dear {firstName}, thank you for joining&mdash;five quick questions, about 2 minutes.
+            Thanks for joining, {firstName}. Five questions, about 2 minutes.
           </p>
           <div className="bg-primary/5 border border-primary/10 p-md rounded-lg">
             <div className="flex items-center gap-sm text-primary-ink mb-1">
@@ -124,7 +124,7 @@ export default function SurveyForm({
               </p>
             </div>
             <p className="font-body-md text-body-md text-on-surface-variant">
-              Your responses are kept confidential and help shape future events.
+              Your answers are confidential and help shape future events.
             </p>
           </div>
         </div>
