@@ -1,16 +1,16 @@
-# Graph Report - Eventar  (2026-12-01)
+# Graph Report - Eventar  (2026-12-03)
 
 ## Corpus Check
-- 1970 files · ~1,544,496 words
+- 1983 files · ~1,552,428 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 12112 nodes · 12123 edges · 4312 communities (1196 shown, 3116 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 115 edges (avg confidence: 0.73)
+- 12256 nodes · 12764 edges · 4317 communities (1201 shown, 3116 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 154 edges (avg confidence: 0.73)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `629a3824`
+- Built from commit: `05f8fc84`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -3643,6 +3643,7 @@
 - [[_COMMUNITY_Working-days counter (weekends + HK public holidays)|Working-days counter (weekends + HK public holidays)]]
 - [[_COMMUNITY_Production-mode checks, 2026-11-25 (card C2)|Production-mode checks, 2026-11-25 (card C2)]]
 - [[_COMMUNITY_self_check_in.rls.test.ts|self_check_in.rls.test.ts]]
+- [[_COMMUNITY_evidence-e924108d|evidence-e924108d.md]]
 - [[_COMMUNITY_SKILL|SKILL.md]]
 - [[_COMMUNITY_SKILL|SKILL.md]]
 - [[_COMMUNITY_Baseline evidence  status — 2026-11-25|Baseline evidence / status — 2026-11-25]]
@@ -3657,9 +3658,12 @@
 - [[_COMMUNITY_SKILL|SKILL.md]]
 - [[_COMMUNITY_evidence-0e22d168|evidence-0e22d168.md]]
 - [[_COMMUNITY_Scoreboard.tsx|Scoreboard.tsx]]
+- [[_COMMUNITY_RegistrationsClient.test.tsx|RegistrationsClient.test.tsx]]
 - [[_COMMUNITY_layout.tsx|layout.tsx]]
 - [[_COMMUNITY_Handoff 2026-11-30 B9 cards S2-A and F1-A built, reviewed, not committed|Handoff 2026-11-30: B9 cards S2-A and F1-A built, reviewed, not committed]]
+- [[_COMMUNITY_validateClaim.ts|validateClaim.ts]]
 - [[_COMMUNITY_leadingSession.ts|leadingSession.ts]]
+- [[_COMMUNITY_imageSignature.test.ts|imageSignature.test.ts]]
 - [[_COMMUNITY_updateAction.test.ts|updateAction.test.ts]]
 - [[_COMMUNITY_textSize.ts|textSize.ts]]
 - [[_COMMUNITY_RosterClient.test.tsx|RosterClient.test.tsx]]
@@ -3697,26 +3701,26 @@
 - [[_COMMUNITY_SKILL|SKILL.md]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `cn()` - 144 edges
+1. `cn()` - 151 edges
 2. `supabaseServer()` - 122 edges
-3. `Button()` - 90 edges
-4. `requireStaff()` - 77 edges
-5. `supabaseAdmin()` - 68 edges
-6. `createTestUser()` - 57 edges
-7. `admin` - 55 edges
-8. `deleteTestUser()` - 50 edges
-9. `TestUser` - 46 edges
-10. `buttonVariants` - 41 edges
+3. `Icon()` - 95 edges
+4. `Button()` - 90 edges
+5. `requireStaff()` - 77 edges
+6. `supabaseAdmin()` - 68 edges
+7. `createTestUser()` - 57 edges
+8. `admin` - 55 edges
+9. `deleteTestUser()` - 50 edges
+10. `TestUser` - 46 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `RosterClient()` --indirect_call--> `tick()`  [INFERRED]
+  app/events/[id]/checkin/RosterClient.tsx → components/dashboard/EventsHome.test.tsx
 - `CheckedInView()` --calls--> `formatInTz()`  [EXTRACTED]
   app/(public)/checkin/confirm/page.tsx → lib/tz.ts
 - `registerAs()` --indirect_call--> `registerForEvent()`  [INFERRED]
   components/RegisterCard.test.tsx → app/(public)/events/[id]/actions.ts
 - `renderPage()` --indirect_call--> `RegisterCard()`  [INFERRED]
   app/(public)/events/[id]/page.test.tsx → components/RegisterCard.tsx
-- `generateMetadata()` --calls--> `supabaseServer()`  [EXTRACTED]
-  app/(public)/events/[id]/page.tsx → lib/supabase/server.ts
 - `PublicEventsPage()` --calls--> `names()`  [INFERRED]
   app/(public)/events/page.tsx → scripts/db/schema-summary.mjs
 
@@ -3726,15 +3730,15 @@
 ## Hyperedges (group relationships)
 - **Spec-Driven Development Command Pipeline** — _claude_skills_speckit_specify_skill_speckit_specify, _claude_skills_speckit_clarify_skill_speckit_clarify, _claude_skills_speckit_plan_skill_speckit_plan, _claude_skills_speckit_tasks_skill_speckit_tasks, _claude_skills_speckit_analyze_skill_speckit_analyze, _claude_skills_speckit_implement_skill_speckit_implement, _claude_skills_speckit_converge_skill_speckit_converge [EXTRACTED 1.00]
 
-## Communities (4312 total, 3116 thin omitted)
+## Communities (4317 total, 3116 thin omitted)
 
 ### Community 0 - "page.tsx"
 Cohesion: 0.21
 Nodes (12): BulkAction, BulkResult, bulkUpdate(), cancelEvents(), eventIdsSchema, restoreEvents(), softDeleteEvents(), { requireStaff } (+4 more)
 
 ### Community 1 - "utils.ts"
-Cohesion: 0.12
-Nodes (23): loaded, NOW, AttendeeCheckinPage(), metadata, ClaimBanner(), LicenceBanner(), bucketOf(), opensWithinADay() (+15 more)
+Cohesion: 0.07
+Nodes (29): loaded, NOW, AttendeeCheckinPage(), metadata, ClaimBanner(), LicenceBanner(), bucketOf(), opensWithinADay() (+21 more)
 
 ### Community 2 - "supabaseServer"
 Cohesion: 0.11
@@ -3749,44 +3753,44 @@ Cohesion: 0.07
 Nodes (41): seq(), buildParticipationClaim(), buildParticipationClaims(), DEPENDS_ON, evaluateEntry(), Failure, newPackageId(), PARTICIPATION_AGENT (+33 more)
 
 ### Community 5 - "resolve_staff"
-Cohesion: 0.09
-Nodes (30): Depends, Exception, FastAPI, Header, JSONResponse, Request, AuthUnavailable, NotAuthorised (+22 more)
+Cohesion: 0.06
+Nodes (40): Depends, FastAPI, Header, JSONResponse, Request, AuthUnavailable, NotAuthorised, Carries a short error code only: never a token, email or stack detail. (+32 more)
 
 ### Community 6 - "clients.ts"
 Cohesion: 0.16
 Nodes (11): ChainRow, admin, createAnonClient(), createTestUser(), deleteTestUser(), TestUser, PNG, makeStaffFixture() (+3 more)
 
 ### Community 7 - "button.tsx"
-Cohesion: 0.05
-Nodes (36): TIERS, AsyncActionButton(), AsyncResult, DisclosureDeleteAction(), MultiStepRunButton(), RunStep, RetryFeedback(), SaveToggleButton() (+28 more)
+Cohesion: 0.03
+Nodes (61): Status, AnalyticsIndexPage(), metadata, CheckinIndexPage(), metadata, ownEvents(), { usePathname }, TIERS (+53 more)
 
 ### Community 8 - "parts.tsx"
-Cohesion: 0.04
-Nodes (41): Mode, MODES, MotionDemo(), Tab, SETS, ACTIVE, Agenda(), AgendaRow() (+33 more)
+Cohesion: 0.03
+Nodes (79): Mode, MODES, MotionDemo(), Tab, SETS, ACTIVE, Agenda(), AgendaRow() (+71 more)
 
 ### Community 9 - "actions.ts"
-Cohesion: 0.13
-Nodes (15): EVENTS, CATEGORIES, EventsListClient(), lifecycleStatus(), PublicEventCard, EventCard(), EventCardRecord, EventCardStatus (+7 more)
+Cohesion: 0.07
+Nodes (25): EVENTS, event, CATEGORIES, EventsListClient(), lifecycleStatus(), EventCard(), EventCardRecord, EventCardStatus (+17 more)
 
 ### Community 10 - "exportCollegeActions.ts"
-Cohesion: 0.05
-Nodes (30): CompleteClient(), SALUTATIONS, Status, STEP_LABELS, account, licence, { push, saveAvatar, upload, getUser }, metadata (+22 more)
+Cohesion: 0.25
+Nodes (4): CompleteClient(), account, licence, { push, saveAvatar, upload, getUser }
 
 ### Community 11 - "frames.tsx"
-Cohesion: 0.11
-Nodes (25): Defects(), AccrCard(), ActionCard(), ActionCol(), Banner(), Block(), EditTop(), Narrow() (+17 more)
+Cohesion: 0.07
+Nodes (46): LiveDialog(), CheckinBody(), CreateFooter(), DialogPanel(), EventHeader(), Facts(), Frame(), Icon() (+38 more)
 
 ### Community 12 - "RosterClient.tsx"
-Cohesion: 0.05
-Nodes (58): AnalyticsIndexPage(), metadata, CheckinIndexPage(), metadata, Columns, fetchDecoratedEvents(), fmtDate(), fmtDayKey() (+50 more)
+Cohesion: 0.08
+Nodes (35): CreditSummary, isCollision(), markAttended(), methodSchema, staffOrSignedOut(), summariseCredit(), awardMock, awardOutcomes (+27 more)
 
 ### Community 13 - "updateAction.ts"
-Cohesion: 0.09
-Nodes (30): AccountLayout(), metadata, StaffCheckinPage(), h, open(), inputSchema, mockEventRow, mockUpdatedRow (+22 more)
+Cohesion: 0.05
+Nodes (81): AccountLayout(), redirect, DashboardPage(), metadata, StaffCheckinPage(), h, open(), RosterRowItem() (+73 more)
 
 ### Community 14 - "EventsHome.test.tsx"
-Cohesion: 0.12
-Nodes (10): DestructiveDialog(), InformationDialog(), ProfileSettingsDialog(), ReferralDialog(), ReferralDraft, ScrollableInformationDialog(), PublishConfirmDialog(), facts (+2 more)
+Cohesion: 0.05
+Nodes (30): CodeState, ManualCodeDialog(), ScanAndManual(), SubmitResult, noop, AuthStatus, AuthStatusMessage(), ControlledAccessNotice() (+22 more)
 
 ### Community 18 - "sessionDistribution.ts"
 Cohesion: 0.26
@@ -3797,20 +3801,20 @@ Cohesion: 0.06
 Nodes (30): Environment Facts (verified 2026-07-11/12 — do not rediscover), Milestone A — Demo-Ready: Implementation Plan, Task 10: Residual grant hygiene + fail-loud fixture cleanup (LIVE migration + test refactor), Task 11: Collateral drafts (CPD Ledger naming — Q29), Task 12: Graph refresh, Task 13: Phase-completion protocol (three lenses + backtest), Task 14: Close-out, Task 1: Shared demo helper + `tsx` availability (+22 more)
 
 ### Community 20 - "staffPageFakes.ts"
-Cohesion: 0.08
-Nodes (33): endedA, endedB, h, h, liveA, liveB, ev(), hrefsFor() (+25 more)
+Cohesion: 0.09
+Nodes (27): endedA, endedB, h, h, liveA, liveB, ev(), hrefsFor() (+19 more)
 
 ### Community 21 - "cn"
-Cohesion: 0.05
-Nodes (56): LiveDialog(), CheckinBody(), CreateFooter(), DialogPanel(), EventHeader(), Facts(), Frame(), Icon() (+48 more)
+Cohesion: 0.07
+Nodes (28): SETS, TABS, TABS4, AccountPill(), EventsBody(), Foot, Ground(), Group (+20 more)
 
 ### Community 22 - "Eventar: MVP walk + frontend coherence pass"
 Cohesion: 0.04
 Nodes (44): Assessment (read-only, 2026-11-19), Batch 1: dead classes (mechanical, about 20 min), Batch 2: copy and instructions (about 2 h), Batch 3: modal, menu, toast structure (about 2 h), Batch 4: type and radius (about 3 h), Batch 5: states (about 2 h), Combined execution order (all three guides, after picks), Context (+36 more)
 
 ### Community 23 - "NewEventForm.tsx"
-Cohesion: 0.09
-Nodes (25): CpdBodyOption, encodeBound(), FieldSection, hhmmLocal(), initialBasicsFrom(), initialBlocksFrom(), initialDateTimeFrom(), InitialEvent (+17 more)
+Cohesion: 0.10
+Nodes (23): CpdBodyOption, encodeBound(), FieldSection, hhmmLocal(), initialBasicsFrom(), initialBlocksFrom(), initialDateTimeFrom(), initialPartnersFrom() (+15 more)
 
 ### Community 24 - "select.tsx"
 Cohesion: 0.21
@@ -3825,28 +3829,28 @@ Cohesion: 0.07
 Nodes (29): Approved frontend changes (Ivan, 2026-11-25: apply 1, 3-7, 9-13; 2 and the layout hierarchy go system-wide), Exit criteria at 2026-11-30, Final rounds (Phase E, snapshot 2026-11-30 19:52 of the uncommitted tree on `654ffb8`), GATES: MVP ready, deploy-ready (2026-11-25), Round 10: picks on the review findings (2026-11-30, Ivan: "Apply recommended" = 1A 2A 3A 4A 5A), Round 10 results (2026-11-30): 7 met, 1 unmet, 0 abandoned, Round 11: picks on the follow-ups (2026-11-30, Ivan: "Apply recommended" = 1A 2A 3A), Round 13: picks on the walk r5 faults (2026-11-30, Ivan: "Apply recommended" = 1A 2A 3A 4A 5A 6A) (+21 more)
 
 ### Community 29 - "isReviewMode"
-Cohesion: 0.07
-Nodes (34): registerForEvent(), { colCapture }, EventRow, { mockSendReal, mockSendStub }, opOrder, profileSnapshot, rpcCalls, SessionUser (+26 more)
+Cohesion: 0.11
+Nodes (22): registerForEvent(), baseProps, registerAs(), ConfirmationEmailProps, pillLink, renderConfirmationEmail(), buildIcs(), CalendarEventInput (+14 more)
 
 ### Community 30 - "page.tsx"
 Cohesion: 0.10
 Nodes (20): 20261122100000_door_rights_ux_r8.sql — GO, 20261122110000_door_rights_ux_r8_hardening.sql — GO, 20261125100000_avatar_bucket_limits.sql — GO (with pre-flight Q3), 20261125110000_revoke_open_function_execute.sql — CONDITIONAL GO (pre-flight Q4, Q5), 20261125120000_users_disputes_column_grants.sql — GO (with pre-flight Q6), 20261125130000_magic_link_backoff.sql — GO, 20261126100000_rag_forms_schema.sql — GO if B9 forms are meant to ship (see MAJOR-1), 20261126110000_rag_forms_definer_functions.sql — GO (same condition) (+12 more)
 
 ### Community 31 - "Dialog.tsx"
-Cohesion: 0.12
-Nodes (31): changeEmail(), computeHasCreditByEvent(), getAccountMenuState(), getMyAccountAndProfile(), getUnlinkedRegistrationCount(), listMyAppointments(), listMyAttendanceRecords(), listMyCreditRecords() (+23 more)
+Cohesion: 0.05
+Nodes (72): computeHasCreditByEvent(), getAccountMenuState(), getMyAccountAndProfile(), getUnlinkedRegistrationCount(), listMyAppointments(), listMyAttendanceRecords(), listMyCreditRecords(), listMyLicences() (+64 more)
 
 ### Community 32 - "Review round 1b: CX-07 disposition (2026-10-23)"
 Cohesion: 0.22
 Nodes (8): Decision for Ivan (it changes the tri-state contract, so not a drive-by), Fixed in this round (inside CX-07's own files, each with a test that fails without it), Needs Ivan (outside this card's files, or a decision), Not applied, low value, Option A applied and live-checked (Ivan's word, 2026-10-23), Residue and process, Review round 1b: CX-07 disposition (2026-10-23), The one finding that matters: the fix covers one door [X]
 
 ### Community 33 - "actions.ts"
-Cohesion: 0.06
-Nodes (51): ManageRedirect(), goes(), redirect, EventDetailsPage(), StaffEventEditPage(), blockArraySchema, blockFitsEnvelope(), eventIdSchema (+43 more)
+Cohesion: 0.08
+Nodes (31): DraftEditFormPanel(), blockArraySchema, blockFitsEnvelope(), eventIdSchema, rpcErrorMessage(), updateEvent(), UpdateResult, zodErrors() (+23 more)
 
 ### Community 34 - "supabaseAdmin"
-Cohesion: 0.06
-Nodes (46): CandidateRow, dispatch(), presentedSecret(), secretMatches(), sendReminderForEvent(), sendSurveyInviteForEvent(), EventRow, { mockRenderReminder } (+38 more)
+Cohesion: 0.18
+Nodes (18): authorizeEvent(), sendReminderForEvent(), sendSurveyInviteForEvent(), assembleVenue(), buildMapsUrl(), event, LogRow, { mockSendReal, mockSendStub } (+10 more)
 
 ### Community 35 - "RV-FINAL, dev lens"
 Cohesion: 0.13
@@ -3866,23 +3870,23 @@ Nodes (3): mut(), run(), mutant-harness.sh script
 
 ### Community 40 - "VenueSearchBox.tsx"
 Cohesion: 0.12
-Nodes (13): Props, HK_VIEWBOX, Props, Deferred, pending, searchCalled(), { searchVenues }, uniqueVenues() (+5 more)
+Nodes (14): Props, venueValid(), HK_VIEWBOX, Props, Deferred, pending, searchCalled(), { searchVenues } (+6 more)
 
 ### Community 41 - "mustDelete"
 Cohesion: 0.07
 Nodes (12): ChainRow, LedgerRow, makeStaffFixture(), GroupRow, InsertOutcome, mustDelete(), AuditRow, ChainRow (+4 more)
 
 ### Community 42 - "RegisterCard.tsx"
-Cohesion: 0.18
-Nodes (12): RecordAction, RecordActionsMenu(), actions, SplitAction, SplitActionButton(), actions, workspaces, Workspace (+4 more)
+Cohesion: 0.08
+Nodes (30): RecordAction, RecordActionsMenu(), actions, SplitAction, SplitActionButton(), actions, EventDateTimeRangePicker(), EventDateTimeRangeValue (+22 more)
 
 ### Community 43 - "actions.test.ts"
-Cohesion: 0.18
-Nodes (9): completeOrgOnboarding(), completeOrgOnboardingSchema, provisionOrganisation(), provisionOrgSchema, eventar, mockFrom, mockRequireStaff, mockRpc (+1 more)
+Cohesion: 0.29
+Nodes (5): eventar, mockFrom, mockRequireStaff, mockRpc, validInput
 
 ### Community 44 - "AgendaSection.tsx"
-Cohesion: 0.12
-Nodes (27): agendaProblem(), AgendaSection(), agendaSummary(), agendaValid(), BlockEditor(), BlockErrors, blockHasErrors(), BlockHeader() (+19 more)
+Cohesion: 0.11
+Nodes (22): agendaProblem(), agendaSummary(), agendaValid(), BlockDraft, BlockEditor(), BlockErrors, blockHasErrors(), BlockHeader() (+14 more)
 
 ### Community 46 - "MINOR"
 Cohesion: 0.15
@@ -3909,7 +3913,7 @@ Cohesion: 0.05
 Nodes (40): 10. Open Questions / Risks, 11. Glossary, 1. Overview, 2. Stack, 3. Architecture, 4. Repo Structure, 5. Data Model, 6. Auth + Roles (+32 more)
 
 ### Community 56 - "Handoff — 2026-10-09 — Cross-organisation reads on staff pages, and `get_org_participants`"
-Cohesion: 0.22
+Cohesion: 0.14
 Nodes (8): 1. Verdicts, 2. What shipped (two commits on `main`, local, NOT pushed, NOT applied to Seoul), 3. Verification, 4. Open for Ivan, 5. Follow-ups (task chips created), 6. Corrections to earlier records, 7. Method notes, Handoff — 2026-10-09 — Cross-organisation reads on staff pages, and `get_org_participants`
 
 ### Community 57 - "seed_grant_posture.rls.test.ts"
@@ -3917,8 +3921,8 @@ Cohesion: 0.29
 Nodes (6): ALL, EXPECTED, LOOKUP, NONE, Posture, Priv
 
 ### Community 58 - "requireStaff"
-Cohesion: 0.07
-Nodes (37): State, BodyRow, COLLEGE_EXPORT_HEADER, CollegeExportLookups, EventInfo, EvidenceRow, labelOrFreeText(), LedgerRow (+29 more)
+Cohesion: 0.12
+Nodes (20): BodyRow, COLLEGE_EXPORT_HEADER, CollegeExportLookups, EventInfo, EvidenceRow, labelOrFreeText(), LedgerRow, LicenceRow (+12 more)
 
 ### Community 59 - "CPD Sprint 2 — Design: Security wrapper + audit path + attendee identity"
 Cohesion: 0.12
@@ -3949,8 +3953,8 @@ Cohesion: 0.10
 Nodes (18): addCompatBridgeGroup(), AwardRow, ChainRow, checkin(), cleanupA2(), CreditRow, declareAndVerify(), makeA2Fixture() (+10 more)
 
 ### Community 68 - "page.tsx"
-Cohesion: 0.11
-Nodes (25): BaseModel, NamedTuple, Protocol, Metric, Pipeline, Path, Replays traces recorded in a JSON list. The real pipeline arrives in Stage 3., StubPipeline (+17 more)
+Cohesion: 0.06
+Nodes (73): NamedTuple, Pairs, Protocol, abstention_sensitivity(), abstention_specificity(), citation_exact_match(), contains(), document_recall_at_k() (+65 more)
 
 ### Community 69 - "page.tsx"
 Cohesion: 0.11
@@ -3961,12 +3965,16 @@ Cohesion: 0.05
 Nodes (40): 10. TC scoreboard timer — countdown to START, not end, 11. Survey — all multiple-choice, no open-ended questions, 12. Survey intro — single line, "less than 3 minutes" promise, 1. Event meta — 2-row format, 2. Brand footer — single-line uniform "By Eventar", 3. 3-sentence stack — break for clarity, no double-spacing, 4. Information architecture — situational anchor before practical details, 5. Equal-gap rhythm — single `--gap` authority (+32 more)
 
 ### Community 71 - "DateTimeSection.tsx"
-Cohesion: 0.10
-Nodes (25): BreadcrumbComparePage(), EventDateTimeRangePicker(), EventDateTimeRangeValue, Props, base, validateDateTimeRange(), DatePicker(), formatDateLong() (+17 more)
+Cohesion: 0.13
+Nodes (18): BreadcrumbComparePage(), DatePicker(), formatDateLong(), monthCells(), parseIso(), sameDay(), stripTime(), DateTimeSection() (+10 more)
 
 ### Community 72 - "Findings"
 Cohesion: 0.12
 Nodes (16): §10 Security & tenancy smoke, §12 Theme matrix (partial), §3 Error & edge pages, §4 Public / marketing surfaces, §5 Attendee onboarding & account, §6 Organiser onboarding & settings, §7 Organiser core, §8 Credit, evidence, reporting data flow — GOLDEN PATH (+8 more)
+
+### Community 73 - "Organiser IA + data-design spec — v1 (2026-07-12)"
+Cohesion: 0.18
+Nodes (7): Data presentation rules (the intuition layer), Input → output map (where data enters, what leaves), Layout decision, Main nav — Ivan's 8 areas, with add/subtract calls, Organiser IA + data-design spec — v1 (2026-07-12), Version cut (against Ivan's must/nice lists), DOCTRINE POINTER — read before persona / shell / CX-04 / UX-02
 
 ### Community 75 - "page.tsx"
 Cohesion: 0.11
@@ -3974,7 +3982,7 @@ Nodes (17): check-ui-sizes.mjs, Coverage, cron-dispatch.yml, dependabot.yml, nex
 
 ### Community 76 - "page.tsx"
 Cohesion: 0.12
-Nodes (13): AgendaBlockRow, metadata, Q1_LABELS, Q3_LABELS, Q4_LABELS, Q5_LABELS, RegRow, SurveyRow (+5 more)
+Nodes (15): AgendaBlockRow, EventAnalyticsPage(), metadata, Q1_LABELS, Q3_LABELS, Q4_LABELS, Q5_LABELS, RegRow (+7 more)
 
 ### Community 77 - "Handoff — 2026-05-23 (end of session)"
 Cohesion: 0.12
@@ -3998,11 +4006,11 @@ Nodes (6): Environment, Findings, Fixtures and cleanup, Not reached (and why), R
 
 ### Community 85 - "NewEventForm.test.tsx"
 Cohesion: 0.18
-Nodes (13): LiveToday(), eventProps, { publishEvent, push, refresh }, DraftSavedBanner(), listeners, markDraftSaved(), resetDraftStatus(), setDraftDirty() (+5 more)
+Nodes (14): LiveToday(), eventProps, { publishEvent, push, refresh }, DraftSavedBanner(), listeners, markDraftSaved(), resetDraftStatus(), set() (+6 more)
 
 ### Community 86 - "multiBodyActions.ts"
-Cohesion: 0.06
-Nodes (54): accreditationStaff(), actingStaffId(), addAccreditationGroup(), addAccreditationRow(), linkAccreditationOccurrence(), MultiBodyResult, removeAccreditationGroup(), removeAccreditationRow() (+46 more)
+Cohesion: 0.15
+Nodes (24): accreditationStaff(), actingStaffId(), addAccreditationGroup(), addAccreditationRow(), linkAccreditationOccurrence(), MultiBodyResult, removeAccreditationGroup(), removeAccreditationRow() (+16 more)
 
 ### Community 87 - "REVIEW UX-04 (dev lens)"
 Cohesion: 0.18
@@ -4013,8 +4021,8 @@ Cohesion: 0.18
 Nodes (10): cardStyle, eyebrowStyle, ReminderEmailProps, renderReminderEmail(), renderSurveyInviteEmail(), SurveyInviteEmailProps, check(), main() (+2 more)
 
 ### Community 89 - "AttendanceSection.tsx"
-Cohesion: 0.05
-Nodes (34): Scoreboard(), AttendanceSection(), CheckInRecord, countdown(), fmtDay(), fmtHM(), Props, baseProps (+26 more)
+Cohesion: 0.10
+Nodes (17): FeedbackSection(), fmtHM(), Props, baseProps, isoToLocalInputValue(), Props, RegistrationCloseEditor(), Props (+9 more)
 
 ### Community 91 - "Phase 4 — Check-in (tablet) — Design"
 Cohesion: 0.07
@@ -4033,8 +4041,8 @@ Cohesion: 0.40
 Nodes (6): cron-dispatch GitHub Actions workflow, Fire dispatch step (curl POST with Bearer CRON_SECRET), /api/cron/dispatch has no trigger, /api/cron/dispatch endpoint, CRON_SECRET, P3 — Pilot Infra
 
 ### Community 96 - "CompleteClient.test.tsx"
-Cohesion: 0.33
-Nodes (6): awardAttendanceCredit(), AwardOutcome, ARGS, admin(), loadAwardAttendanceCredit(), main()
+Cohesion: 0.06
+Nodes (84): BaseModel, Exception, _agrees(), citation_coverage(), citation_support_rate(), citation_verbatim(), _condition_agrees(), field_extraction_recall() (+76 more)
 
 ### Community 97 - "actions.test.ts"
 Cohesion: 0.10
@@ -4042,7 +4050,7 @@ Nodes (19): A1 FLAKES, A2 UX-R9 desk update, A3 F4 refused check-in, A4 walk-win
 
 ### Community 98 - "SettingsClient.tsx"
 Cohesion: 0.14
-Nodes (10): RadioOption, SettingsClient(), SettingsSignOut(), subscribeStorage(), STAFF, TEXT_OPTIONS, TextOpt, THEME_OPTIONS (+2 more)
+Nodes (10): RadioCardGroup(), RadioOption, SettingsClient(), SettingsSignOut(), subscribeStorage(), TEXT_OPTIONS, TextOpt, THEME_OPTIONS (+2 more)
 
 ### Community 99 - "devEmailStub.ts"
 Cohesion: 0.25
@@ -4057,16 +4065,16 @@ Cohesion: 0.10
 Nodes (19): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+11 more)
 
 ### Community 103 - "EventCard.tsx"
-Cohesion: 0.09
-Nodes (21): AttendeeCredit, selfCheckIn(), summariseCreditForAttendee(), { award }, { rpc }, State, { selfCheckInMock }, CheckedInView() (+13 more)
+Cohesion: 0.08
+Nodes (27): AttendeeCredit, selfCheckIn(), summariseCreditForAttendee(), { award }, { rpc }, submitSurvey(), RegRow, metadata (+19 more)
 
 ### Community 104 - "Phase 7 — Resend integration (design)"
 Cohesion: 0.06
 Nodes (32): A. Architecture, B. Render pipeline + data flow, C. Error handling + testing, Context, D. Code quality conventions to follow, Design, `emails/confirmation.tsx` — template shape, End-to-end inside `registerForEvent` step 6 (+24 more)
 
 ### Community 105 - "SurveyForm.tsx"
-Cohesion: 0.13
-Nodes (20): SubmitSurveyResult, SurveyInput, surveyInputSchema, GENERAL_SESSION_OPTION, SessionOption, State, SurveyForm(), Expectation (+12 more)
+Cohesion: 0.15
+Nodes (18): SurveyInput, GENERAL_SESSION_OPTION, SessionOption, State, SurveyForm(), Expectation, EXPECTATIONS_OPTIONS, EXPECTATIONS_VALUES (+10 more)
 
 ### Community 106 - "Handoff — 2026-06-19 (Product spec review · MVP scoping locked · Design Language locked · PE design iterated v1→v10 · DB mockup)"
 Cohesion: 0.09
@@ -4105,12 +4113,12 @@ Cohesion: 0.14
 Nodes (13): Counts, /events/[id]/checkin, /events/[id]/details (toolbar), /events/[id]/registrations, Findings, Fixtures removed, Four questions per page, MAJOR (+5 more)
 
 ### Community 116 - "CreateEventWizard.tsx"
-Cohesion: 0.10
-Nodes (15): CreateEventWizard(), CreateEventWizardValue, Props, STEPS, emptyValue, toRange(), EventWizardStepIndicator(), Props (+7 more)
+Cohesion: 0.31
+Nodes (4): ConsentCheckbox(), ContactEnquiryForm(), EnquiryValue, empty
 
 ### Community 117 - "page.tsx"
-Cohesion: 0.17
-Nodes (10): CodeState, ManualCodeDialog(), ScanAndManual(), SubmitResult, noop, FormState, Props, RegisterCard() (+2 more)
+Cohesion: 0.10
+Nodes (27): Columns, fetchDecoratedEvents(), fmtDate(), fmtDayKey(), fmtTime(), metadata, exportAttendanceEvidence(), ExportAttendanceResult (+19 more)
 
 ### Community 118 - "implementation-notes.html — Phase 2 implementation notes"
 Cohesion: 0.24
@@ -4125,8 +4133,8 @@ Cohesion: 0.08
 Nodes (25): A. Pushed 10 local commits to origin (no diff, just `git push`), Addendum — 2026-05-27 evening: Phase 4 closed, B. Attempted phase-3.5/4 real-DB backtest sweep — deferred, blocked by empty data state, C. Phase 5 brainstorm — not started, Commits this session, Files added this session, Handoff — 2026-05-27 (end of session), Highest priority — A1–A3 real-DB backtest, now with unblockers (+17 more)
 
 ### Community 122 - "page.tsx"
-Cohesion: 0.31
-Nodes (20): case(), fail_trace(), full(), run(), setup(), test_argument_errors_exit_one(), test_blocking_failure_names_the_metric_and_the_case(), test_blocking_failure_writes_report_then_exits_one() (+12 more)
+Cohesion: 0.21
+Nodes (30): assert_invalid(), base(), cite(), fld(), gold(), predicted(), put(), Path (+22 more)
 
 ### Community 123 - "Spine-first strategy — DIRECTION (2026-11-05)"
 Cohesion: 0.12
@@ -4149,20 +4157,20 @@ Cohesion: 0.13
 Nodes (5): get_feature_paths(), get_repo_root(), _persist_feature_json(), resolve_specify_init_dir(), common.sh script
 
 ### Community 131 - "error.test.tsx"
-Cohesion: 0.53
-Nodes (4): composeSendMessage(), EmailKind, EmailSendCounts, formatSendResult()
+Cohesion: 0.17
+Nodes (9): EventRow, { mockRenderReminder }, { mockSendReal, mockSendStub }, Reg, Staff, composeSendMessage(), EmailKind, EmailSendCounts (+1 more)
 
 ### Community 132 - "page.test.ts"
-Cohesion: 0.16
-Nodes (6): ATTESTATION_LABEL, ENTRY_TYPE_LABEL, ENTRY_TYPE_STYLE, formatDateOnly(), MONTHS_SHORT, RecordClient()
+Cohesion: 0.13
+Nodes (11): AttendanceExportButton(), State, CollegeExportButton(), State, EvidenceExportButton(), State, cardsFor(), eventB (+3 more)
 
 ### Community 133 - "Handoff, 2026-11-03: acceptance walk run 2 done, fix wave pushed; MVP still open on three product decisions"
 Cohesion: 0.06
 Nodes (30): 0. Ivan's action list, Agent calls and caps (judge by the notification, not the agent's tally), Code Analysis, Commits pushed (`6e8ec7d..db8b829`), Config, Data & results, Evidence & Data, Files Changed (+22 more)
 
 ### Community 134 - "page.test.tsx"
-Cohesion: 0.08
-Nodes (32): BackToRegistrations(), formatClock(), formatDate(), formatTimeRange(), generateMetadata(), normalizePartners(), PartnerEntry, PartnerStrip() (+24 more)
+Cohesion: 0.23
+Nodes (8): BackToRegistrations(), El, eventRow, findElement(), { getUnlinkedRegistrationCount }, renderPage(), { state }, PublicShell()
 
 ### Community 135 - "find_boundary_violations"
 Cohesion: 0.25
@@ -4189,16 +4197,16 @@ Cohesion: 0.29
 Nodes (8): docs/plans/phase-6.5-mockup.html — Visual decisions (locked picks + variant comparison), docs/plans/phase-6-analytics-q2-mockup.html, §7a instructional color system (green=open, blue=action, amber=hold, red=stopped), live-pill-pulse CSS keyframe animation (locked status pill), Material 3 indigo design tokens (primary #142175), Material Symbols Outlined icon font, docs/plans/phase-6-analytics-q2-mockup.html (locked framework), Status pill set — all 6 states (Drafted/Registering/Upcoming/Live/Completed/Cancelled)
 
 ### Community 145 - "self_check_in.rls.test.ts"
-Cohesion: 0.11
-Nodes (15): ManagementRecord, ManagementTable(), records, RecordStatus, StatusBadge(), styles, users, UserManagementTable() (+7 more)
+Cohesion: 0.16
+Nodes (12): AttendanceSection(), CheckInRecord, countdown(), fmtDay(), fmtHM(), Props, baseProps, arrivalLatency() (+4 more)
 
 ### Community 146 - "emailActions.test.ts"
-Cohesion: 0.05
-Nodes (59): AccountClient(), LANGUAGES, SALUTATIONS, Status, initialAccount, addMyAppointment(), addMySocietyMembership(), claimMyRegistrations() (+51 more)
+Cohesion: 0.04
+Nodes (67): AccountClient(), LANGUAGES, SALUTATIONS, Status, initialAccount, addMyAppointment(), addMySocietyMembership(), changeEmail() (+59 more)
 
 ### Community 148 - "accountCompleteness.test.ts"
-Cohesion: 0.12
-Nodes (16): AccountCompleteness, CompletenessRow, ConsentEmbed, INCOMPLETE, LicenceEmbed, nonBlank(), ProfileEmbed, CONSENT_TYPES (+8 more)
+Cohesion: 0.20
+Nodes (9): CONSENT_TYPES, ConsentType, LEGAL_VERSIONS, COMPLETE_PROFILE, COMPLETE_ROW, { mockSupabaseServer }, Row, VALID_CONSENTS (+1 more)
 
 ### Community 150 - "Handoff — 13 Sep 2026 — Essential MVP Gap Closure"
 Cohesion: 0.11
@@ -4249,8 +4257,8 @@ Cohesion: 0.18
 Nodes (10): EmailDeliveryRow, EmailDeliveryStrip(), isPurpose(), Purpose, PURPOSE_LABEL, PURPOSES, STATUS_LABEL, STATUS_ORDER (+2 more)
 
 ### Community 165 - "actions.test.ts"
-Cohesion: 0.08
-Nodes (33): POST(), REPORT_TYPES, logged(), { rateLimitByIp }, recordAbuseHitAndMaybeRevoke(), { mockRateLimitByUser, mockSignOut, mockRpc, mockGetUser, mockGetSession }, magicLinkRefusal(), networkOf() (+25 more)
+Cohesion: 0.06
+Nodes (37): sendMagicLink(), captured, { jar }, { magicLinkRefusal }, OtpRequest, CheckedInView(), EventCard(), EventRow (+29 more)
 
 ### Community 167 - "Handoff — 2026-09-25 — Two-persona boundary & funnel review"
 Cohesion: 0.15
@@ -4265,8 +4273,8 @@ Cohesion: 0.15
 Nodes (12): dir, fnLast, fnList, grab(), id, names(), out, root (+4 more)
 
 ### Community 175 - "actions.test.ts"
-Cohesion: 0.17
-Nodes (10): contactSchema, idSchema, eventId, requireStaffMock, revalidatePathMock, rpcCalls, rpcResult, valid (+2 more)
+Cohesion: 0.25
+Nodes (6): eventId, requireStaffMock, revalidatePathMock, rpcCalls, rpcResult, valid
 
 ### Community 176 - "Handoff, 2026-11-14: graph refreshed, PROJECT_STATE cut to one screen, SQL map added, closing protocol made mandatory"
 Cohesion: 0.29
@@ -4293,8 +4301,8 @@ Cohesion: 0.07
 Nodes (29): 1. An accessibility regression I introduced — caught, fixed, and now better than baseline, 2. A hydration mismatch I introduced — caught, fixed, 3. The serif reaches only two-thirds of headings — logged, not fixed, Admission checklist (BLOCK-ARCHITECTURE.md §"New-work admission checklist"), Also noted, not actioned, Correction to a prior migration's comment, Design audit — fonts, layout, global-vs-page tokens, alignment (2026-08-02), ▶ Execution plan for the remaining work (+21 more)
 
 ### Community 190 - "actions.ts"
-Cohesion: 0.09
-Nodes (26): exportRegistrantsCsv(), getEventQrPng(), publishEvent(), PublishResult, EventRow, Staff, DraftEditFormPanel(), metadata (+18 more)
+Cohesion: 0.11
+Nodes (20): exportRegistrantsCsv(), getEventQrPng(), publishEvent(), PublishResult, EventRow, Staff, { revalidatePath }, Role (+12 more)
 
 ### Community 191 - "Lifecycle"
 Cohesion: 0.20
@@ -4306,7 +4314,7 @@ Nodes (8): acceptInvite(), InviteFailure, inviteRpcFailure(), PRACTITIONER_TABLE
 
 ### Community 193 - "WorkspaceSwitcher.tsx"
 Cohesion: 0.07
-Nodes (28): metadata, POINTS, isInviteToken(), Failure, InviteAcceptPage(), View, PractitionerPanel(), View (+20 more)
+Nodes (26): metadata, POINTS, isInviteToken(), Failure, InviteAcceptPage(), View, PractitionerPanel(), View (+18 more)
 
 ### Community 194 - "The attribution model (Ivan, 2026-08-14)"
 Cohesion: 0.18
@@ -4457,8 +4465,12 @@ Cohesion: 0.08
 Nodes (25): Branch & commit discipline (read first), CPD Sprint 2 — Security wrapper + audit path + attendee identity: Implementation Plan, Cross-cutting invariants (hold across every task), Execution Handoff, Pinned P5 API-verification findings (resolved against real sources — do NOT re-derive from memory), Preflight decisions to confirm with the user before Task 1, Task 0: Preflight — baselines, staff backfill, legal versions, Task 10: convert self-check-in → audited definer fn (P3 behaviour-preserving) (+17 more)
 
 ### Community 270 - "EventDateTimeRangePicker.tsx"
-Cohesion: 0.22
-Nodes (9): 7.0 The prompts to start an agent, 7.3 Design cards (`design`; Ivan's locked frontend pipeline), 7.4 Coordinator (milestones M1, M2, final; Ivan starts it), 7.5 Reviewers (RV-M1, RV-M2, RV-FINAL; Ivan starts them), 7. Task cards, UX-01 · Design round for the MVP's three undecided surfaces, UX-02 · P1b: the practitioner portal shell (A2, A3, A5), UX-03 · P2b-lite: confirm before publishing, confirm after saving, and say what is next (O2, O4) (+1 more)
+Cohesion: 0.08
+Nodes (24): 7.0 The prompts to start an agent, 7.1 Mechanical cards (`mechanical`), 7.2 SQL cards (`sql`; one at a time, in this order), 7.3 Design cards (`design`; Ivan's locked frontend pipeline), 7.4 Coordinator (milestones M1, M2, final; Ivan starts it), 7.5 Reviewers (RV-M1, RV-M2, RV-FINAL; Ivan starts them), 7. Task cards, CX-01 · Make the RLS gate trustworthy and lint green (+16 more)
+
+### Community 271 - "7.1 Mechanical cards (`mechanical`)"
+Cohesion: 0.18
+Nodes (14): PriorApprovalAdvisory(), Props, subscribeNever(), VenueTimeLine(), BY_JURISDICTION, timezoneForJurisdiction(), calendarDateIn(), endOfLocalDay() (+6 more)
 
 ### Community 275 - "Evidence Tiers (Asserted/Corroborated/Session-Complete)"
 Cohesion: 0.33
@@ -4469,8 +4481,8 @@ Cohesion: 0.29
 Nodes (5): allowedFiles, ignoredDirectories, ignoredPathSubstrings, scannedExtensions, violations
 
 ### Community 281 - "RegistrationSection.tsx"
-Cohesion: 0.20
-Nodes (5): chain(), fakeClient(), case(), Hand-built set: 4 cases, 4 traces. Every expected value is worked out here.  A =, res()
+Cohesion: 0.18
+Nodes (9): chain(), draftTree(), eventRow, fakeClient(), findAll(), publishCardOf(), Role, PublishDraftButton() (+1 more)
 
 ### Community 282 - "test_settings.py"
 Cohesion: 0.46
@@ -4481,8 +4493,8 @@ Cohesion: 0.13
 Nodes (14): CARD UX-R7 — read-only roles at the check-in desk (from UX-R hand-back F3), Definition of done, Do not touch, Evidence (what was checked on 2026-11-22), Goal, Held for Ivan (copy or design calls, not applied), May edit, Open questions for Ivan (+6 more)
 
 ### Community 286 - "accreditationCell.ts"
-Cohesion: 0.07
-Nodes (27): AccreditationCell, AccreditationCellInput, deriveAccreditationCell(), base, AttendanceExportButton(), State, CollegeExportButton(), EmailSendControls() (+19 more)
+Cohesion: 0.12
+Nodes (15): AccreditationCell, AccreditationCellInput, deriveAccreditationCell(), base, EmailSendControls(), Kind, fmtHM(), metadata (+7 more)
 
 ### Community 287 - "exportBatching.test.ts"
 Cohesion: 0.25
@@ -4497,20 +4509,20 @@ Cohesion: 0.22
 Nodes (8): Findings (ranked), Honesty notes, MVP acceptance walk r4: ORGANISER-ADMIN lens (2026-11-21), Not run yet, Observations so far, Rows so far, Screenshots, Teardown (stderr visible)
 
 ### Community 290 - "LiveScoreboard.tsx"
-Cohesion: 0.22
-Nodes (9): BlockRow, eqCalls, eventAt(), liveEvent(), mockBlocks, MockEvent, requireStaffMock, revalidatePathMock (+1 more)
+Cohesion: 0.12
+Nodes (13): { colCapture }, EventRow, { mockSendReal, mockSendStub }, opOrder, profileSnapshot, rpcCalls, SessionUser, StaffRow (+5 more)
 
 ### Community 291 - "Frontend review — 2026-08-05"
 Cohesion: 0.09
 Nodes (22): 1. Coverage, 2.1 A failed agenda read became a deleted agenda — `2ad5f09`, 2.2 Load failures rendered as "nothing here" — `54cfa83` (public), `c20b2ad` (staff), 2.3 Every QR check-in was reported as a "self-scan" — `c739e32`, 2.4 The door check-in button had no visible focus ring — `7bc7f59`, 2.5 Create-form labels disagreed with themselves — `f7acee2`, 2.6 Analytics misquoted the question respondents answered — `10da4b8`, 2.7 The demo fixture rotted and its banner over-promised — `5530764` (+14 more)
 
 ### Community 292 - "EvidenceFileList.tsx"
-Cohesion: 0.10
-Nodes (18): IdentityAvatar(), Team, TeamTabs(), teams, NotificationSignupButton(), SignupResult, base(), dotAt() (+10 more)
+Cohesion: 0.07
+Nodes (25): IdentityAvatar(), ManagementRecord, ManagementTable(), records, RecordStatus, StatusBadge(), styles, Team (+17 more)
 
 ### Community 293 - "layout.tsx"
-Cohesion: 0.06
-Nodes (35): HOSTILE, { replace, getSession, getUser, signOut, nextParam }, sendAttendeeMagicLink(), form(), landing(), { magicLinkRefusal }, { signInWithOtp }, attendeeNextPath() (+27 more)
+Cohesion: 0.05
+Nodes (39): HOSTILE, { replace, getSession, getUser, signOut, nextParam }, sendAttendeeMagicLink(), form(), landing(), { magicLinkRefusal }, { signInWithOtp }, attendeeNextPath() (+31 more)
 
 ### Community 296 - "Stage-A Account Profile Plan (Duplicate)"
 Cohesion: 0.67
@@ -4557,8 +4569,8 @@ Cohesion: 0.10
 Nodes (20): Definition of Done, Phase 8 — Vercel Deploy Implementation Plan, Stage 1 — Local prep + domain procurement (parallel), Stage 2 — Vercel + DNS, Stage 3 — First deploy + verified-sender swap, Stage 4 — Phase close, Task 10: End-to-end live smoke — [USER+CONTROLLER], Task 11: Three-check protocol against live URL — [CONTROLLER] (+12 more)
 
 ### Community 334 - "eventEmails.bulk.test.ts"
-Cohesion: 0.26
-Nodes (18): Pairs, abstention_sensitivity(), abstention_specificity(), citation_exact_match(), contains(), document_recall_at_k(), false_pass_rate(), _hit() (+10 more)
+Cohesion: 0.22
+Nodes (9): CandidateRow, dispatch(), presentedSecret(), secretMatches(), DispatchCandidate, DueDispatch, selectDue(), EventRow (+1 more)
 
 ### Community 335 - "foundation-contract.ts"
 Cohesion: 0.33
@@ -4629,8 +4641,8 @@ Cohesion: 0.29
 Nodes (6): §0 Ivan's action list, Gates, Gotchas, Handoff 2026-11-22: door separation, wrong-door helper, web nav, What happened, Where we're going
 
 ### Community 365 - "page.tsx"
-Cohesion: 0.10
-Nodes (16): event, AuthStatus, AuthStatusMessage(), ControlledAccessNotice(), MagicLinkResult, MagicLinkSignInForm(), Props, SignOutAction() (+8 more)
+Cohesion: 0.24
+Nodes (9): DevEmailStubBanner(), DevEmailStubStrip(), emailLive(), emailMisconfigured(), isAlreadySubmitted(), runBulkSend(), sendEmail(), { mockSendReal, mockSendStub } (+1 more)
 
 ### Community 367 - "CPD frontend — design exploration (2026-07-13)"
 Cohesion: 0.11
@@ -4677,8 +4689,8 @@ Cohesion: 0.20
 Nodes (6): bad, files, lineRules, root, skipDirs, skipPath
 
 ### Community 386 - "auth_email_confirmed.rls.test.ts"
-Cohesion: 0.22
-Nodes (9): 7.1 Mechanical cards (`mechanical`), CX-01 · Make the RLS gate trustworthy and lint green, CX-03 · Fix `cn()` so type-scale classes keep their text colour, CX-04 · Programme shows drafts and opens each event; Programme and Manage explain themselves (O2, O5, O9) · SHIPPED, steps 3 and 4 superseded by CX-04R (Doctrine 2026-10-30), CX-04R · One Events home, organiser sidebar Check-in · Events · History · Settings (O1, O5, O9; Doctrine 2026-10-30) · CARDED 2026-10-31 (order: CX-04R, UX-02 re-cut, door copy; nothing else), CX-05 · Gate the multi-body accreditation wizard by role (O6; Ivan, 2026-10-11), CX-06a · The practitioner funnel: door, success prompt, empty record, `next` (A1, A2, A4, A5), CX-06b · Practitioner and staff chrome fixes (A6, A7) (+1 more)
+Cohesion: 0.23
+Nodes (9): Staff, ActionResult, RLS_SILENT_FAIL, SecurityCtx, FAKE_STAFF, { mockRequireStaff, mockRateLimitBySession, mockSupabaseServer, mockGetSession, mockRevalidatePath }, RATE_LIMIT_OPTS, testSchema (+1 more)
 
 ### Community 398 - "Eventar — Terms of Service"
 Cohesion: 0.11
@@ -4699,6 +4711,10 @@ Nodes (17): Answers to the brief, Findings, Gates (run by me, sequentially, on t
 ### Community 404 - "mockParticipationSource.ts"
 Cohesion: 0.22
 Nodes (9): R3.1 Rulings (Ivan, 2026-11-29), R3.2 What B9 sits on, R3.3 Schema, R3.4 Value-source registry (version `vr-1`), R3.5 Evaluation (built before the pipeline), R3.6 Stage map (replaces R2.2 order), R3.8 What "no hard-coded rule packs" requires (P2; not a build card), R3.9 What Ivan still has to decide or supply (recommendation first) (+1 more)
+
+### Community 405 - "InlineHelpCallout.tsx"
+Cohesion: 0.22
+Nodes (7): treeFor(), RegistrationRow, removeRegistrationRole, row(), ROWS, setRegistrationRole, updateRegistrationContact
 
 ### Community 406 - "Seated Professional Conference Audience"
 Cohesion: 1.00
@@ -4753,8 +4769,8 @@ Cohesion: 0.12
 Nodes (16): Environment and cleanup, Four questions per page (complete attendee, 1280), M1. Phone tab bar: three of five tabs are dead and the phone shows no "Soon" cue [X], m1. "Soon" text and rail labels are low contrast [X], m2. 404 under /account/* offers "Sign in" to a signed-in attendee and no way back to the portal [X], M2. The event pages leave the shell and speak a different vocabulary [X], m3. Registrations is "Soon" while the registration list already exists under Account [X], m4. Onboarding bar hides the account email below 640 px [X] (+8 more)
 
 ### Community 477 - "NeedsAttention.tsx"
-Cohesion: 0.08
-Nodes (29): awardMock, awardOutcomes, markAttendedRow, { MockNotAuthorizedError }, SUCCESS_BASE, exportParticipantsCsv(), getOrgParticipants(), ParticipantRow (+21 more)
+Cohesion: 0.28
+Nodes (6): item(), empty(), groupByLifecycle(), GroupedByLifecycle, Decorated, NOW
 
 ### Community 569 - "Operator Checklist — Eventar MVP"
 Cohesion: 0.08
@@ -4809,8 +4825,8 @@ Cohesion: 0.13
 Nodes (15): 0. How to use this document, 10. Change log, 11. Carried in from the 2026-10-14/16 session (follow-ups, none blocking), 1. The MVP definition (Ivan, 2026-10-11), 2. Gap map: where each requirement stands today, 3.1 Shared files: who edits them, in which order, 3.2 Taking a card (Ivan's protocol, 2026-10-17), 3.3 Card index (type and start condition: the only place start conditions live) (+7 more)
 
 ### Community 641 - "Handoff — 2026-10-01 → 02 — Core-UX instruction: validation + live baseline (Step 0), then Band 1"
-Cohesion: 0.25
-Nodes (8): 8.1 What the package does now (behaviour, not a file list), 8.2 Found by execution, not in the plan (root causes), 8.3 Reviews and what became of them, 8.4 Backtest and gates (2026-10-09, run sequentially, node v24.6.0), 8.5 Carried to later packages (recorded, not built), 8.6 Open for Ivan, 8.7 Ivan's decision on the second pass (2026-10-11): option B2, partial drop, 8. Band 2, Lane B, P2a (honest create → publish): implementation record, 2026-10-02 → 10-09
+Cohesion: 0.13
+Nodes (15): 1. Environment for this baseline (read before reproducing), 2. Findings log — persona × flow × result, 3. Verdicts on the instruction's claims, 4. Corrections to earlier records, 5. Decisions locked this session (Ivan, AskUserQuestion), 6. Not done / open, 8.1 What the package does now (behaviour, not a file list), 8.2 Found by execution, not in the plan (root causes) (+7 more)
 
 ### Community 642 - "Handoff — 2026-05-31 (Phase 6 shipped, Phase 5 close-out landed)"
 Cohesion: 0.13
@@ -4821,8 +4837,8 @@ Cohesion: 0.13
 Nodes (14): 1. Corporate identity ✅, 2. What they actually do — and what their site claims ❌, 3. Proven accredited-CME footprint ✅, 4. Digital footprint ✅, 4iCreative Limited — competitor OSINT + event-collateral mechanism, 5.1 Three documents, three sources, three production signatures, 5.2 The mechanism as it runs today, 5.3 Failure modes, all observable in these three files (+6 more)
 
 ### Community 644 - "toast.tsx"
-Cohesion: 0.23
-Nodes (9): confirmCancel(), event(), exportedCsv(), NOW, renderManage(), { softDeleteMock, cancelMock, restoreMock }, start(), ProgrammeEvent (+1 more)
+Cohesion: 0.19
+Nodes (11): EventFormat, confirmCancel(), event(), exportedCsv(), NOW, renderManage(), { softDeleteMock, cancelMock, restoreMock }, start() (+3 more)
 
 ### Community 645 - "CategorySelectionForm.tsx"
 Cohesion: 0.13
@@ -4869,7 +4885,7 @@ Cohesion: 0.14
 Nodes (13): Dry run (Workstream X), Gates, Handoff — 17 Sep 2026 — Stage 10 Dual-Track Close-Out, How to reproduce the dry run, Not done (per the instruction's explicit non-goals), Other findings fixed, Residuals — found, not fixed, explicitly flagged, Summary (+5 more)
 
 ### Community 656 - "Session handoff, 2026-10-09: P2a is finished in the working tree; the `test:rls` helper fix is half-started"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (13): 0.1 Decide, 0.2 Execute (only you can; in priority order), 0.3 Queued for me (waits for your "continue" and your pick), 0.4 Other sessions (not mine), 0. Ivan's action list (consolidated 2026-10-10; replaces the old §3), 1. Standing instructions from Ivan that are still live, 2. State of the tree (branch `main`, HEAD `d6adae1`; all of my work is uncommitted), 3. Decisions waiting for Ivan (+5 more)
 
 ### Community 657 - "Consolidated handoff, 2026-10-11: where Eventar stands, what is open, and the build plan"
@@ -4881,8 +4897,8 @@ Cohesion: 0.14
 Nodes (13): Environment and cleanup, Findings, m1. /events overflows by 15 px at 320 px (docSW 335 vs 320) [X], M1. The phone "Soon" cue is nearly unreadable: 2.10:1 light, 2.51:1 dark [X], m2. Phone "Soon" text and dimmed labels are 2.1:1 in light, 2.5:1 in dark [X], m3. The browser Sign out click was not exercised, so the landing and Back behaviour are unconfirmed [X, partial], MAJOR, MINOR (+5 more)
 
 ### Community 659 - "narrative.ts"
-Cohesion: 0.42
-Nodes (6): KeyMetricAnalysisCard(), OperationalInsightCard(), keyMetricAnalysisText(), NarrativeMetrics, operationalInsightText(), pct()
+Cohesion: 0.36
+Nodes (7): FunnelCard(), KeyMetricAnalysisCard(), OperationalInsightCard(), keyMetricAnalysisText(), NarrativeMetrics, operationalInsightText(), pct()
 
 ### Community 660 - "Phase 6.5 — Dashboard redesign + per-event lifecycle page (design)"
 Cohesion: 0.15
@@ -5137,8 +5153,8 @@ Cohesion: 0.18
 Nodes (10): Core Principles, Governance, [PRINCIPLE_1_NAME], [PRINCIPLE_2_NAME], [PRINCIPLE_3_NAME], [PRINCIPLE_4_NAME], [PRINCIPLE_5_NAME], [PROJECT_NAME] Constitution (+2 more)
 
 ### Community 723 - "toggle-group.tsx"
-Cohesion: 0.42
-Nodes (9): default_out(), explain(), Invalid, load_cases(), main(), Parser, Path, Run from services/rag_api/:      uv run python -m evaluation.runner --partition (+1 more)
+Cohesion: 0.50
+Nodes (4): Scoreboard(), formatDuration(), startsInLabel(), START
 
 ### Community 724 - "Eventar RAG (B9): revise the existing plan, cluster with e-means, never k-means"
 Cohesion: 0.20
@@ -5261,8 +5277,8 @@ Cohesion: 0.22
 Nodes (8): Complexity Tracking, Constitution Check, Documentation (this feature), Implementation Plan: [FEATURE], Project Structure, Source Code (repository root), Summary, Technical Context
 
 ### Community 754 - "cross_org_read_scope.rls.test.ts"
-Cohesion: 0.33
-Nodes (7): auth(), raiser(), test_failed_whoami_logs_code_without_token_or_email(), test_invalid_token_is_401_with_challenge(), test_key_fetch_outage_is_503(), test_not_staff_is_403(), test_staff_lookup_outage_is_503()
+Cohesion: 0.36
+Nodes (6): ToggleGroup(), ToggleGroupContext, ToggleGroupItem(), Toggle(), toggleVariants, react
 
 ### Community 755 - "SKILL.md"
 Cohesion: 0.25
@@ -5569,8 +5585,8 @@ Cohesion: 0.33
 Nodes (5): eventar-submission (Q3 preparation specialist), Hard rules, Inputs (read only), Single responsibility, The rule that defines this agent
 
 ### Community 832 - "page.test.ts"
-Cohesion: 0.06
-Nodes (35): Invite, Member, ROLE_LABELS, TeamClient(), InvitationDraft, InvitationResult, TeammateInvitationForm(), roles (+27 more)
+Cohesion: 0.24
+Nodes (6): Invite, Member, ROLE_LABELS, TeamClient(), AT, PersonRow()
 
 ### Community 833 - "Edge rules — ready to apply (Cloudflare)"
 Cohesion: 0.29
@@ -5777,8 +5793,8 @@ Cohesion: 0.40
 Nodes (4): [Category 1], [Category 2], [CHECKLIST TYPE] Checklist: [FEATURE NAME], Notes
 
 ### Community 886 - "licence_mutations.test.ts"
-Cohesion: 0.25
-Nodes (7): 1. Environment for this baseline (read before reproducing), 2. Findings log — persona × flow × result, 3. Verdicts on the instruction's claims, 4. Corrections to earlier records, 5. Decisions locked this session (Ivan, AskUserQuestion), 6. Not done / open, Handoff — 2026-10-01 → 02 — Core-UX instruction: validation + live baseline (Step 0), then Band 1
+Cohesion: 0.43
+Nodes (4): POST(), REPORT_TYPES, logged(), { rateLimitByIp }
 
 ### Community 888 - "Model the regulator's taxonomy, not a simplification of it"
 Cohesion: 0.50
@@ -5829,12 +5845,12 @@ Cohesion: 0.50
 Nodes (3): An undecided frontend surface is answered by a specimen round, not by a built screen, Consistency sweeps: read, draft batches, apply on Ivan's word, Several frontend changes from one review: one approval artifact, one pick per row
 
 ### Community 946 - "SKILL.md"
-Cohesion: 0.16
-Nodes (12): feed, openWalkIn(), realtime, renderDesk(), T0, ActionTrigger(), Trigger(), Toast (+4 more)
+Cohesion: 0.06
+Nodes (31): ELIGIBILITY_NOTE, RosterClient(), RosterRow, ScannerPanel(), feed, openWalkIn(), realtime, renderDesk() (+23 more)
 
 ### Community 958 - "SKILL.md"
-Cohesion: 0.07
-Nodes (24): acceptRequiredConsents(), requireAuthenticatedSelf(), { s }, sendMagicLink(), captured, { jar }, { magicLinkRefusal }, OtpRequest (+16 more)
+Cohesion: 0.35
+Nodes (7): ReviewBanner(), hasRealAuthCookie(), isRealAuthCookiePresent(), isReviewMode(), REVIEW_STAFF, config, proxy()
 
 ### Community 1802 - "evidence-4b67c4b8.md"
 Cohesion: 0.29
@@ -5844,6 +5860,10 @@ Nodes (6): CARD UX-R9: the check-in desk updates its counter and row after a suc
 Cohesion: 0.33
 Nodes (6): B9-F1-A — forms schema and grant tests (`sql`), B9-F2-A — template extraction and staff command line (`python`), B9-F3-A — value resolvers and fill engine (`typescript`), B9-S2-C — field model and field metrics (`python`), B9-S2-D — gold field maps (`content`), R3.7 Cards
 
+### Community 1936 - "7.2 SQL cards (`sql`; one at a time, in this order)"
+Cohesion: 0.29
+Nodes (6): mockEvent, requireStaffMock, revalidatePathMock, rpcCalls, validBlock, validEvent
+
 ### Community 4151 - "Production-mode checks, 2026-11-25 (card C2)"
 Cohesion: 0.33
 Nodes (5): Found during these checks, Production-mode checks, 2026-11-25 (card C2), Reading, Signed in as a temporary local organiser admin, Signed out
@@ -5852,13 +5872,17 @@ Nodes (5): Found during these checks, Production-mode checks, 2026-11-25 (card C
 Cohesion: 0.25
 Nodes (5): expectNothingWritten(), Fx, RUN, Win, writes()
 
+### Community 4154 - "evidence-e924108d.md"
+Cohesion: 0.38
+Nodes (4): fmtDur(), LiveScoreboard(), NOW, props
+
 ### Community 4185 - "Baseline evidence / status — 2026-11-25"
 Cohesion: 0.40
 Nodes (4): Baseline evidence / status — 2026-11-25, Explicit confirmations, Next step after spine is stable, Summary
 
 ### Community 4186 - "countBySlugMulti.ts"
-Cohesion: 0.50
-Nodes (3): countBySlugMulti(), labels, Row
+Cohesion: 0.60
+Nodes (3): AccreditationShapeGroup, isBridgeShapedConfig(), isMultiBodyConfigured()
 
 ### Community 4187 - "capture-live-dom.mjs"
 Cohesion: 0.50
@@ -5880,6 +5904,10 @@ Nodes (6): Approval, GATES: MVP walk r6, review, approval, ship (2026-12-01), Re
 Cohesion: 0.57
 Nodes (5): applyTheme(), isTheme(), readTheme(), Theme, writeTheme()
 
+### Community 4238 - "RegistrationsClient.test.tsx"
+Cohesion: 0.40
+Nodes (4): mockEventRow, mockUpdatedRow, { requireStaffMock }, revalidatePathMock
+
 ### Community 4239 - "layout.tsx"
 Cohesion: 0.25
 Nodes (6): geistMono, geistSans, materialSymbols, metadata, THEME_INIT_SCRIPT, TooltipProvider()
@@ -5888,25 +5916,17 @@ Nodes (6): geistMono, geistSans, materialSymbols, metadata, THEME_INIT_SCRIPT, T
 Cohesion: 0.25
 Nodes (7): §0 Ivan's action list, Gotchas, Handoff 2026-11-30: B9 cards S2-A and F1-A built, reviewed, committed locally, Paths in the commit, State at write time, Verification, What happened
 
+### Community 4241 - "validateClaim.ts"
+Cohesion: 0.40
+Nodes (4): §0 Ivan's action list, Facts worth keeping, Handoff 2026-12-03: UI Design Rules v3 applied to Eventar (small things), What changed (by commit)
+
 ### Community 4242 - "leadingSession.ts"
 Cohesion: 0.40
 Nodes (4): PersonShareSheet(), SharePerson, ShareResult, people
 
-### Community 4244 - "updateAction.test.ts"
-Cohesion: 0.33
-Nodes (6): Data presentation rules (the intuition layer), Input → output map (where data enters, what leaves), Layout decision, Main nav — Ivan's 8 areas, with add/subtract calls, Organiser IA + data-design spec — v1 (2026-07-12), Version cut (against Ivan's must/nice lists)
-
 ### Community 4245 - "textSize.ts"
 Cohesion: 0.57
 Nodes (5): applyTextSize(), isTextSize(), readTextSize(), TextSize, writeTextSize()
-
-### Community 4247 - "RosterClient.test.tsx"
-Cohesion: 0.33
-Nodes (6): 7.2 SQL cards (`sql`; one at a time, in this order), DB-01 · Seed drift and the CI grant assertion (B7, B8), DB-02 · P3: check-in only inside the live window (O7, O8), DB-03 · Teammates can work on events they did not create; deleted events stay private (O6), DB-04 · P4: agenda saves never lose or duplicate anything (O3), DB-05 · P6: audited roster edit and the `registrations` UPDATE bypass closed (O6; stretch)
-
-### Community 4248 - "privileged_client"
-Cohesion: 0.33
-Nodes (4): privileged_client(), Client, Service role: bypasses row-level security. Use as a context manager., test_two_org_isolation()
 
 ### Community 4274 - "Findings"
 Cohesion: 0.15
@@ -5937,8 +5957,8 @@ Cohesion: 0.25
 Nodes (7): Checklist, Gates on the walked tree, MVP acceptance walk, run 5 (2026-11-30): summary, Not run, Open MAJOR (all reproduced by the orchestrator [X]), Open MINOR and NIT (not fixed; go to `docs/DEFERRED.md` unless Ivan names one), Still pending for "done"
 
 ### Community 4284 - "CpdAccreditationSection.tsx"
-Cohesion: 0.11
-Nodes (16): ConfigSchema, CpdConfigResult, setEventCpdConfig(), requireStaffMock, rpcMock, draftTree(), eventRow, findAll() (+8 more)
+Cohesion: 0.20
+Nodes (10): ConfigSchema, CpdConfigResult, setEventCpdConfig(), requireStaffMock, rpcMock, AccreditingBodyOption, CpdAccreditationSection(), CpdAccreditationSectionProps (+2 more)
 
 ### Community 4285 - "doorRateLimit.test.ts"
 Cohesion: 0.40
@@ -5985,24 +6005,24 @@ Cohesion: 0.50
 Nodes (3): git, deploymentEnabled, $schema
 
 ## Knowledge Gaps
-- **7223 isolated node(s):** `local-psql.sh script`, `PGOPTIONS`, `mutant-harness.sh script`, `walk-window.sh script`, `prod-smoke.sh script` (+7218 more)
+- **7229 isolated node(s):** `local-psql.sh script`, `PGOPTIONS`, `mutant-harness.sh script`, `walk-window.sh script`, `prod-smoke.sh script` (+7224 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **3116 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Button()` connect `button.tsx` to `parts.tsx`, `actions.ts`, `exportCollegeActions.ts`, `frames.tsx`, `RosterClient.tsx`, `EventsHome.test.tsx`, `self_check_in.rls.test.ts`, `emailActions.test.ts`, `leadingSession.ts`, `cn`, `NewEventForm.tsx`, `accreditationCell.ts`, `supabaseAdmin`, `EvidenceFileList.tsx`, `layout.tsx`, `RegisterCard.tsx`, `AgendaSection.tsx`, `requireStaff`, `CpdAccreditationSection.tsx`, `actions.ts`, `route.test.ts`, `page.test.ts`, `WorkspaceSwitcher.tsx`, `page.tsx`, `NewEventForm.test.tsx`, `multiBodyActions.ts`, `NeedsAttention.tsx`, `SettingsClient.tsx`, `EventCard.tsx`, `SurveyForm.tsx`, `page.tsx`, `CreateEventWizard.tsx`, `page.tsx`?**
-  _High betweenness centrality (0.008) - this node is a cross-community bridge._
 - **Why does `makeEvent()` connect `toast.tsx` to `event_agenda_integrity.rls.test.ts`?**
-  _High betweenness centrality (0.007) - this node is a cross-community bridge._
-- **Are the 2 inferred relationships involving `supabaseAdmin()` (e.g. with `requireStaff()` and `supabaseServer()`) actually correct?**
-  _`supabaseAdmin()` has 2 INFERRED edges - model-reasoned connections that need verification._
+  _High betweenness centrality (0.009) - this node is a cross-community bridge._
+- **Why does `cn()` connect `parts.tsx` to `WorkspaceSwitcher.tsx`, `SettingsClient.tsx`, `EvidenceFileList.tsx`, `page.test.ts`, `button.tsx`, `actions.ts`, `RegisterCard.tsx`, `frames.tsx`, `EventsHome.test.tsx`, `SKILL.md`, `cross_org_read_scope.rls.test.ts`, `cn`, `page.tsx`, `select.tsx`, `AttendanceSection.tsx`, `Dialog.tsx`?**
+  _High betweenness centrality (0.009) - this node is a cross-community bridge._
 - **What connects `local-psql.sh script`, `PGOPTIONS`, `mutant-harness.sh script` to the rest of the system?**
-  _7869 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _7880 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `utils.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.11764705882352941 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07397959183673469 - nodes in this community are weakly interconnected._
 - **Should `supabaseServer` be split into smaller, more focused modules?**
   _Cohesion score 0.10526315789473684 - nodes in this community are weakly interconnected._
 - **Should `orchestrator.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.06666666666666667 - nodes in this community are weakly interconnected._
+- **Should `resolve_staff` be split into smaller, more focused modules?**
+  _Cohesion score 0.06060606060606061 - nodes in this community are weakly interconnected._
