@@ -219,10 +219,10 @@ describe('no-licence banner (Registrations and Check-in)', () => {
   it.each([
     ['Registrations', RegistrationsPage],
     ['Check-in', CheckinPage],
-  ])('%s: no licence says setup is unfinished and links to the profile', async (_n, Page) => {
+  ])('%s: no licence says none is declared and links to the profile', async (_n, Page) => {
     loaded.licenceMissing = true;
     render(await Page());
-    expect(screen.getByText(/Account setup is not finished/)).toBeTruthy();
+    expect(screen.getByText(/No licence is declared/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Add a licence' })).toHaveAttribute('href', '/account/profile#licences');
   });
 });

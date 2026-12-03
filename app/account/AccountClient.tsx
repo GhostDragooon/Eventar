@@ -277,7 +277,7 @@ export function AccountClient({
           />
         </ul>
         <p className="mt-md font-body-md text-body-md text-on-surface-variant m-0">
-          Points release at check-in once all three are in place.
+          Points release at check-in once your email, profile and licence are complete.
         </p>
       </section>
 
@@ -497,8 +497,8 @@ export function AccountClient({
         <SectionCard icon="mark_email_unread" title="Verify your email" id="verify-email">
           <p className="font-body-md text-body-md text-on-surface-variant m-0">
             Your email <span className="font-semibold text-on-surface">{email}</span>{' '}
-            hasn’t been verified yet. Verification is required before we can link
-            past registrations or release CME/CPD points.
+            is not verified. Verification is required to link past registrations
+            and release CME/CPD points.
           </p>
           <div className="mt-md flex items-center justify-between flex-wrap gap-md">
             <p className="font-body-md text-body-md text-on-surface-variant m-0">

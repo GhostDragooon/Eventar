@@ -532,7 +532,7 @@ export function CompleteClient({
           <div className="space-y-md">
             <SectionCard icon="verified" title="Licence">
               <p className="font-body-md text-body-md text-on-surface-variant m-0 mb-md">
-                Declare a licence to release CME/CPD points at that accrediting body.
+                Declare a licence so that CME/CPD points can be released for that accrediting body.
               </p>
               {hasLicence ? (
                 <ul className="flex flex-col m-0 p-0 list-none mb-md">
@@ -615,7 +615,7 @@ export function CompleteClient({
                   <p className="font-body-md text-body-md text-on-surface-variant m-0 text-right">
                     {licenceTyped
                       ? 'Your licence is not declared yet. Select Declare licence, or clear the fields to skip.'
-                      : 'You can add a licence later from your profile. Credit is released only for events you check in to after you declare a licence.'}
+                      : 'A licence can be added later from your profile.'}
                   </p>
                 )}
                 <Button type="button" onClick={onFinish} disabled={licenceTyped || licencePending || avatarPending}>

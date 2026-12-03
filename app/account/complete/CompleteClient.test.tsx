@@ -194,7 +194,7 @@ describe('CompleteClient — why Continue is disabled', () => {
     expect(screen.getByRole('button', { name: 'Done' })).toBeEnabled();
     expect(
       screen.getByText(
-        'You can add a licence later from your profile. Credit is released only for events you check in to after you declare a licence.',
+        'A licence can be added later from your profile.',
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText('Declare a licence to finish.')).toBeNull();

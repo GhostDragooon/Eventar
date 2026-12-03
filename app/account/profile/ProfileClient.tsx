@@ -239,7 +239,7 @@ export function ProfileClient({
         setLicenceStatus({
           kind: 'success',
           message:
-            'Licence declared. Credit release also needs a confirmed email, accepted consents, and a complete profile — see the status at the top of this page. If you’ve already checked in to an event today, reopen your pass to see the updated credit status (or wait for reception to refresh it).',
+            'Licence declared. Points also require a confirmed email, accepted consents and a complete profile; see the status at the top of this page. If you checked in today, reopen your pass or ask reception to refresh it.',
         });
       } else {
         setLicenceStatus({
@@ -599,8 +599,7 @@ export function ProfileClient({
         </div>
         {licences.length === 0 ? (
           <p className="font-body-md text-body-md text-on-surface-variant m-0">
-            No licences declared yet. Declare one below to release CME/CPD points
-            at that accrediting body once your profile is complete.
+            No licence is declared. Declare one below to allow points to be released.
           </p>
         ) : (
           <ul className="flex flex-col m-0 p-0 list-none">
@@ -641,8 +640,8 @@ export function ProfileClient({
             at least one licence to describe. */}
         {licences.some((l) => l.status === 'declared') && (
           <p className="mt-md font-body-md text-body-md text-on-surface-variant m-0">
-            Self-declared. Eventar can release points for this body; this is
-            not the same as verification by the college or council.
+            Self-declared. Eventar can release points for this body. This is not
+            verification by the college or council.
           </p>
         )}
         {/* H5 — genuine empty state. Without this, the declare box just

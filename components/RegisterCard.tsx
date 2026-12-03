@@ -324,7 +324,7 @@ export default function RegisterCard({
             <Link href={signInHref} className="text-primary-ink hover:underline font-semibold">
               Log in or sign up
             </Link>{' '}
-            to release <abbr title="Continuing medical education">CME</abbr>/<abbr title="Continuing professional development">CPD</abbr> points for accredited events.
+            to release <abbr title="Continuing medical education">CME</abbr>/<abbr title="Continuing professional development">CPD</abbr> points at accredited events.
           </span>
         </p>
       )}

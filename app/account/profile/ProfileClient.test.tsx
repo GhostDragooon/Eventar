@@ -62,7 +62,7 @@ describe('ProfileClient — Licences SectionCard', () => {
         activeBodies={activeBodies}
       />,
     );
-    expect(screen.getByText(/no licences declared yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/no licence is declared/i)).toBeInTheDocument();
     // Submit disabled until both fields filled.
     const submit = screen.getByRole('button', { name: /declare licence/i }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
@@ -163,12 +163,12 @@ describe('ProfileClient — Licences SectionCard', () => {
       licence_number: 'M99999',
     });
     // Empty-state hint is gone; new row rendered.
-    expect(screen.queryByText(/no licences declared yet/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no licence is declared/i)).not.toBeInTheDocument();
     expect(screen.getByText('M99999')).toBeInTheDocument();
     // Success banner copy — specific enough to not collide with the F4
     // checklist item ("Declared licence for the accrediting body") in the
     // combined-readiness banner at the top of the page.
-    expect(screen.getByText(/credit release also needs a confirmed email/i)).toBeInTheDocument();
+    expect(screen.getByText(/points also require a confirmed email/i)).toBeInTheDocument();
     // Form cleared.
     expect((screen.getByLabelText(/membership \/ registration number|fellowship number|registration number/i) as HTMLInputElement).value).toBe('');
   });

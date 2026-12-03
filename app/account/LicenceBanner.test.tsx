@@ -13,11 +13,11 @@ describe('LicenceBanner', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('no licence: says what is unfinished and why it matters, with one link to the profile', () => {
+  it('no licence: says no licence is declared and why it matters, with one link to the profile', () => {
     render(<LicenceBanner missing />);
     expect(
       screen.getByText(
-        'Account setup is not finished: no current licence is declared. Credit is released only for events you check in to after you declare one.',
+        'No licence is declared. CME/CPD points are released only for events attended after a licence is declared.',
       ),
     ).toBeTruthy();
     expect(screen.getAllByRole('link')).toHaveLength(1);

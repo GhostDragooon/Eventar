@@ -574,8 +574,8 @@ function CheckedInView({
               {signedIn ? 'Link this attendance to your account' : 'Log in or sign up'}
             </Link>{' '}
             {signedIn
-              ? 'to release points — reception can’t do this for you.'
-              : 'with the email you registered with to link this attendance and release points — reception can’t do this for you.'}
+              ? 'to release points. Reception cannot do this for you.'
+              : 'with your registration email to link this attendance. Reception cannot do this for you.'}
           </span>
         </p>
       )}
@@ -595,20 +595,20 @@ function CheckedInView({
                 reception is the right escalation. */}
             {signedIn ? (
               <>
-                We couldn’t record your CME/CPD points for this event.
-                Your profile or licence may be incomplete —{' '}
+                CME/CPD points could not be recorded. Your profile or licence may
+                be incomplete:{' '}
                 <Link
                   href="/account/profile"
                   className="text-primary-ink hover:underline font-semibold"
                 >
                   check your profile
-                </Link>
-                , or ask the event organiser if everything looks correct.
+                </Link>{' '}
+                or contact the organiser.
               </>
             ) : (
               <>
-                We couldn’t record your CME/CPD points for this event.
-                Please see reception before you leave.
+                CME/CPD points could not be recorded. Please see reception before
+                you leave.
               </>
             )}
           </span>
