@@ -31,15 +31,15 @@ const THEME_OPTIONS: ThemeOpt[] = [
   // accessible name and collides with the Text size "Default" option, which
   // getByRole('radio', {name:/default/i}) then matches twice. Light being
   // pre-selected already communicates that it is the default.
-  { value: 'light',  label: 'Light',  description: 'Always use the light palette, regardless of OS.', icon: 'light_mode' },
-  { value: 'dark',   label: 'Dark',   description: 'Always use the dark palette, regardless of OS.',  icon: 'dark_mode'  },
-  { value: 'system', label: 'System', description: 'Follow your operating-system preference instead.', icon: 'computer'   },
+  { value: 'light',  label: 'Light',  description: 'Always light', icon: 'light_mode' },
+  { value: 'dark',   label: 'Dark',   description: 'Always dark',  icon: 'dark_mode'  },
+  { value: 'system', label: 'System', description: 'Match your device', icon: 'computer'   },
 ];
 
 const TEXT_OPTIONS: TextOpt[] = [
-  { value: 'small',   label: 'Small',   description: 'Tighter type for fitting more on screen.',     icon: 'text_decrease' },
-  { value: 'default', label: 'Default', description: 'Standard size — 16 px body text.',            icon: 'text_format'   },
-  { value: 'large',   label: 'Large',   description: 'Roomier type — easier reading from a tablet.', icon: 'text_increase' },
+  { value: 'small',   label: 'Small',   description: 'Compact',     icon: 'text_decrease' },
+  { value: 'default', label: 'Default', description: 'Standard, 16 px',            icon: 'text_format'   },
+  { value: 'large',   label: 'Large',   description: 'Roomy', icon: 'text_increase' },
 ];
 
 export default function SettingsClient({

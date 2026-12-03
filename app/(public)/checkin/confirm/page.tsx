@@ -11,6 +11,8 @@ import { getAccountMenuState } from '@/app/account/actions';
 import ConfirmButton from './ConfirmButton';
 import { CHECKIN_OPEN_MINUTES } from '@/lib/lifecycle/eventLifecycle';
 import { Icon } from '@/components/ui/Icon';
+import { EmptyState } from '@/components/help/EmptyState';
+import { buttonVariants } from '@/components/ui/button';
 
 export const metadata = {
   title: 'Your check-in pass',
@@ -92,7 +94,8 @@ export default async function SelfCheckinPage({
     return (
       <Empty
         title="No check-in code"
-        body="Open this page from your registration link or by scanning your personal QR code. If you don’t have one, ask the event organiser for help."
+        card
+        body="Open this page from your registration link or scan your QR code."
         signedIn={signedIn}
         isStaff={isStaff}
         accountComplete={accountComplete}
@@ -104,7 +107,8 @@ export default async function SelfCheckinPage({
     return (
       <Empty
         title="Code not recognised"
-        body="Please show this code (or your QR) to the event organiser. They can check you in manually."
+        card
+        body="Show your code or QR to the event organiser. They can check you in."
         signedIn={signedIn}
         isStaff={isStaff}
         accountComplete={accountComplete}
@@ -174,7 +178,8 @@ export default async function SelfCheckinPage({
     return (
       <Empty
         title="Code not recognised"
-        body="Please show this code (or your QR) to the event organiser. They can check you in manually."
+        card
+        body="Show your code or QR to the event organiser. They can check you in."
         signedIn={signedIn}
         isStaff={isStaff}
         accountComplete={accountComplete}
@@ -191,7 +196,8 @@ export default async function SelfCheckinPage({
     return (
       <Empty
         title="Code not recognised"
-        body="Please show this code (or your QR) to the event organiser. They can check you in manually."
+        card
+        body="Show your code or QR to the event organiser. They can check you in."
         signedIn={signedIn}
         isStaff={isStaff}
         accountComplete={accountComplete}
@@ -321,6 +327,7 @@ function PageWrap({ children }: { children: React.ReactNode }) {
 function Empty({
   title,
   body,
+  card = false,
   signedIn = false,
   isStaff = false,
   accountComplete = false,
@@ -328,6 +335,8 @@ function Empty({
 }: {
   title: string;
   body: string;
+  /** Sweep B8 (Ivan, 2026-12-03): the "code" dead ends are a card with one next action. Other states keep the plain page. */
+  card?: boolean;
   signedIn?: boolean;
   isStaff?: boolean;
   accountComplete?: boolean;
@@ -336,8 +345,24 @@ function Empty({
   return (
     <PublicShell signedIn={signedIn} isStaff={isStaff} accountComplete={accountComplete} unlinkedCount={unlinkedCount}>
       <PageWrap>
-        <h1 className="font-headline-lg text-headline-lg text-on-surface m-0">{title}</h1>
-        <p className="font-body-md text-body-md text-on-surface-variant m-0">{body}</p>
+        {card ? (
+          <EmptyState
+            headingLevel="h1"
+            icon="help"
+            title={title}
+            description={body}
+            action={
+              <Link href="/events" className={buttonVariants()}>
+                Browse events
+              </Link>
+            }
+          />
+        ) : (
+          <>
+            <h1 className="font-headline-lg text-headline-lg text-on-surface m-0">{title}</h1>
+            <p className="font-body-md text-body-md text-on-surface-variant m-0">{body}</p>
+          </>
+        )}
       </PageWrap>
     </PublicShell>
   );

@@ -677,7 +677,7 @@ export default function NewEventForm(props: Props) {
             <div>
               <CapacityField value={basics} onChange={(p) => setBasics({ ...basics, ...p })} />
               <p className="font-body-md text-label-md text-on-surface-variant mt-xs">
-                Leave blank for unlimited — registration then closes only on the close date.
+                Blank = unlimited.
               </p>
             </div>
           </div>
@@ -759,7 +759,7 @@ export default function NewEventForm(props: Props) {
             const w = registrationWindow(openIso, closeIso);
             if (!w) return (
               <p className="font-body-md text-label-md text-on-surface-variant">
-                Leave blank to open at publish and close when check-in starts (60 min before the event).
+                Blank = opens at publish, closes 60 min before start.
               </p>
             );
             return (
@@ -793,12 +793,14 @@ export default function NewEventForm(props: Props) {
                 what appears, what stays unchanged, and the one non-obvious
                 effect an organiser would not guess. */}
             <span className="block font-body-md text-body-md text-on-surface-variant mt-xs">
-              Their pass page gets a &ldquo;Confirm I’m here&rdquo; button. Leave this off and the
-              pass tells them to see reception instead. Staff scanning at the door keeps working
-              either way.
+              Adds a &ldquo;Confirm I’m here&rdquo; button to the pass page. Off: the pass tells them to
+              see reception. Staff scanning works either way.
             </span>
-            <span className="block font-body-md text-body-md text-on-surface-variant mt-xs">
-              On a <abbr title="Continuing professional development">CPD</abbr>-accredited event this posts attendance credit with no staff member present.
+            <span className="mt-sm flex items-start gap-sm rounded-lg bg-warning-container px-md py-sm font-body-md text-body-md text-on-warning-container">
+              <Icon name="warning" className="mt-[0.125rem] text-[calc(1.125rem*var(--text-scale))]" />
+              <span>
+                On a <abbr title="Continuing professional development">CPD</abbr>-accredited event this posts attendance credit with no staff member present.
+              </span>
             </span>
           </span>
         </label>

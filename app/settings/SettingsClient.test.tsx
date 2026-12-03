@@ -34,7 +34,7 @@ describe('SettingsClient — Appearance', () => {
     expect(screen.getByText('Light')).toBeTruthy();
     expect(screen.getByText('Dark')).toBeTruthy();
     expect(screen.getByText('System')).toBeTruthy();
-    expect(screen.getByText(/operating-system preference/i)).toBeTruthy();
+    expect(screen.getByText('Match your device')).toBeTruthy();
   });
 
   it('reflects the persisted theme on mount (dark)', () => {

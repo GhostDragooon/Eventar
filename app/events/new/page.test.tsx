@@ -76,12 +76,15 @@ function textOf(node: ReactNode): string {
 // User-lens 2026-10-02: the role sentence appeared in four wordings, two of them on the
 // same screen. The reason is said once, next to the buttons (in the form); the lead says
 // what a draft needs, which is what an organiser who cannot publish most needs to know.
+// Sweep B4 (Ivan, 2026-12-03): one sentence for every role, and it names no button, because
+// the progress bar and the buttons below already carry that instruction.
 describe('create page lead', () => {
-  it.each(['organiser_admin', 'organiser_member', 'eventar_staff'] as const)('%s: says what a draft needs and offers Publish', async (role) => {
+  it.each(['organiser_admin', 'organiser_member', 'eventar_staff'] as const)('%s: says what a draft needs and names no button', async (role) => {
     mockRole = role;
     const text = textOf(await NewEventPage());
     expect(text).toContain('A name, date, times and venue are enough to save a draft.');
-    expect(text).toContain('or Publish event when it is ready to go live.');
+    expect(text).not.toContain('Publish event');
+    expect(text).not.toContain('Save draft');
   });
 
   // Q51 (Ivan, 2026-11-07): body_admin and auditor are read-only, so they get the reason and no form.

@@ -5,7 +5,10 @@ import { isSessionBlockKind, type AgendaTopic } from '@/lib/agenda';
 import { firstName } from '@/lib/name';
 import { PublicShell } from '@/components/shell/PublicShell';
 import SurveyForm from './SurveyForm';
+import Link from 'next/link';
 import { Icon } from '@/components/ui/Icon';
+import { EmptyState as StateCard } from '@/components/help/EmptyState';
+import { buttonVariants } from '@/components/ui/button';
 
 export const metadata = {
   title: 'Event survey',
@@ -28,7 +31,8 @@ export default async function SurveyPage({
           <EmptyState
             icon="quiz"
             title="No survey code"
-            body="Open this page from the survey link we emailed you, or scan your personal QR code. If you can’t find it, ask the event organiser for help."
+            card
+            body="Open this page from the survey link we emailed you, or scan your QR code."
           />
         </PageWrap>
       </PublicShell>
@@ -41,6 +45,7 @@ export default async function SurveyPage({
           <EmptyState
             icon="error"
             title="Code not recognised"
+            card
             body="Please use the survey link we emailed you, or ask the event organiser for help."
           />
         </PageWrap>
@@ -100,6 +105,7 @@ export default async function SurveyPage({
           <EmptyState
             icon="error"
             title="Code not recognised"
+            card
             body="Please use the survey link we emailed you, or ask the event organiser for help."
           />
         </PageWrap>
@@ -119,6 +125,7 @@ export default async function SurveyPage({
           <EmptyState
             icon="error"
             title="Code not recognised"
+            card
             body="Please use the survey link we emailed you, or ask the event organiser for help."
           />
         </PageWrap>
@@ -234,11 +241,29 @@ function EmptyState({
   icon,
   title,
   body,
+  card = false,
 }: {
   icon: string;
   title: string;
   body: string;
+  /** Sweep B8 (Ivan, 2026-12-03): the "code" dead ends are a card with one next action. Other states keep the plain page. */
+  card?: boolean;
 }) {
+  if (card) {
+    return (
+      <StateCard
+        headingLevel="h1"
+        icon={icon}
+        title={title}
+        description={body}
+        action={
+          <Link href="/events" className={buttonVariants()}>
+            Browse events
+          </Link>
+        }
+      />
+    );
+  }
   return (
     <div className="text-center space-y-sm">
       <div className="inline-flex items-center justify-center w-16 h-16 bg-secondary-container text-on-secondary-container rounded-full mb-sm" aria-hidden>

@@ -70,18 +70,13 @@ export default async function NewEventPage() {
       <header className="mb-lg">
         <h1 className="font-headline-lg text-headline-lg text-on-surface">Create event</h1>
         <p className="font-body-lg text-body-lg text-on-surface-variant mt-sm">
-          {/* Names the buttons verbatim ("Save draft" / "Publish event").
-              Guidance that paraphrases the control it points at is the same
-              defect as an error message naming a button that does not exist.
-              It used to say "Save draft first" above a filled "Publish event"
-              (finding B1: the copy and the primary action disagreed). */}
-          {/* A draft needs a name, a venue picked from the dropdown, and a date with
-              start and end times (the validation order in NewEventForm.onSubmit);
-              everything else is optional. The reason a role cannot publish is said
-              once, next to the buttons, not repeated here. */}
-          {canPublish
-            ? 'A name, date, times and venue are enough to save a draft. Use Save draft to keep working on it, or Publish event when it is ready to go live.'
-            : 'A name, date, times and venue are enough to save a draft. Use Save draft to keep working on it.'}
+          {/* One sentence, no button names (Ivan, 2026-12-03, sweep B4): the progress bar and
+              the Save draft / Publish event buttons below already carry the instruction, and a
+              lead that paraphrases a control is the same defect as an error naming a button that
+              does not exist. A draft needs a name, a venue picked from the dropdown, and a date
+              with start and end times (the validation order in NewEventForm.onSubmit); everything
+              else is optional. The reason a role cannot publish is said once, next to the buttons. */}
+          A name, date, times and venue are enough to save a draft.
         </p>
       </header>
 
