@@ -54,7 +54,7 @@ const isSignedOutMessage = (m: string) => m.startsWith("You’ve been signed out
 const ELIGIBILITY_NOTE: Record<string, string> = {
   no_licence: 'No verified licence with this body. No CPD credit.',
   no_account: 'No practitioner account. No CPD credit.',
-  cancelled: 'Cancelled. Can\u2019t check in.',
+  cancelled: 'Cancelled. Cannot check in.',
 };
 
 // "Recent" window for the accent-fading roster row state (\u00a7 E.4 row states).
