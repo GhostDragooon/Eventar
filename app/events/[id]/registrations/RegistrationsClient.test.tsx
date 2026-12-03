@@ -273,13 +273,13 @@ describe('Edit window review picks', () => {
     return within(screen.getByRole('dialog'));
   };
 
-  it('fades a role chip while its save is running', () => {
+  it('greys a role chip while its save is running', () => {
     setRegistrationRole.mockReturnValue(new Promise(() => {}));
     renderPage();
     const chip = open('Edit Alex Wong').getByRole('button', { name: 'chair — Alex Wong' });
     fireEvent.click(chip);
     expect(chip.getAttribute('aria-disabled')).toBe('true');
-    expect(chip.classList.contains('aria-disabled:opacity-50')).toBe(true);
+    expect(chip.classList.contains('aria-disabled:text-disabled-ink')).toBe(true);
   });
 
   it('marks a role that is on with a check icon that is not read aloud', () => {

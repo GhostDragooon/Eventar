@@ -858,7 +858,7 @@ export default function NewEventForm(props: Props) {
                   value={cpdHours}
                   onChange={(e) => setCpdHours(e.target.value)}
                   disabled={!cpdBodyId}
-                  className="mt-xs w-full rounded-lg border border-outline bg-surface px-md py-sm text-body-md text-on-surface disabled:opacity-60"
+                  className="mt-xs w-full rounded-lg border border-outline bg-surface px-md py-sm text-body-md text-on-surface disabled:border-disabled-line disabled:bg-disabled-fill disabled:text-disabled-ink"
                 />
                 <span className="block font-body-md text-body-md text-on-surface-variant mt-xs">
                   Required once a body is chosen. Can be changed later, until the first credit is issued.

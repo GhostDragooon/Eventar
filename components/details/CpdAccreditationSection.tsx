@@ -227,7 +227,7 @@ export function CpdAccreditationSection({
             disabled={locked || pending || bodiesUnavailable}
             aria-describedby={roleBlocked ? 'cpd-role-why' : undefined}
             onChange={(e) => setBodyId(e.target.value)}
-            className="mt-xs w-full rounded-lg border border-outline bg-surface px-md py-sm text-body-md text-on-surface disabled:opacity-60"
+            className="mt-xs w-full rounded-lg border border-outline bg-surface px-md py-sm text-body-md text-on-surface disabled:border-disabled-line disabled:bg-disabled-fill disabled:text-disabled-ink"
           >
             <option value="">Not accredited</option>
             {currentIsMissing && (
@@ -257,7 +257,7 @@ export function CpdAccreditationSection({
             aria-describedby={roleBlocked ? 'cpd-role-why' : undefined}
             onChange={(e) => setHours(e.target.value)}
             placeholder="—"
-            className="mt-xs w-full rounded-lg border border-outline bg-surface px-md py-sm text-body-md text-on-surface disabled:opacity-60"
+            className="mt-xs w-full rounded-lg border border-outline bg-surface px-md py-sm text-body-md text-on-surface disabled:border-disabled-line disabled:bg-disabled-fill disabled:text-disabled-ink"
           />
         </div>
 

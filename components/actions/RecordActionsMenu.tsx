@@ -40,7 +40,7 @@ export function RecordActionsMenu({
                 onAction(action.id);
                 setOpen(false);
               }}
-              className={`flex min-h-14 w-full items-start gap-sm rounded-md p-sm text-left hover:bg-surface-container outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:opacity-50 ${
+              className={`flex min-h-14 w-full items-start gap-sm rounded-md p-sm text-left hover:bg-surface-container outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:text-disabled-ink ${
                 action.destructive ? 'text-error' : 'text-on-surface'
               }`}
             >

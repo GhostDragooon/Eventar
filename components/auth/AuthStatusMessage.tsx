@@ -7,7 +7,7 @@ import { Icon } from '@/components/ui/Icon';
 
 export type AuthStatus = { kind: 'success' | 'error' | 'info'; message: string };
 
-export function AuthStatusMessage({ status }: { status: AuthStatus }) {
+export function AuthStatusMessage({ status, id }: { status: AuthStatus; id?: string }) {
   const style = status.kind === 'error'
     ? 'bg-error-container text-on-error-container'
     : status.kind === 'success'
@@ -25,6 +25,7 @@ export function AuthStatusMessage({ status }: { status: AuthStatus }) {
   return (
     <div
       ref={ref}
+      id={id}
       role={status.kind === 'error' ? 'alert' : 'status'}
       aria-live={status.kind === 'error' ? undefined : 'polite'}
       className={cn('flex items-start gap-sm rounded-control p-md font-body-md text-body-md', style)}

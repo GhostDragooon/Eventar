@@ -278,7 +278,7 @@ export default function SurveyForm({
                             onChange={() => setExpectations(opt.value)}
                           />
                           <div
-                            className={`py-2.5 font-body-md transition-all rounded-full peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-1 ${
+                            className={`py-2.5 font-body-md transition-all rounded-full peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-solid peer-focus-visible:outline-ring ${
                               selected
                                 ? 'bg-[color:var(--success)] text-white font-semibold'
                                 : 'hover:bg-surface-container-low'

@@ -318,7 +318,7 @@ function RoleChips({
         aria-pressed={has}
         aria-label={`${role} — ${r.full_name}${locked ? ` (locked: ${r.status === 'attended' ? 'already attended' : 'cancelled'})` : ''}`}
         onClick={() => !saving && onToggleRole(role, has)}
-        className={`inline-flex min-h-11 items-center justify-center gap-xs rounded-full px-md font-label-md text-label-md capitalize transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-ink disabled:opacity-50 aria-disabled:opacity-50 ${
+        className={`inline-flex min-h-11 items-center justify-center gap-xs rounded-full px-md font-label-md text-label-md capitalize transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-ink disabled:text-disabled-ink aria-disabled:text-disabled-ink ${
           has
             ? 'bg-primary-container text-on-primary-container'
             : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'
@@ -386,7 +386,7 @@ function EditDialog({
   }
 
   const field =
-    'min-h-11 w-full rounded-lg border border-outline bg-surface-container-lowest px-md font-body-md text-body-md text-on-surface disabled:opacity-60';
+    'min-h-11 w-full rounded-lg border border-outline bg-surface-container-lowest px-md font-body-md text-body-md text-on-surface disabled:border-disabled-line disabled:bg-disabled-fill disabled:text-disabled-ink';
 
   return (
     <Dialog

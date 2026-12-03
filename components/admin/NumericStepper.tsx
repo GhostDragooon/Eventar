@@ -23,7 +23,7 @@ export function NumericStepper({
         aria-label={`Decrease ${label}`}
         disabled={value <= min}
         onClick={() => onChange(value - 1)}
-        className="grid size-11 place-items-center text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:opacity-40"
+        className="grid size-11 place-items-center text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:text-disabled-ink"
       >
         −
       </button>
@@ -35,7 +35,7 @@ export function NumericStepper({
         aria-label={`Increase ${label}`}
         disabled={value >= max}
         onClick={() => onChange(value + 1)}
-        className="grid size-11 place-items-center text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:opacity-40"
+        className="grid size-11 place-items-center text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:text-disabled-ink"
       >
         +
       </button>

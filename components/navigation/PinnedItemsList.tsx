@@ -27,7 +27,7 @@ export function PinnedItemsList({
             aria-label={`Move ${item.label} up`}
             disabled={index === 0}
             onClick={() => onMove(item.id, 'up')}
-            className="grid size-11 place-items-center rounded-lg text-on-surface hover:bg-surface-container outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:opacity-40"
+            className="grid size-11 place-items-center rounded-lg text-on-surface hover:bg-surface-container outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:text-disabled-ink"
           >
             ↑
           </button>
@@ -36,7 +36,7 @@ export function PinnedItemsList({
             aria-label={`Move ${item.label} down`}
             disabled={index === items.length - 1}
             onClick={() => onMove(item.id, 'down')}
-            className="grid size-11 place-items-center rounded-lg text-on-surface hover:bg-surface-container outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:opacity-40"
+            className="grid size-11 place-items-center rounded-lg text-on-surface hover:bg-surface-container outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:text-disabled-ink"
           >
             ↓
           </button>

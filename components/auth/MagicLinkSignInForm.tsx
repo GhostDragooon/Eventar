@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { AuthStatusMessage, type AuthStatus } from './AuthStatusMessage';
@@ -47,6 +47,14 @@ export function MagicLinkSignInForm({
   );
   const [status, setStatus] = useState<AuthStatus | null>(null);
   const [failures, setFailures] = useState(0);
+  // Controlled, because React resets an uncontrolled form once its action completes: a failed attempt used to
+  // empty the field. Only a sent link clears it.
+  const [email, setEmail] = useState('');
+  const emailRef = useRef<HTMLInputElement>(null);
+  // The field is disabled while the action runs, which drops focus to <body>; give it back once an error shows.
+  useEffect(() => {
+    if (!pending && status?.kind === 'error') emailRef.current?.focus();
+  }, [pending, status]);
 
   function submit(formData: FormData) {
     setNotice(null);
@@ -57,6 +65,7 @@ export function MagicLinkSignInForm({
     startTransition(async () => {
       const result = await submitMagicLink(formData);
       setFailures((n) => ('error' in result ? n + 1 : 0));
+      if (!('error' in result)) setEmail('');
       setStatus(
         'error' in result
           ? { kind: 'error', message: result.error }
@@ -77,13 +86,18 @@ export function MagicLinkSignInForm({
     <form action={submit} className="space-y-md">
       {/* Errors sit above the field, as on a payment-grade log-in (Ivan 2026-11-22); only the success note lands under the button. */}
       {notice && <AuthStatusMessage status={notice} />}
-      {status?.kind === 'error' && <AuthStatusMessage status={status} />}
+      {status?.kind === 'error' && <AuthStatusMessage status={status} id="magic-link-error" />}
       {next && <input type="hidden" name="next" value={next} />}
       <label className="block space-y-xs">
         <span className="font-label-md text-label-md text-on-surface">Email address</span>
         {/* The field announces itself: 2px accent border + soft accent halo
             (ring-4 = the same 4px spread the halo always was, now off tokens). */}
         <Input
+          ref={emailRef}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          aria-invalid={status?.kind === 'error' || undefined}
+          aria-describedby={status?.kind === 'error' ? 'magic-link-error' : undefined}
           name="email"
           type="email"
           autoComplete="email"

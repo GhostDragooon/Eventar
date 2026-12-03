@@ -46,7 +46,7 @@ export function SplitActionButton({
                 onAction(action.id);
                 setOpen(false);
               }}
-              className="min-h-11 w-full rounded-md px-md text-left text-on-surface hover:bg-surface-container outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:opacity-50"
+              className="min-h-11 w-full rounded-md px-md text-left text-on-surface hover:bg-surface-container outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:text-disabled-ink"
             >
               {action.label}
             </button>

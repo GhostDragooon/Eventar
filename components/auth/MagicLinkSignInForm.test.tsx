@@ -135,4 +135,25 @@ describe('MagicLinkSignInForm', () => {
     await go(4);
     expect(screen.getByText('Wrong door?')).toBeInTheDocument();
   });
+  // User review 2026-12-02: a server-side email error emptied the field, dropped focus and left the input unmarked.
+  it('keeps the typed address, refocuses the field and marks it invalid after an error', async () => {
+    render(<MagicLinkSignInForm submitMagicLink={async () => ({ error: 'Please enter a valid email address.' })} />);
+    const field = screen.getByRole('textbox', { name: /email address/i }) as HTMLInputElement;
+    fireEvent.change(field, { target: { value: 'a@b' } });
+    fireEvent.click(screen.getByRole('button', { name: /send magic link/i }));
+    const alert = await screen.findByRole('alert');
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect(field.value).toBe('a@b');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field.getAttribute('aria-describedby')).toBe(alert.id);
+  });
+
+  it('clears the field once a link is sent', async () => {
+    render(<MagicLinkSignInForm submitMagicLink={async () => ({ ok: true as const })} />);
+    const field = screen.getByRole('textbox', { name: /email address/i }) as HTMLInputElement;
+    fireEvent.change(field, { target: { value: 'staff@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /send magic link/i }));
+    await screen.findByText(/check your inbox/i);
+    expect(field.value).toBe('');
+  });
 });

@@ -6,7 +6,7 @@ import {
   History, Hourglass, IdCard, Inbox, Info, Keyboard, Landmark, Languages, LayoutDashboard, Link, Lock, LogOut,
   Mail, MapPin, MessageSquare, MessageSquareText, Mic, Monitor, Moon, Palette, Pencil, Phone, Plus, Printer,
   QrCode, ReceiptText, ArrowLeft, ArrowUpRight, Calendar, Funnel, GripVertical, Image, Menu, Minus, RefreshCw, LoaderCircle, CircleDot, Bookmark, Rows3, ScanQrCode, Search, Settings, Share2, Sun, Ticket, Trash2, TriangleAlert, Type,
-  Undo2, Unlink, Upload, User, UserCheck, UserPlus, Users, BadgeCheck, X, type LucideIcon,
+  Undo2, Unlink, Upload, User, UserCheck, UserPlus, Users, BadgeCheck, X, type LucideIcon, type LucideProps,
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -42,7 +42,7 @@ const MAP: Record<string, LucideIcon> = {
 
 const warned = new Set<string>();
 
-type IconProps = Omit<React.ComponentProps<'span'>, 'children'> & { name: string };
+type IconProps = Omit<LucideProps, 'children' | 'name' | 'ref'> & { name: string; title?: string };
 
 /** Unsized icons are 1.5rem, the old Material default; any `text-…` size class on the call site overrides it. A `title` or `aria-label` makes the icon a labelled image instead of hiding it. */
 export function Icon({ name, className, title, ...rest }: IconProps) {
@@ -52,11 +52,11 @@ export function Icon({ name, className, title, ...rest }: IconProps) {
       warned.add(name);
       console.warn(`Icon: no lucide mapping for "${name}", rendering the Material glyph`);
     }
-    return <span aria-hidden="true" data-icon={name} title={title} {...rest} className={cn('material-symbols-outlined', className)}>{name}</span>;
+    return <span aria-hidden="true" data-icon={name} title={title} {...(rest as object)} className={cn('material-symbols-outlined', className)}>{name}</span>;
   }
   const labelled = Boolean(title || rest['aria-label']);
   return (
-    <Glyph aria-hidden={labelled ? undefined : 'true'} data-icon={name} {...(rest as object)} className={cn('inline-block size-[1em] shrink-0 text-[calc(1.5rem*var(--text-scale))]', className)}>
+    <Glyph aria-hidden={labelled ? undefined : 'true'} data-icon={name} {...rest} className={cn('inline-block size-[1em] shrink-0 text-[calc(1.5rem*var(--text-scale))]', className)}>
       {title ? <title>{title}</title> : null}
     </Glyph>
   );
