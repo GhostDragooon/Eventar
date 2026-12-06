@@ -19,10 +19,13 @@ import {
   StandardFonts,
   degrees,
   grayscale,
+  layoutMultilineText,
   type PDFField,
   type PDFFont,
   type PDFObject,
   type PDFPage,
+  type PDFWidgetAnnotation,
+  type TextAlignment,
 } from '@cantoo/pdf-lib';
 import type { FormMap } from './valueSources';
 
@@ -90,6 +93,18 @@ function daFontSize(field: PDFTextField, formDa: string | undefined, widgetDa: s
     if (m) return Number(m[1]);
   }
   return 0;
+}
+
+// True when pdf-lib would draw `text` outside the widget: it lays the text out in the widget minus its border and 1pt
+// of padding, wraps on spaces only, and keeps a word wider than the box on one line. The last line's descenders count:
+// they hang below its baseline and the widget clips them at its bottom edge. Widget /MK rotation is ignored.
+function multilineOverflows(text: string, font: PDFFont, size: number, alignment: TextAlignment, widget: PDFWidgetAnnotation): boolean {
+  const inset = (widget.getBorderStyle()?.getWidth() ?? 0) + 1;
+  const { width, height } = widget.getRectangle();
+  const bounds = { x: inset, y: inset, width: width - inset * 2, height: height - inset * 2 };
+  const { lines, lineHeight } = layoutMultilineText(text, { alignment, fontSize: size, font, bounds });
+  const descent = font.heightAtSize(size) - font.heightAtSize(size, { descender: false });
+  return lines.length * lineHeight + descent > height - inset || lines.some((l) => l.width > bounds.width);
 }
 
 function stampDraft(page: PDFPage, font: PDFFont): void {
@@ -222,19 +237,20 @@ export async function fillForm(
       if (text === 'true') field.check();
     } else if (field instanceof PDFTextField) {
       const max = field.getMaxLength();
-      // ponytail: multiline overflow is not checked; add a wrap-and-count when a template needs it.
-      const tooWide =
-        !field.isMultiline() &&
-        field.acroField
-          .getWidgets()
-          .some((w) => font.widthOfTextAtSize(text, (daFontSize(field, formDa, w.getDefaultAppearance()) || AUTO_SIZE)) > w.getRectangle().width - 2);
-      if ((max !== undefined && text.length > max) || tooWide) {
+      const multiline = field.isMultiline();
+      const tooBig = field.acroField.getWidgets().some((w) => {
+        const size = daFontSize(field, formDa, w.getDefaultAppearance());
+        return multiline
+          ? multilineOverflows(text, font, size || MULTILINE_SIZE, field.getAlignment(), w)
+          : font.widthOfTextAtSize(text, size || AUTO_SIZE) > w.getRectangle().width - 2;
+      });
+      if ((max !== undefined && text.length > max) || tooBig) {
         skip('too_long');
         continue;
       }
       // Auto size on a multiline field makes pdf-lib print one huge, clipped word: give it a fixed size, on the field
       // and on every widget that carries its own /DA.
-      if (field.isMultiline() && field.acroField.getWidgets().every((w) => daFontSize(field, formDa, w.getDefaultAppearance()) === 0)) {
+      if (multiline && field.acroField.getWidgets().every((w) => daFontSize(field, formDa, w.getDefaultAppearance()) === 0)) {
         const fix = (dict: PDFDict, da: string) => dict.set(PDFName.of('DA'), PDFString.of(da.replace(/[\d.]+(\s+Tf)/, `${MULTILINE_SIZE}$1`)));
         fix(field.acroField.dict, field.acroField.getDefaultAppearance() ?? formDa ?? '/Helv 0 Tf 0 g');
         for (const w of field.acroField.getWidgets()) {

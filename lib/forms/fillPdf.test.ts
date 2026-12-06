@@ -416,11 +416,58 @@ describe('fillForm: acroform', () => {
     expect(cy).toBeCloseTo(40 + 500 / 2, 0);
   });
 
-  it('multiline overflow is not checked (known ceiling)', async () => {
+  // Multi and MultiW are 60 x 60 multiline boxes at the auto size, which prints at 10pt: 58pt of text height, 55.6pt wide
+  // per 'aaaaaaaaaa', 11.1pt per line. Five such lines fit, six do not.
+  it('multiline: five lines fit, six lines are too_long', async () => {
     const tpl = await acroTemplate();
     const map = mapFor(tpl, 'acroform', [{ key: 'multi', pdf: 'Multi' }]);
-    const { unfilled } = await fillForm(tpl, map, { multi: 'word '.repeat(80) }, { draft: true });
-    expect(unfilled).toEqual([]);
+    const ten = 'aaaaaaaaaa ';
+    expect((await fillForm(tpl, map, { multi: ten.repeat(5) }, { draft: true })).unfilled).toEqual([]);
+    expect((await fillForm(tpl, map, { multi: ten.repeat(6) }, { draft: true })).unfilled).toEqual([{ field_key: 'multi', reason: 'too_long' }]);
+  });
+
+  it('multiline: a word wider than the box is too_long, on a field and on a widget that carries the auto size', async () => {
+    const tpl = await acroTemplate();
+    const map = mapFor(tpl, 'acroform', [
+      { key: 'multi', pdf: 'Multi' },
+      { key: 'm', pdf: 'MultiW' },
+    ]);
+    const { unfilled } = await fillForm(tpl, map, { multi: 'M'.repeat(200), m: 'M'.repeat(200) }, { draft: true });
+    expect(unfilled).toEqual([
+      { field_key: 'multi', reason: 'too_long' },
+      { field_key: 'm', reason: 'too_long' },
+    ]);
+  });
+
+  it('multiline: the last line keeps room for its descenders (g, y, p) inside the box', async () => {
+    const doc = await PDFDocument.create();
+    doc.getForm().createTextField('Tall').addToPage(doc.addPage([400, 600]), { x: 10, y: 10, width: 60, height: 60 });
+    doc.getForm().getTextField('Tall').enableMultiline();
+    const again = await PDFDocument.load(await doc.save());
+    again.getForm().getTextField('Tall').acroField.dict.set(PDFName.of('DA'), PDFString.of('/Helv 10.5 Tf 0 g'));
+    // no border, like the real HKCORL form: text is laid out 1pt in from the widget edge
+    again.getForm().getTextField('Tall').acroField.getWidgets()[0].dict.set(PDFName.of('BS'), again.context.obj({ W: 0 }));
+    const tpl = await again.save();
+    const map = mapFor(tpl, 'acroform', [{ key: 'tall', pdf: 'Tall' }]);
+    // pdf-lib makes this widget 61pt tall (it adds the default border when the field is placed). At 10.5pt a line is
+    // 11.655pt: five lines are 58.3pt of the 59pt of text height, so the last baseline sits 1.7pt above the widget's
+    // bottom edge and its 2.2pt descender would be cut off. Four lines leave plenty of room.
+    const line = 'aaaaaaa ';
+    expect((await fillForm(tpl, map, { tall: line.repeat(4) }, { draft: true })).unfilled).toEqual([]);
+    expect((await fillForm(tpl, map, { tall: line.repeat(5) }, { draft: true })).unfilled).toEqual([{ field_key: 'tall', reason: 'too_long' }]);
+  });
+
+  it('multiline: an explicit /DA size is the size that is measured, not the 10pt default', async () => {
+    const doc = await PDFDocument.create();
+    doc.getForm().createTextField('Big').addToPage(doc.addPage([400, 600]), { x: 10, y: 10, width: 60, height: 60 });
+    doc.getForm().getTextField('Big').enableMultiline();
+    const again = await PDFDocument.load(await doc.save());
+    again.getForm().getTextField('Big').acroField.dict.set(PDFName.of('DA'), PDFString.of('/Helv 12 Tf 0 g'));
+    const tpl = await again.save();
+    const map = mapFor(tpl, 'acroform', [{ key: 'big', pdf: 'Big' }]);
+    // five lines of 'aaaaaaa' (one word per line) fit at 10pt: 5 x 11.1 = 55.5 high; at 12pt they are 5 x 13.3 = 66.6 high
+    const text = 'aaaaaaa '.repeat(5);
+    expect((await fillForm(tpl, map, { big: text }, { draft: true })).unfilled).toEqual([{ field_key: 'big', reason: 'too_long' }]);
   });
 
   it('field_not_found: unknown name, text field typed as checkbox, checkbox typed as text, dropdown typed as text', async () => {
