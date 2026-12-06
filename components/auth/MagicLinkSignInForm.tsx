@@ -112,9 +112,9 @@ export function MagicLinkSignInForm({
           a text colour and drops the Button's own text-on-primary, leaving dark
           text on the blue fill (3.82:1, and 1.96:1 in dark). Remove the `!` when
           cn() learns the type scale (G1 token sweep). */}
-      <Button type="submit" disabled={pending} className="w-full font-label-md text-label-md text-on-primary!">
+      <Button type="submit" pending={pending} className="w-full font-label-md text-label-md text-on-primary!">
         <Icon name="mail" className="text-[calc(0.875rem*var(--text-scale))]" />
-        {pending ? 'Sending…' : submitLabel}
+        {submitLabel}
       </Button>
       {status?.kind === 'success' && <AuthStatusMessage status={status} />}
       {failures >= 2 && helpAfterFailures}

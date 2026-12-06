@@ -36,7 +36,7 @@ describe('/analytics — History: what we ran (CX-04R)', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("lists only the signed-in organiser's own organisation's completed events", async () => {
+  it("lists only the signed-in organizer's own organisation's completed events", async () => {
     h.staff = staff('organiser_admin', 'org-a');
     const hrefs = hrefsOf(await treeOf(() => AnalyticsIndexPage()));
     expect(hrefs).toContain('/events/ev-a-ended/analytics');

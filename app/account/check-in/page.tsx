@@ -24,7 +24,7 @@ export default async function AttendeeCheckinPage() {
       <div className="mx-auto w-full max-w-reading space-y-md px-grid-margin py-xl">
         <PageHeader
           title="Check-in"
-          lead={`Show your pass to the organiser at the door. Check-in opens ${CHECKIN_OPEN_MINUTES} minutes before an event starts and closes when it ends.`}
+          lead={`Show your pass to the organizer at the door. Check-in opens ${CHECKIN_OPEN_MINUTES} minutes before an event starts and closes when it ends.`}
         />
         {failed && <LoadFailed />}
         <ClaimBanner count={unlinkedCount} />

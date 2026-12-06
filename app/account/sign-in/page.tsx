@@ -77,9 +77,9 @@ function AttendeeSignInForm() {
         next={next}
         helpAfterFailures={
           <p className="font-body-md text-body-md text-on-surface-variant m-0">
-            Are you an organiser?{' '}
+            Are you an organizer?{' '}
             <Link href="/login" className="font-semibold text-[color:var(--on-primary-container)] hover:underline">
-              Log in as an organiser
+              Log in as an organizer
             </Link>
           </p>
         }

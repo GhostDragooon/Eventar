@@ -34,8 +34,8 @@ export function DisclosureDeleteAction({
           <p className="text-on-surface-variant">This action is irreversible. Confirm only after reviewing the affected record.</p>
           <div className="mt-md flex justify-end gap-sm">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="button" variant="destructive" disabled={pending} onClick={onDelete}>
-              {pending ? 'Deleting…' : 'Delete'}
+            <Button type="button" variant="destructive" pending={pending} onClick={onDelete}>
+              Delete
             </Button>
           </div>
         </div>

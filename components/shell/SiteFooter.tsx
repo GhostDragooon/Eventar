@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Abbr } from '@/components/ui/Abbr';
 
 /**
  * The one footer, used by every shell.
@@ -24,7 +25,7 @@ export function SiteFooter({ links = true, onEvents = false }: { links?: boolean
     <footer className="mt-xxl w-full border-t border-outline-variant px-lg py-xl">
       <div className="mx-auto flex max-w-workspace flex-wrap items-center justify-between gap-md">
         <p className="text-body-sm text-on-surface-variant">
-          By <span className="font-semibold text-on-surface">Eventar</span> · <abbr title="Continuing professional development">CPD</abbr> infrastructure, Hong Kong
+          By <span className="font-semibold text-on-surface">Eventar</span> · <Abbr term="CPD" /> infrastructure, Hong Kong
         </p>
 
         {links && (

@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-11-13T04:00:00.000Z'));
 });
 
-const roleNote = /save your changes, then ask an organiser admin to publish this draft/i;
+const roleNote = /save your changes, then ask an organizer admin to publish this draft/i;
 const eventProps = { eventId: 'event-1', title: 'Heart Failure Update', startIso: '2026-11-14T01:00:00.000Z', timezone: 'Asia/Hong_Kong', registrationOpenIso: null };
 
 function open() {
@@ -96,9 +96,12 @@ describe('PublishDraftButton', () => {
   it('shows progress and ignores a second click while the first is in flight', async () => {
     let finish!: (v: { ok: true }) => void;
     publishEvent.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
-    confirm(open());
+    const dialog = open();
+    confirm(dialog);
 
-    const pending = await screen.findByRole('button', { name: /publishing/i });
+    // The words stay; the spinner and aria-busy carry the progress.
+    const pending = await within(dialog).findByRole('button', { name: 'Publish event' });
+    await waitFor(() => expect(pending).toHaveAttribute('aria-busy', 'true'));
     // aria-disabled, not `disabled`: a disabled button drops keyboard focus to <body>
     // mid-publish, and a screen-reader user loses their place.
     expect(pending).toHaveAttribute('aria-disabled', 'true');
@@ -109,7 +112,7 @@ describe('PublishDraftButton', () => {
     await act(async () => finish({ ok: true }));
   });
 
-  it('shows a refusal inside the confirm, keeps it open, and lets the organiser try again', async () => {
+  it('shows a refusal inside the confirm, keeps it open, and lets the organizer try again', async () => {
     publishEvent.mockResolvedValueOnce({ error: 'Cannot publish: event not found or not in your organisation.' });
     const dialog = open();
     confirm(dialog);

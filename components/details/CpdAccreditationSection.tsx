@@ -1,6 +1,8 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { Abbr } from '@/components/ui/Abbr';
+import { NativeSelect } from '@/components/ui/native-select';
 import { setEventCpdConfig } from '@/app/events/[id]/details/cpdActions';
 import { Button } from '@/components/ui/button';
 import { PriorApprovalAdvisory } from './PriorApprovalAdvisory';
@@ -156,13 +158,13 @@ export function CpdAccreditationSection({
     <section className="rounded-card border border-outline-variant bg-surface-container-lowest p-lg shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-md">
         <div>
-          <h2 className="font-heading text-headline-sm text-on-surface"><abbr title="Continuing professional development">CPD</abbr> accreditation</h2>
+          <h2 className="font-heading text-headline-sm text-on-surface"><Abbr term="CPD" /> accreditation</h2>
           <p className="mt-xs text-body-md text-on-surface-variant">
             Attendees with a verified licence at this body earn credit automatically when they check in.
           </p>
         </div>
         <span
-          className={`inline-flex items-center gap-xs rounded-full px-md py-xs text-label-md font-semibold ${
+          className={`inline-flex items-center gap-xs h-8 rounded-full px-md text-label-md font-semibold ${
             accredited
               ? 'bg-success-container text-on-success-container'
               : 'bg-surface-container-high text-on-surface-variant'
@@ -196,7 +198,7 @@ export function CpdAccreditationSection({
 
       {roleBlocked && (
         <p id="cpd-role-why" className="mt-md rounded-lg bg-surface-container-low px-md py-sm text-body-md text-on-surface-variant">
-          Your role can’t set accreditation. An organiser admin can add or change it from this page.
+          Your role can’t set accreditation. An organizer admin can add or change it from this page.
         </p>
       )}
 
@@ -220,14 +222,14 @@ export function CpdAccreditationSection({
           <label htmlFor="cpd-body" className="block text-label-md font-semibold text-on-surface-variant">
             Accrediting body
           </label>
-          <select
+          <NativeSelect
             id="cpd-body"
             name="bodyId"
             value={bodyId}
             disabled={locked || pending || bodiesUnavailable}
             aria-describedby={roleBlocked ? 'cpd-role-why' : undefined}
             onChange={(e) => setBodyId(e.target.value)}
-            className="mt-xs w-full rounded-lg border border-outline bg-surface px-md py-sm text-body-md text-on-surface disabled:border-disabled-line disabled:bg-disabled-fill disabled:text-disabled-ink"
+            className="mt-xs"
           >
             <option value="">Not accredited</option>
             {currentIsMissing && (
@@ -238,7 +240,7 @@ export function CpdAccreditationSection({
                 {b.short_name ? `${b.short_name} — ${b.full_name}` : b.full_name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
 
         <div>
@@ -263,11 +265,12 @@ export function CpdAccreditationSection({
 
         <Button
           type="submit"
-          disabled={locked || pending || bodiesUnavailable}
+          disabled={locked || bodiesUnavailable}
+          pending={pending}
           aria-describedby={roleBlocked ? 'cpd-role-why' : undefined}
           className="px-lg py-sm text-label-md font-semibold"
         >
-          {pending ? 'Saving…' : 'Save'}
+          Save
         </Button>
       </form>
 

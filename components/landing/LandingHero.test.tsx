@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { LandingHero } from './LandingHero';
 
 afterEach(cleanup);
@@ -17,14 +17,14 @@ describe('LandingHero — audience CTAs', () => {
     expect(ctas[0]).toHaveAttribute('href', '/account/sign-up');
   });
 
-  it('practitioner CTAs never point at the organiser door or the workspace (Q32)', () => {
+  it('practitioner CTAs never point at the organizer door or the workspace (Q32)', () => {
     render(<LandingHero audience="practitioner" onAudienceChange={vi.fn()} />);
     for (const a of screen.getAllByRole('link').filter((el) => el.closest('.hero-copy'))) {
       expect(a.getAttribute('href')).not.toMatch(/^\/(login|dashboard)/);
     }
   });
 
-  it('organiser view has one hero button, Talk to sales; the nav pill stays the only door to /login', () => {
+  it('organizer view has one hero button, Talk to sales; the nav pill stays the only door to /login', () => {
     render(<LandingHero audience="organiser" onAudienceChange={vi.fn()} />);
     const links = screen.queryAllByRole('link').filter((el) => el.closest('.hero-copy'));
     expect(links.map((l) => l.textContent)).toEqual(['Talk to sales']);
@@ -34,7 +34,7 @@ describe('LandingHero — audience CTAs', () => {
   it('switching audience swaps the CTA set (toggle click calls onAudienceChange)', () => {
     const onAudienceChange = vi.fn();
     render(<LandingHero audience="practitioner" onAudienceChange={onAudienceChange} />);
-    screen.getByRole('tab', { name: /organiser/i }).click();
+    screen.getByRole('tab', { name: /organi[sz]er/i }).click();
     expect(onAudienceChange).toHaveBeenCalledWith('organiser');
   });
 
@@ -44,5 +44,28 @@ describe('LandingHero — audience CTAs', () => {
     const ctas = screen.getAllByRole('link').filter((el) => el.closest('.hero-copy'));
     expect(ctas.map((l) => l.textContent)).toEqual(['Find events']);
     expect(ctas[0]).toHaveAttribute('href', '/events');
+  });
+});
+
+// A14 (Ivan's pick B, 2026-12-06): the audience pill is a full tab widget.
+describe('LandingHero — audience tabs keyboard', () => {
+  it('has one Tab stop (the selected tab) and each tab points at the panel', () => {
+    render(<LandingHero audience="practitioner" onAudienceChange={vi.fn()} />);
+    const [attendee, organizer] = screen.getAllByRole('tab');
+    expect(attendee).toHaveAttribute('tabindex', '0');
+    expect(organizer).toHaveAttribute('tabindex', '-1');
+    expect(attendee).toHaveAttribute('aria-controls', 'aud-panel');
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('id', 'aud-panel');
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', attendee.id);
+  });
+
+  it('ArrowRight selects the next audience and moves focus to it', () => {
+    const onAudienceChange = vi.fn();
+    render(<LandingHero audience="practitioner" onAudienceChange={onAudienceChange} />);
+    const [attendee, organizer] = screen.getAllByRole('tab');
+    attendee.focus();
+    fireEvent.keyDown(attendee, { key: 'ArrowRight' });
+    expect(onAudienceChange).toHaveBeenCalledWith('organiser');
+    expect(organizer).toHaveFocus();
   });
 });

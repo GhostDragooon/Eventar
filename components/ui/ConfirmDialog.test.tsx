@@ -61,7 +61,7 @@ describe('ConfirmDialog', () => {
 
   it('disables both actions while pending', () => {
     const { getByRole } = render(<ConfirmDialog {...baseProps} pending />);
-    expect(getByRole('button', { name: 'Working…' })).toBeDisabled();
+    expect(getByRole('button', { name: 'Delete 3 events' })).toHaveAttribute('aria-busy', 'true');
     expect(getByRole('button', { name: 'Cancel' })).toBeDisabled();
   });
 

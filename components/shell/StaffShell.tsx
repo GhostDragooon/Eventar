@@ -120,7 +120,7 @@ export function NavRow({
         {label}
       </span>
       {count !== undefined && (
-        <span className="rounded-full bg-surface-container-high px-sm py-[0.0625rem] text-label-md font-semibold text-on-surface-variant">
+        <span className="inline-flex items-center h-8 rounded-full bg-surface-container-high px-sm text-label-md font-semibold text-on-surface-variant">
           {count}
         </span>
       )}
@@ -143,7 +143,7 @@ export function NavRow({
         className={`${base} cursor-default text-on-surface-variant/45`}
       >
         {inner}
-        <span className="rounded-full border border-outline-variant px-sm py-[0.0625rem] text-label-md font-semibold text-on-surface-variant/70">
+        <span className="inline-flex items-center h-8 rounded-full border border-outline-variant px-sm text-label-md font-semibold text-on-surface-variant/70">
           Soon
         </span>
       </span>

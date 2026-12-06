@@ -34,7 +34,7 @@ export function translateCpdRpcError(error: CpdRpcError): string {
     // Q51: raised for anyone the event-writer rule excludes (a member on a colleague's event, an admin of another
     // organisation). Said as the rule.
     if (error.details === 'not_owner' || error.details === 'not_event_writer') return NOT_EVENT_WRITER;
-    return 'This account can’t make this change. Ask an organiser admin.';
+    return 'This account can’t make this change. Ask an organizer admin.';
   }
 
   return 'Could not save the change. Try again.';

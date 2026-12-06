@@ -72,7 +72,7 @@ export function StickyLiveBar({
         aria-hidden={!pinned}
       >
         <div className="flex items-center gap-md h-[2.75rem] px-grid-margin bg-[#0A0A0A] text-white shadow-md">
-          <span className="live-pill-pulse inline-flex items-center gap-xs px-sm py-[0.125rem] rounded-full border border-[#4ADE80] text-[#4ADE80] text-label-md font-semibold">
+          <span className="live-pill-pulse inline-flex items-center gap-xs px-sm h-8 rounded-full border border-[#4ADE80] text-[#4ADE80] text-label-md font-semibold">
             <span aria-hidden>●</span>Live
           </span>
           <span className="flex-1 min-w-0 truncate text-body-sm font-semibold">{title}</span>

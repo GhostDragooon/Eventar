@@ -9,6 +9,7 @@
 // user knows what "profile complete enough to release credit" means.
 
 import { useState, useTransition } from 'react';
+import { NativeSelect } from '@/components/ui/native-select';
 import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -423,26 +424,24 @@ export function ProfileClient({
         <SectionCard icon="work" title="Role">
           <div className="grid gap-md md:grid-cols-2">
             <FieldGroup label="Profession">
-              <select
+              <NativeSelect
                 value={form.profession_code}
                 onChange={(e) => {
                   set('profession_code', e.target.value);
                   set('specialty_code', '');
                 }}
-                className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
               >
                 <option value="">Select…</option>
                 {professions.map((p) => (
                   <option key={p.code} value={p.code}>{p.label_en}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </FieldGroup>
             <FieldGroup label="Specialty">
-              <select
+              <NativeSelect
                 value={form.specialty_code}
                 onChange={(e) => set('specialty_code', e.target.value)}
                 disabled={!form.profession_code || filteredSpecialtiesForForm.length === 0}
-                className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base disabled:border-disabled-line disabled:bg-disabled-fill disabled:text-disabled-ink"
               >
                 <option value="">
                   {filteredSpecialtiesForForm.length === 0 && form.profession_code ? 'Not listed yet — use the field below' : 'Select…'}
@@ -450,7 +449,7 @@ export function ProfileClient({
                 {filteredSpecialtiesForForm.map((s) => (
                   <option key={s.code} value={s.code}>{s.label_en}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </FieldGroup>
             {/* Renders whenever there's nothing to pick from (only
                 'medicine' has seeded specialties today — dev-review
@@ -471,16 +470,15 @@ export function ProfileClient({
               </FieldGroup>
             ) : null}
             <FieldGroup label="Position / rank">
-              <select
+              <NativeSelect
                 value={form.position_code}
                 onChange={(e) => set('position_code', e.target.value)}
-                className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
               >
                 <option value="">Select…</option>
                 {positions.map((p) => (
                   <option key={p.code} value={p.code}>{p.label_en}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </FieldGroup>
             {form.position_code === 'other' && (
               <FieldGroup label="Position (if not listed)">
@@ -577,8 +575,8 @@ export function ProfileClient({
           >
             Back to account
           </Link>
-          <Button type="submit" disabled={pending}>
-            {pending ? 'Saving…' : isNew ? 'Create profile' : 'Save changes'}
+          <Button type="submit" pending={pending}>
+            {isNew ? 'Create profile' : 'Save changes'}
           </Button>
         </div>
       </form>
@@ -623,7 +621,7 @@ export function ProfileClient({
                   <LicenceStatusPill status={l.status} />
                   {l.is_primary && bodyCount > 1 && (
                     <span
-                      className="font-label-md text-label-md px-sm py-0 rounded-full inline-flex items-center gap-sm bg-primary-fixed text-primary-ink border border-transparent"
+                      className="font-label-md text-label-md px-sm h-8 rounded-full inline-flex items-center gap-sm bg-primary-fixed text-primary-ink border border-transparent"
                       title="Primary licence at this body — used when multiple licences at the same body are declared."
                     >
                       Primary
@@ -663,13 +661,12 @@ export function ProfileClient({
           <form onSubmit={onDeclareLicence} className="mt-md flex flex-col gap-md">
             <div className="grid gap-md md:grid-cols-2">
               <FieldGroup label="Accrediting body">
-                <select
+                <NativeSelect
                   value={lBodyId}
                   onChange={(e) => setLBodyId(e.target.value)}
                   required
                   disabled={licencePending}
                   aria-label="Accrediting body"
-                  className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
                 >
                   <option value="">Select a body…</option>
                   {activeBodies.map((b) => (
@@ -677,7 +674,7 @@ export function ProfileClient({
                       {b.short_name} — {b.full_name}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </FieldGroup>
               {/* C1/C2 — label follows the selected body; falls back to the
                   generic Membership / registration number when nothing is
@@ -798,17 +795,16 @@ export function ProfileClient({
           <form onSubmit={onAddSocietyMembership} className="flex flex-col gap-md">
             <div className="grid gap-md md:grid-cols-2">
               <FieldGroup label="Society">
-                <select
+                <NativeSelect
                   value={societyCode}
                   onChange={(e) => setSocietyCode(e.target.value)}
                   disabled={societyPending}
-                  className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
                 >
                   <option value="">Select…</option>
                   {societies.map((s) => (
                     <option key={s.code} value={s.code}>{s.label_en}</option>
                   ))}
-                </select>
+                </NativeSelect>
               </FieldGroup>
               <FieldGroup label="Role (optional)">
                 <Input value={societyRole} onChange={(e) => setSocietyRole(e.target.value)} maxLength={200} disabled={societyPending} placeholder="e.g. Council Member" />
@@ -858,7 +854,7 @@ function credentialLabelForBody(shortName: string | null | undefined): string {
 function ReadinessChip({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return (
     <span
-      className={`font-label-md text-label-md px-sm py-0 rounded-full inline-flex items-center whitespace-nowrap ${
+      className={`font-label-md text-label-md px-sm h-8 rounded-full inline-flex items-center whitespace-nowrap ${
         ok ? 'bg-success-container text-on-success-container' : 'bg-warning-container text-on-warning-container'
       }`}
     >
@@ -931,7 +927,7 @@ function LicenceStatusPill({ status }: { status: LicenceRowView['status'] }) {
     <span
       role="status"
       aria-label={label[status]}
-      className={`font-label-md text-label-md px-sm py-0 rounded-full inline-flex items-center gap-sm border capitalize ${styles[status]}`}
+      className={`font-label-md text-label-md px-sm h-8 rounded-full inline-flex items-center gap-sm border capitalize ${styles[status]}`}
     >
       {status}
     </span>

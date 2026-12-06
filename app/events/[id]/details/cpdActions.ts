@@ -61,7 +61,7 @@ export async function setEventCpdConfig(
   // (user-lens 2026-10-09). Said before the database is asked; the database stays
   // the authority.
   if (!canSetAccreditation(staff.role)) {
-    return { error: 'Your role can’t set accreditation. Ask an organiser admin to add or change it.' };
+    return { error: 'Your role can’t set accreditation. Ask an organizer admin to add or change it.' };
   }
 
   const rawBody = String(formData.get('bodyId') ?? '').trim();
@@ -123,7 +123,7 @@ export async function setEventCpdConfig(
       }
       // Role is vetted above, so what is left is the organisation check or a role
       // that changed after the page loaded. Neither is "the owner".
-      return { error: 'That accreditation change was refused for your account. Ask an organiser admin to check the event and your access.' };
+      return { error: 'That accreditation change was refused for your account. Ask an organizer admin to check the event and your access.' };
     }
     return { error: 'Could not save the accreditation. Try again.' };
   }

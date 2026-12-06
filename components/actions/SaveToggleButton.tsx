@@ -29,7 +29,7 @@ export function SaveToggleButton({
         type="button"
         variant={saved ? 'secondary' : 'outline'}
         aria-pressed={saved}
-        disabled={pending}
+        pending={pending}
         onClick={toggle}
         className={cn('gap-xs', saved && 'bg-success-container text-on-success-container hover:bg-success-container/90')}
       >
@@ -37,7 +37,7 @@ export function SaveToggleButton({
           <Icon name="bookmark"  data-state={saved ? 'out' : 'in'} />
           <Icon name="bookmark" className="fill-current"  data-state={saved ? 'in' : 'out'} />
         </span>
-        {pending ? 'Saving…' : saved ? 'Saved' : 'Save'}
+        {saved ? 'Saved' : 'Save'}
       </Button>
       {error && <p role="alert" className="text-error">{error}</p>}
     </div>

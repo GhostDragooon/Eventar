@@ -287,7 +287,7 @@ export default async function StaffEventEditPage({
             <div id="publish-card">
             <ActionCard
               icon="publish"
-              title={canPublish ? 'Ready to publish?' : 'Publishing needs an organiser admin'}
+              title={canPublish ? 'Ready to publish?' : 'Publishing needs an organizer admin'}
               body={
                 canPublish
                   ? 'Makes the registration page live with the version you last saved, and unlocks the event QR code.'
@@ -696,7 +696,7 @@ function StatusPill({ status }: { status: string }) {
   };
   const cls = styles[status] ?? styles.draft;
   return (
-    <span className={`font-label-md text-label-md px-sm py-xs rounded-full capitalize ${cls}`}>
+    <span className={`font-label-md text-label-md px-sm inline-flex items-center h-8 rounded-full capitalize ${cls}`}>
       {status}
     </span>
   );

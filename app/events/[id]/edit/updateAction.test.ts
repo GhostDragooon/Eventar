@@ -461,9 +461,9 @@ describe('updateEvent', () => {
 // Q51 (Ivan, 2026-11-07): within the organisation a member edits only its own events; body_admin and auditor none.
 describe('updateEvent — Q51 event-writer rule', () => {
   it.each([
-    ['organiser_member', 's-2', 'Only the organiser who created this event, or an organiser admin, can change it.'],
-    ['body_admin', 's-1', "Your role can’t change events. Ask an organiser admin."],
-    ['auditor', 's-1', "Your role can’t change events. Ask an organiser admin."],
+    ['organiser_member', 's-2', 'Only the organizer who created this event, or an organizer admin, can change it.'],
+    ['body_admin', 's-1', "Your role can’t change events. Ask an organizer admin."],
+    ['auditor', 's-1', "Your role can’t change events. Ask an organizer admin."],
   ])('%s (%s) is refused before the RPC', async (role, id, message) => {
     requireStaffMock.mockResolvedValueOnce({ id, email: 'a@b.com', role, organisation_id: 'org-1' });
     const result = await updateEvent(eventId, { event: validEvent, blocks: [validBlock] });
@@ -474,7 +474,7 @@ describe('updateEvent — Q51 event-writer rule', () => {
   it('an organiser_admin may edit a colleague\'s draft', async () => {
     requireStaffMock.mockResolvedValueOnce({ id: 's-2', email: 'a@b.com', role: 'organiser_admin', organisation_id: 'org-1' });
     const result = await updateEvent(eventId, { event: validEvent, blocks: [validBlock] });
-    expect(result).not.toEqual({ error: 'Only the organiser who created this event, or an organiser admin, can change it.' });
+    expect(result).not.toEqual({ error: 'Only the organizer who created this event, or an organizer admin, can change it.' });
     expect(rpcCalls.length).toBe(1);
   });
 });

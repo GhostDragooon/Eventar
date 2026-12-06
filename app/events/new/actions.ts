@@ -62,10 +62,10 @@ const cpdSchema = z
   .optional();
 
 const PUBLISH_REFUSED =
-  "Your role can’t publish events. Nothing was saved. Save a draft, then ask an organiser admin to publish it.";
+  "Your role can’t publish events. Nothing was saved. Save a draft, then ask an organizer admin to publish it.";
 
 const ACCREDITATION_REFUSED =
-  "Your role can’t set accreditation. Nothing was saved. Remove the accreditation to continue, or ask an organiser admin to add it after you save.";
+  "Your role can’t set accreditation. Nothing was saved. Remove the accreditation to continue, or ask an organizer admin to add it after you save.";
 const CPD_HOURS_INVALID = 'CPD hours must be more than 0 and at most 24.';
 const CPD_PAIR_INVALID = 'Choose the accrediting body and enter its CPD hours together, or leave both empty.';
 
@@ -190,7 +190,7 @@ export async function createEvent(input: {
             ? 'CPD hours must be between 0 and 24'
             : 'the accreditation could not be set';
       const next = roleRefused
-        ? 'Ask an organiser admin to add it from the event page.'
+        ? 'Ask an organizer admin to add it from the event page.'
         : 'Open it and set the accreditation there.';
       if (!bodyRefused && !roleRefused && cpdErr.code !== '23514') {
         console.error('[events/new] accreditation not set', { code: cpdErr.code });

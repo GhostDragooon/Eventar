@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState, useTransition } from 'react';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import {
@@ -303,12 +304,12 @@ export function MultiBodyAccreditationWizard({ eventId, startTime, bodies, bodyD
                   <label htmlFor={bodyFieldId} className="block text-label-md font-semibold text-on-surface-variant">
                     Accrediting body
                   </label>
-                  <select
+                  <NativeSelect
                     id={bodyFieldId}
                     value={newBodyId}
                     onChange={(e) => setNewBodyId(e.target.value)}
                     aria-describedby={error ? errorId : undefined}
-                    className="mt-xs w-full rounded-lg border border-outline bg-surface px-md py-sm text-body-md text-on-surface"
+                    className="mt-xs"
                   >
                     <option value="">Choose a body…</option>
                     {availableBodies.map((b) => (
@@ -316,7 +317,7 @@ export function MultiBodyAccreditationWizard({ eventId, startTime, bodies, bodyD
                         {b.short_name ? `${b.short_name} — ${b.full_name}` : b.full_name}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                   {availableBodies.length === 0 && (
                     <p className="mt-xs text-label-md text-on-surface-variant">
                       Every authorised body has already been added below.
@@ -327,29 +328,29 @@ export function MultiBodyAccreditationWizard({ eventId, startTime, bodies, bodyD
                   <label htmlFor={schemeFieldId} className="block text-label-md font-semibold text-on-surface-variant">
                     Award scheme
                   </label>
-                  <select
+                  <NativeSelect
                     id={schemeFieldId}
                     value={newScheme}
                     onChange={(e) => setNewScheme(e.target.value as 'proportional' | 'explicit_schedule')}
-                    className="mt-xs w-full rounded-lg border border-outline bg-surface px-md py-sm text-body-md text-on-surface"
+                    className="mt-xs"
                   >
                     <option value="proportional">Proportional (credit split by attendance)</option>
                     <option value="explicit_schedule">Explicit per-day schedule (e.g. Day 1 / Day 2 / Both)</option>
-                  </select>
+                  </NativeSelect>
                 </div>
                 <div>
                   <label htmlFor={unitFieldId} className="block text-label-md font-semibold text-on-surface-variant">
                     Unit
                   </label>
-                  <select
+                  <NativeSelect
                     id={unitFieldId}
                     value={newUnit}
                     onChange={(e) => setNewUnit(e.target.value as 'points' | 'hours')}
-                    className="mt-xs w-full rounded-lg border border-outline-variant bg-surface px-md py-sm text-body-md text-on-surface"
+                    className="mt-xs"
                   >
                     <option value="hours">Hours</option>
                     <option value="points">Points</option>
-                  </select>
+                  </NativeSelect>
                 </div>
                 <div>
                   <label htmlFor={categoryFieldId} className="block text-label-md font-semibold text-on-surface-variant">
@@ -373,8 +374,8 @@ export function MultiBodyAccreditationWizard({ eventId, startTime, bodies, bodyD
                 startTime={startTime}
                 body={availableBodies.find((b) => b.id === newBodyId) ?? null}
               />
-              <Button type="button" className="mt-md" disabled={pending} onClick={addGroup}>
-                {pending ? 'Adding…' : 'Add body'}
+              <Button type="button" className="mt-md" pending={pending} onClick={addGroup}>
+                Add body
               </Button>
             </fieldset>
           )}

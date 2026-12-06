@@ -53,7 +53,7 @@ export function DraftSavedBanner({
                 {' '}when you are ready.
               </>
             ) : (
-              'Draft saved. Publishing needs an organiser admin.'
+              'Draft saved. Publishing needs an organizer admin.'
             )}
           </span>
         </p>

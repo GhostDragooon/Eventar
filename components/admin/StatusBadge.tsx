@@ -11,7 +11,7 @@ const styles: Record<RecordStatus, string> = {
 
 export function StatusBadge({ status }: { status: RecordStatus }) {
   return (
-    <span className={cn('inline-flex rounded-full px-sm py-xs font-label-md text-label-md capitalize', styles[status])}>
+    <span className={cn('inline-flex items-center h-8 rounded-full px-sm font-label-md text-label-md capitalize', styles[status])}>
       {status}
     </span>
   );

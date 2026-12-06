@@ -27,8 +27,8 @@ export function ProfileSettingsDialog({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button type="button" disabled={pending} onClick={onSave}>
-            {pending ? 'Saving…' : 'Save'}
+          <Button type="button" pending={pending} onClick={onSave}>
+            Save
           </Button>
         </>
       }

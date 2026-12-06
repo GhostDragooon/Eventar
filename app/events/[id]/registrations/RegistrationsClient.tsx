@@ -259,7 +259,7 @@ function RegistrationItem({
         <div className="flex items-center gap-xs max-lg:hidden">
           <RoleChips row={r} roles={roles} pending={pending} canEditRoles={canEditRoles} onToggleRole={onToggleRole} />
         </div>
-        <span className="rounded-full bg-surface-container-high px-sm font-label-md text-label-md text-on-surface-variant max-lg:hidden">
+        <span className="inline-flex items-center h-8 rounded-full bg-surface-container-high px-sm font-label-md text-label-md text-on-surface-variant max-lg:hidden">
           {STATUS_LABEL[r.status]}
         </span>
         <Button
@@ -300,7 +300,7 @@ function RoleChips({
     const has = roles.includes(role);
     if (!canEditRoles) {
       return has ? (
-        <span key={role} className="rounded-full bg-primary-container px-sm font-label-md text-label-md capitalize text-on-primary-container">
+        <span key={role} className="inline-flex items-center h-8 rounded-full bg-primary-container px-sm font-label-md text-label-md capitalize text-on-primary-container">
           {role}
         </span>
       ) : null;
@@ -461,8 +461,8 @@ function EditDialog({
             {canEdit ? 'Cancel' : 'Close'}
           </Button>
           {canEdit && (
-            <Button type="submit" disabled={saving} className="px-md font-label-md text-label-md">
-              {saving ? 'Saving…' : 'Save changes'}
+            <Button type="submit" pending={saving} className="px-md font-label-md text-label-md">
+              Save changes
             </Button>
           )}
         </div>

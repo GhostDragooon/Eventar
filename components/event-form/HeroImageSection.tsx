@@ -146,10 +146,10 @@ export function HeroImageSection({ value, onChange, eventId }: Props) {
           variant="outline"
           className="self-start"
           onClick={() => fileInputRef.current?.click()}
-          disabled={uploading}
+          pending={uploading}
         >
           <Icon name="image" className="text-[calc(1.125rem*var(--text-scale))] mr-xs" />
-          {uploading ? 'Uploading…' : 'Upload hero image'}
+          Upload hero image
         </Button>
       )}
 

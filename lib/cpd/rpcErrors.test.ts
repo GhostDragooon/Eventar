@@ -5,9 +5,9 @@ import { NOT_EVENT_WRITER } from '@/lib/lifecycle/eventLifecycle';
 describe('translateCpdRpcError 42501', () => {
   // The old fallback said "Only the event owner (or staff) can make this change", which is false for a
   // member who created the event (CX-05): the refusal is about the role, not ownership.
-  it('the generic refusal points at the role and an organiser admin, and never claims ownership', () => {
+  it('the generic refusal points at the role and an organizer admin, and never claims ownership', () => {
     const msg = translateCpdRpcError({ code: '42501' });
-    expect(msg).toMatch(/organiser admin/i);
+    expect(msg).toMatch(/organi[sz]er admin/i);
     expect(msg).not.toMatch(/owner/i);
   });
 

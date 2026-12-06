@@ -64,7 +64,7 @@ export function BarDistributionSlice({
         )}
       </div>
       {priorityPill && (
-        <span className="hidden lg:block bg-secondary-container text-on-secondary-container px-md py-xs rounded-full text-label-md font-label-md flex-shrink-0 whitespace-nowrap">
+        <span className="hidden lg:inline-flex items-center bg-secondary-container text-on-secondary-container px-md h-8 rounded-full text-label-md font-label-md flex-shrink-0 whitespace-nowrap">
           {priorityPill}
         </span>
       )}

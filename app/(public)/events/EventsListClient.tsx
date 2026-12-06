@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useScrollFade } from '@/lib/useScrollFade';
+import { nextTab } from '@/lib/tabKeys';
 import type { Lifecycle } from '@/lib/lifecycle/eventLifecycle';
 import { EventCard, type EventCardStatus } from '@/components/event-discovery/EventCard';
 
@@ -93,14 +94,24 @@ export function EventsListClient({ events }: { events: PublicEventCard[] }) {
                 if (el) tabRefs.current.set(c.key, el);
                 else tabRefs.current.delete(c.key);
               }}
+              id={`events-tab-${c.key}`}
               role="tab"
-              tabIndex={0}
+              // A14 (Ivan's pick B, 2026-12-06): one Tab stop for the bar, arrow keys move between tabs.
+              tabIndex={active ? 0 : -1}
               aria-selected={active}
+              aria-controls="events-panel"
               onClick={() => setCat(c.key)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
                   setCat(c.key);
+                  return;
+                }
+                const next = nextTab(CATEGORIES.map((t) => t.key), c.key, e.key);
+                if (next) {
+                  e.preventDefault();
+                  setCat(next);
+                  document.getElementById(`events-tab-${next}`)?.focus();
                 }
               }}
               className={`relative shrink-0 pb-md pt-sm cursor-pointer text-body-lg font-semibold transition-colors ${
@@ -120,33 +131,35 @@ export function EventsListClient({ events }: { events: PublicEventCard[] }) {
         )}
       </div>
 
-      {visible.length === 0 ? (
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-card p-xl text-center">
-          <p className="font-body-md text-body-md text-on-surface-variant">
-            {events.length === 0 ? 'No open events right now — check back soon.' : 'Nothing in this category right now.'}
-          </p>
-        </div>
-      ) : (
-        <ul className="flex flex-col gap-sm">
-          {visible.map((e) => (
-            <li key={e.id}>
-              <EventCard
-                event={{
-                  id: e.id,
-                  title: e.title,
-                  format: e.category ? CATEGORIES.find((c) => c.key === e.category)?.label : undefined,
-                  dateLabel: e.time,
-                  venueLabel: e.venue,
-                  dateBlock: { day: e.day, month: e.month },
-                  status: lifecycleStatus(e.lifecycle, e.full),
-                  organizers: e.organizers,
-                }}
-                href={`/events/${e.id}`}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      <div id="events-panel" role="tabpanel" aria-labelledby={`events-tab-${cat}`}>
+        {visible.length === 0 ? (
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-card p-xl text-center">
+            <p className="font-body-md text-body-md text-on-surface-variant">
+              {events.length === 0 ? 'No open events right now — check back soon.' : 'Nothing in this category right now.'}
+            </p>
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-sm">
+            {visible.map((e) => (
+              <li key={e.id}>
+                <EventCard
+                  event={{
+                    id: e.id,
+                    title: e.title,
+                    format: e.category ? CATEGORIES.find((c) => c.key === e.category)?.label : undefined,
+                    dateLabel: e.time,
+                    venueLabel: e.venue,
+                    dateBlock: { day: e.day, month: e.month },
+                    status: lifecycleStatus(e.lifecycle, e.full),
+                    organizers: e.organizers,
+                  }}
+                  href={`/events/${e.id}`}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </>
   );
 }

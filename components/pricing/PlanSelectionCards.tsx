@@ -30,7 +30,7 @@ export function PlanSelectionCards({
                 <span className="flex flex-wrap items-center gap-xs">
                   <strong className="font-title-lg text-title-lg">{plan.name}</strong>
                   {plan.badge && (
-                    <span className={cn('rounded-full px-sm py-xs font-label-md text-label-md', selected ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface-variant')}>
+                    <span className={cn('inline-flex items-center h-8 rounded-full px-sm font-label-md text-label-md', selected ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface-variant')}>
                       {plan.badge}
                     </span>
                   )}

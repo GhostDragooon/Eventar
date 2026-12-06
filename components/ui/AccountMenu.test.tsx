@@ -115,4 +115,24 @@ describe('AccountMenu', () => {
     const alert = await screen.findByRole('alert');
     expect(screen.getByRole('menu')).not.toContainElement(alert);
   });
+  // A7 (Ivan's pick B, 2026-12-06): the real menu pattern. Keyboard users get the trigger back after Escape,
+  // and arrow keys move between items, which the hand-built role="menu" never did.
+  it('Escape returns focus to the Account button', async () => {
+    render(<AccountMenu complete />);
+    const trigger = screen.getByRole('button', { name: /^account$/i });
+    fireEvent.click(trigger);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    await vi.waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    expect(trigger).toHaveFocus();
+  });
+
+  it('ArrowDown moves focus to the next item', async () => {
+    render(<AccountMenu complete />);
+    fireEvent.click(screen.getByRole('button', { name: /^account$/i }));
+    const items = screen.getAllByRole('menuitem');
+    items[0].focus();
+    fireEvent.keyDown(items[0], { key: 'ArrowDown' });
+    await vi.waitFor(() => expect(items[1]).toHaveFocus());
+  });
 });

@@ -57,7 +57,7 @@ describe('summariseDelivery', () => {
     expect(out.map((o) => o.state)).toEqual(['not_sent', 'sent']);
   });
 
-  it('counts how many need the organiser to act', () => {
+  it('counts how many need the organizer to act', () => {
     const out = summariseDelivery(
       [reg('r1'), reg('r2'), reg('r3')],
       rows(['r1', 'sent'], ['r2', 'failed'], ['r2', 'failed'], ['r2', 'failed']),

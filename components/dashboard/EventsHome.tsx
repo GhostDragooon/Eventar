@@ -272,7 +272,7 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
         kind, ids, tone: 'danger', blocked: true,
         confirmLabel: kind === 'archive' ? `Delete ${n} event${n === 1 ? '' : 's'}` : `Cancel ${n} event${n === 1 ? '' : 's'}`,
         title: kind === 'archive' ? (n === 1 ? `Delete “${titleOf(ids[0])}”?` : `Delete ${n} events?`) : (n === 1 ? `Cancel “${titleOf(ids[0])}”?` : `Cancel ${n} events?`),
-        body: `You can’t ${verb} ${notMine.join(', ')}. ${NOT_EVENT_WRITER} Unselect ${notMine.length === 1 ? 'it' : 'them'}, or ask an organiser admin.`,
+        body: `You can’t ${verb} ${notMine.join(', ')}. ${NOT_EVENT_WRITER} Unselect ${notMine.length === 1 ? 'it' : 'them'}, or ask an organizer admin.`,
       });
       return;
     }
@@ -329,7 +329,7 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
               <Icon name="add" className="text-[calc(0.875rem*var(--text-scale))]" />New event
             </Button>
             <p id="new-event-why" className="m-0 max-w-[20rem] text-body-sm text-on-surface-variant sm:text-right">
-              Your role can’t create events. Ask an organiser admin or member.
+              Your role can’t create events. Ask an organizer admin or member.
             </p>
           </div>
         )}
@@ -408,7 +408,7 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
           </div>
           {readOnly && !inBin && (
             <p id="bulk-why" className="m-0 basis-full font-body-md text-body-md text-on-surface-variant">
-              Your role can’t delete or cancel events. Ask an organiser admin or member.
+              Your role can’t delete or cancel events. Ask an organizer admin or member.
             </p>
           )}
         </div>
@@ -417,7 +417,7 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
       {readOnly && inBin && (
         // The row Restore buttons are on screen before anything is ticked, so the reason sits above the list, not in the bar.
         <p id="bulk-why" className="mb-md font-body-md text-body-md text-on-surface-variant">
-          Your role can’t restore events. Ask an organiser admin or member.
+          Your role can’t restore events. Ask an organizer admin or member.
         </p>
       )}
 

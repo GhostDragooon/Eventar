@@ -127,12 +127,12 @@ function LoginForm() {
         tabIndex={-1}
         className="font-headline-lg text-headline-lg text-on-surface m-0 outline-none"
       >
-        {isInvite ? 'Log in to accept your invite' : 'Organiser log in'}
+        {isInvite ? 'Log in to accept your invite' : 'Organizer log in'}
       </h1>
       <p className="font-body-md text-body-md text-on-surface-variant m-0">
         {isInvite
           ? 'No password. We’ll email a one-tap link, then return you to your invite.'
-          : 'Organiser emails only. No access? Contact an admin.'}
+          : 'Organizer emails only. No access? Contact an admin.'}
       </p>
 
       <MagicLinkSignInForm
@@ -216,11 +216,11 @@ function PractitionerPanel({
     <Button
       type="button"
       variant={hasRecord ? 'outline' : 'default'}
-      disabled={pending}
+      pending={pending}
       onClick={signOut}
       className={hasRecord ? cta : primary}
     >
-      {pending ? 'Signing out…' : 'Sign out and use another email'}
+      Sign out and use another email
     </Button>
   );
   const recordLink = (
@@ -237,16 +237,16 @@ function PractitionerPanel({
 
   return (
     <>
-      <h1 className="font-headline-lg text-headline-lg text-on-surface m-0">Organiser log in</h1>
+      <h1 className="font-headline-lg text-headline-lg text-on-surface m-0">Organizer log in</h1>
       <p className="font-body-md text-body-md text-on-surface-variant m-0">
         {email ? (
           <>
             You’re signed in as{' '}
             <strong className="font-semibold text-on-surface [overflow-wrap:anywhere]">{email}</strong>.
-            Organiser log in is for organiser emails only.
+            Organizer log in is for organizer emails only.
           </>
         ) : (
-          <>You’re signed in. Organiser log in is for organiser emails only.</>
+          <>You’re signed in. Organizer log in is for organizer emails only.</>
         )}
       </p>
       <div className="flex flex-col gap-sm">
@@ -272,7 +272,7 @@ function PractitionerPanel({
 function LoginShell() {
   return (
     <LoginLayout>
-      <h1 className="font-headline-lg text-headline-lg text-on-surface m-0">Organiser log in</h1>
+      <h1 className="font-headline-lg text-headline-lg text-on-surface m-0">Organizer log in</h1>
       <p className="font-body-md text-body-md text-on-surface-variant m-0">Loading…</p>
     </LoginLayout>
   );

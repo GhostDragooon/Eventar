@@ -32,11 +32,11 @@ export function AuthBackdropCard({
     asideBody ??
     (door === 'attendee'
       ? 'Attendee door — your registrations, check-in pass, and History.'
-      : 'Organiser door — run events, check-in desk, and team access.');
+      : 'Organizer door — run events, check-in desk, and team access.');
 
   const otherDoor =
     door === 'attendee'
-      ? { href: '/login', label: 'Organiser log in' }
+      ? { href: '/login', label: 'Organizer log in' }
       : { href: '/account/sign-in', label: 'Attendee log in' };
 
   return (

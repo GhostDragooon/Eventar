@@ -73,7 +73,7 @@ describe('GET /auth/callback — error redirects respect the audience door (?nex
   // route under /events/<id>/ bounced a failed organiser sign-in to the
   // practitioner door.
   it.each(['edit', 'checkin', 'details', 'analytics'])(
-    'missing code, ?next=/events/<uuid>/%s (organiser route) → /login, not the attendee door',
+    'missing code, ?next=/events/<uuid>/%s (organizer route) → /login, not the attendee door',
     async (sub) => {
       expect(await errorRedirect(next(`/events/${EVENT}/${sub}`))).toEqual({
         pathname: '/login',
@@ -86,7 +86,7 @@ describe('GET /auth/callback — error redirects respect the audience door (?nex
     expect(await errorRedirect(next('/events/new'))).toEqual({ pathname: '/login', error: 'missing_code' });
   });
 
-  it('missing code, ?next=/invite/<token> → /login (an invitee signs in through the organiser door)', async () => {
+  it('missing code, ?next=/invite/<token> → /login (an invitee signs in through the organizer door)', async () => {
     expect(await errorRedirect(next('/invite/x'))).toEqual({ pathname: '/login', error: 'missing_code' });
   });
 
@@ -133,7 +133,7 @@ describe('GET /auth/callback — error redirects keep a safe `next`', () => {
     return new URL(res.headers.get('location')!);
   }
 
-  it('missing code keeps the invite destination on the organiser door', async () => {
+  it('missing code keeps the invite destination on the organizer door', async () => {
     const url = await location(next('/invite/token-123'));
     expect(url.pathname).toBe('/login');
     expect(url.searchParams.get('error')).toBe('missing_code');

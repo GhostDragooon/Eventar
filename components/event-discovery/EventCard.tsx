@@ -126,7 +126,7 @@ export function EventCard({ event, saved = false, onSaveChange, href, onOpen }: 
             )}
             {event.status && (
               <span
-                className={`text-trim inline-flex items-center gap-xs rounded-full px-sm py-[0.1875rem] text-label-md font-semibold ${
+                className={`text-trim inline-flex items-center gap-xs h-8 rounded-full px-sm text-label-md font-semibold ${
                   event.status.tone === 'success'
                     ? 'bg-success-container text-on-success-container'
                     : 'bg-surface-container-high text-on-surface-variant'

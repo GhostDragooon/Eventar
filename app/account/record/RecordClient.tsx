@@ -188,7 +188,7 @@ function AttendanceStatusPill({ status }: { status: AttendanceRecordView['status
     <span
       role="status"
       aria-label={label[status]}
-      className={`font-label-md text-label-md px-sm py-0 rounded-full inline-flex items-center gap-sm border capitalize ${styles[status]}`}
+      className={`font-label-md text-label-md px-sm h-8 rounded-full inline-flex items-center gap-sm border capitalize ${styles[status]}`}
     >
       {status}
     </span>
@@ -205,7 +205,7 @@ function CreditChip({ hasCredit }: { hasCredit: boolean | null }) {
       <span
         role="status"
         aria-label="Points: couldn’t check right now"
-        className="font-label-md text-label-md px-sm py-0 rounded-full inline-flex items-center gap-sm border bg-surface-container text-on-surface-variant border-outline-variant italic"
+        className="font-label-md text-label-md px-sm h-8 rounded-full inline-flex items-center gap-sm border bg-surface-container text-on-surface-variant border-outline-variant italic"
       >
         Couldn’t check
       </span>
@@ -215,7 +215,7 @@ function CreditChip({ hasCredit }: { hasCredit: boolean | null }) {
     <span
       role="status"
       aria-label={hasCredit ? 'Points: on record' : 'Points: not on record yet'}
-      className={`font-label-md text-label-md px-sm py-0 rounded-full inline-flex items-center gap-sm border ${
+      className={`font-label-md text-label-md px-sm h-8 rounded-full inline-flex items-center gap-sm border ${
         hasCredit
           ? 'bg-success-container text-on-success-container border-transparent'
           : 'bg-surface-container text-on-surface-variant border-outline-variant'
@@ -249,7 +249,7 @@ function EntryTypePill({ entryType }: { entryType: CreditRecordView['entry_type'
     <span
       role="status"
       aria-label={`Entry: ${ENTRY_TYPE_LABEL[entryType]}`}
-      className={`font-label-md text-label-md px-sm py-0 rounded-full inline-flex items-center gap-sm border ${ENTRY_TYPE_STYLE[entryType]}`}
+      className={`font-label-md text-label-md px-sm h-8 rounded-full inline-flex items-center gap-sm border ${ENTRY_TYPE_STYLE[entryType]}`}
     >
       {ENTRY_TYPE_LABEL[entryType]}
     </span>

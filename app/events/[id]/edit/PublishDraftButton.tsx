@@ -46,7 +46,7 @@ export default function PublishDraftButton({
   if (!canPublish) {
     return (
       <p className="font-body-md text-body-md text-on-surface">
-        Save your changes, then ask an organiser admin to publish this draft.
+        Save your changes, then ask an organizer admin to publish this draft.
       </p>
     );
   }

@@ -29,14 +29,14 @@ beforeEach(() => {
 // Core-UX finding D (2026-10-01): an organiser whose page threw landed on the
 // attendee crash page, told to "tell the organiser", with Home pointing at the
 // marketing site. Behind the organiser gate the boundary speaks to them directly.
-describe('app error boundary, organiser workspace paths', () => {
+describe('app error boundary, organizer workspace paths', () => {
   it.each(['/dashboard', '/events/new', `/events/${EVENT}/edit`, `/events/${EVENT}/checkin`, '/settings', '/participants', '/analytics', '/checkin'])('%s: the way out is Events, which lists drafts, never the marketing site', (path) => {
     mount(path);
     expect(screen.getByRole('link', { name: 'Back to Events' })).toHaveAttribute('href', '/dashboard');
     expect(screen.queryByRole('link', { name: 'Home' })).toBeNull();
   });
 
-  it('does not tell an organiser to tell the organiser, and warns about a half-finished save', () => {
+  it('does not tell an organizer to tell the organizer, and warns about a half-finished save', () => {
     const { container } = mount(`/events/${EVENT}/edit`, 'd1g3st');
     expect(container.textContent).not.toMatch(/tell the organiser/i);
     expect(container.textContent).toMatch(/if you were saving or publishing, check your events before you repeat it/i);
@@ -62,7 +62,7 @@ describe('app error boundary, organiser workspace paths', () => {
 // /login and /invite/<token> are organiser-DOOR paths. A signed-out organiser or a
 // not-yet-staff invitee has no Events page to go back to, and /dashboard would only
 // bounce them to /login and lose the invite token.
-describe('app error boundary, organiser door paths', () => {
+describe('app error boundary, organizer door paths', () => {
   it.each(['/login', '/login?next=/dashboard', '/invite/abc123'])('%s keeps the public wording and the Home link', (path) => {
     const { container } = mount(path, 'd1g3st');
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
@@ -76,7 +76,7 @@ describe('app error boundary, public paths', () => {
     const { container } = mount(path, 'd1g3st');
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
     expect(screen.queryByRole('link', { name: 'Back to Events' })).toBeNull();
-    expect(container.textContent).toContain('Your data is safe. Try again. If it keeps happening, tell the organiser and quote error d1g3st.');
+    expect(container.textContent).toContain('Your data is safe. Try again. If it keeps happening, tell the organizer and quote error d1g3st.');
   });
 
   it('a null pathname falls back to the public wording', () => {

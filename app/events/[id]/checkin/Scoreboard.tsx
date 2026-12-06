@@ -67,7 +67,7 @@ export function Scoreboard({
       <div className="flex items-center justify-between mb-md">
         <p className="text-label-md font-semibold text-white/50">Status</p>
         <span
-          className={`inline-flex items-center gap-xs px-sm py-[0.125rem] rounded-full border text-label-md font-semibold ${
+          className={`inline-flex items-center gap-xs px-sm h-8 rounded-full border text-label-md font-semibold ${
             isLive ? 'border-[#4ADE80] text-[#4ADE80] live-pill-pulse' : 'border-white/25 text-white/70'
           }`}
         >

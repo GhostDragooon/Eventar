@@ -218,7 +218,7 @@ describe('practitioner-only writes — a confirmed non-staff session still reach
 
 // What the guard deliberately does NOT cover (WP5 scope, plan 2026-09-25):
 describe('exclusions — staff keep what they legitimately use', () => {
-  it("changeEmail('/settings') stays allowed for staff: the organiser settings page uses this same action", async () => {
+  it("changeEmail('/settings') stays allowed for staff: the organizer settings page uses this same action", async () => {
     asStaff();
 
     expect(await changeEmail('new@example.com', '/settings')).toEqual({

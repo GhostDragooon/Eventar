@@ -20,7 +20,7 @@ describe('resolveAuthError', () => {
     expect(resolveAuthError('exchange_failed')).toMatch(/different browser or app/i);
     expect(resolveAuthError('exchange_failed')).toMatch(/same browser/i);
     expect(resolveAuthError('not_authorized')).toMatch(/couldn’t log you in as an organiser/i);
-    expect(resolveAuthError('unavailable')).toMatch(/could not check your organiser access/i);
+    expect(resolveAuthError('unavailable')).toMatch(/could not check your organizer access/i);
   });
 
   // D1 (2026-09-25): proxy.ts no longer signs a signed-in non-organiser out;
@@ -31,7 +31,7 @@ describe('resolveAuthError', () => {
   });
 
   // Security audit H1: an unconfirmed session. Neutral for everyone, so it must not hint at staff membership.
-  it('resolves email_unconfirmed to a neutral line that never mentions staff, organisers or a password', () => {
+  it('resolves email_unconfirmed to a neutral line that never mentions staff, organizers or a password', () => {
     const line = resolveAuthError('email_unconfirmed')!;
     expect(line).toMatch(/isn’t confirmed yet/i);
     expect(line).not.toMatch(/password|staff|list|team|admin|organi[sz]er/i);

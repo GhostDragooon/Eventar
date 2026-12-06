@@ -16,8 +16,8 @@ export function RetryFeedback({
     <div role="alert" className="flex flex-wrap items-center gap-md rounded-control bg-error-container p-md text-on-error-container">
       <Icon name="error" />
       <p className="min-w-0 flex-1">{message}</p>
-      <Button type="button" variant="outline" disabled={pending} onClick={onRetry} className="border-error text-error">
-        {pending ? 'Retrying…' : 'Retry'}
+      <Button type="button" variant="outline" pending={pending} onClick={onRetry} className="border-error text-error">
+        Retry
       </Button>
     </div>
   );

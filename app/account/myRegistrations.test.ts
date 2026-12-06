@@ -38,7 +38,7 @@ describe('bucketOf: the same check-in window the database enforces', () => {
   it('a cancelled registration is history even for a future event', () => {
     expect(bucketOf(reg({ status: 'cancelled' }), NOW)).toBe('past');
   });
-  it('an event the organiser cancelled, unpublished or deleted is history; its registration row is untouched', () => {
+  it('an event the organizer cancelled, unpublished or deleted is history; its registration row is untouched', () => {
     expect(bucketOf(reg({ event_published: false }), NOW)).toBe('past');
     expect(bucketOf(reg({ event_published: false, start: -HOUR, end: HOUR }), NOW)).toBe('past');
   });

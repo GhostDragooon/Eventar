@@ -234,7 +234,7 @@ describe('StaffShell — account chip and Sign out', () => {
   const chip = () => (sidebar().firstElementChild as HTMLElement).lastElementChild as HTMLElement;
 
   it.each([
-    ['organiser_admin', 'Organiser Admin'],
+    ['organiser_admin', 'Organizer Admin'],
     ['organiser_member', 'Organiser'],
     ['body_admin', 'Body Admin'],
     ['auditor', 'Auditor'],

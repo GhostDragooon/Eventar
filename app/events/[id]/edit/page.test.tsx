@@ -13,7 +13,7 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth')>()),
   requireStaff: vi.fn(async () => ({
     id: mockStaffId,
-    email: 'organiser@example.com',
+    email: 'organizer@example.com',
     role: mockRole,
     full_name: 'Org Aniser',
     organisation_id: 'org-1',

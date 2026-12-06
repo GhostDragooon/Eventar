@@ -212,12 +212,12 @@ describe('requireStaff — review mode only borrows when there is no real sessio
     cookiesMock.mockResolvedValue({ getAll: () => [{ name: 'sb-project-auth-token', value: 'jwt...' }] });
     const c = mockClient({
       user: { email: 'real.organiser@x.com' },
-      staffRow: { id: 'real-staff-1', email: 'real.organiser@x.com', role: 'organizer', full_name: 'Real Organiser', status: 'active' },
+      staffRow: { id: 'real-staff-1', email: 'real.organiser@x.com', role: 'organizer', full_name: 'Real Organizer', status: 'active' },
     });
 
     const staff = await requireStaff(c);
 
-    expect(staff).toEqual({ id: 'real-staff-1', email: 'real.organiser@x.com', role: 'organizer', full_name: 'Real Organiser' });
+    expect(staff).toEqual({ id: 'real-staff-1', email: 'real.organiser@x.com', role: 'organizer', full_name: 'Real Organizer' });
     expect(resolveReviewStaff).not.toHaveBeenCalled();
   });
 

@@ -97,21 +97,21 @@ describe('SiteShell — state-aware right-side CTA', () => {
 
 // Ivan 2026-11-22: attendee and organiser paths are separated by the landing pill. The nav has no organiser door
 // (this reverses Doctrine 2026-10-30 section 1, which wanted it on every public page).
-describe('SiteShell: no organiser door in the nav', () => {
-  it('shows no organiser link to /login for a signed-out visitor', () => {
+describe('SiteShell: no organizer door in the nav', () => {
+  it('shows no organizer link to /login for a signed-out visitor', () => {
     render(<SiteShell active="events">content</SiteShell>);
-    expect(screen.queryByRole('link', { name: /organisers?/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /organi[sz]ers?/i })).not.toBeInTheDocument();
   });
 
   it('does not show it to a signed-in attendee', () => {
     render(<SiteShell active="events" signedIn accountComplete>content</SiteShell>);
-    expect(screen.queryByRole('link', { name: /organisers? log in/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /organi[sz]ers? log in/i })).not.toBeInTheDocument();
   });
 
-  it('loginHref redirects the Log in pill and drops the separate organiser link (the pill is that door)', () => {
+  it('loginHref redirects the Log in pill and drops the separate organizer link (the pill is that door)', () => {
     render(<SiteShell loginHref="/login?next=%2Finvite%2Fabc">content</SiteShell>);
     expect(screen.getByRole('link', { name: /^log in$/i })).toHaveAttribute('href', '/login?next=%2Finvite%2Fabc');
-    expect(screen.queryByRole('link', { name: /organisers? log in/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /organi[sz]ers? log in/i })).not.toBeInTheDocument();
   });
 });
 

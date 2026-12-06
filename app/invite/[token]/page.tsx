@@ -202,7 +202,7 @@ export default function InviteAcceptPage() {
           </p>
           <p>
             If you accept with this email, those records stay saved, but you won’t be able to open them while
-            it’s an organiser account. We recommend signing up for your organiser account with a different email.
+            it’s an organizer account. We recommend signing up for your organizer account with a different email.
           </p>
         </div>
         {errorBlock}
@@ -232,8 +232,8 @@ export default function InviteAcceptPage() {
       </p>
       {errorBlock}
       {signedIn === true && (
-        <Button onClick={() => accept(false)} disabled={pending} className="w-full">
-          {pending ? 'Joining…' : 'Accept invite'}
+        <Button onClick={() => accept(false)} pending={pending} className="w-full">
+          Accept invite
         </Button>
       )}
       {signedIn === false && signInLink}

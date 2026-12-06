@@ -68,7 +68,7 @@ export default function GlobalError({
       }
     : {
         heading: 'We hit an unexpected error.',
-        body: `Your data is safe. Try again. If it keeps happening, tell the organiser${error.digest ? ` and quote error ${error.digest}` : ''}.`,
+        body: `Your data is safe. Try again. If it keeps happening, tell the organizer${error.digest ? ` and quote error ${error.digest}` : ''}.`,
         exit: { href: '/', label: 'Home' },
       };
 

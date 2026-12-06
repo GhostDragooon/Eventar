@@ -169,7 +169,7 @@ describe('public events listing', () => {
     expect(await listed()).toEqual(['Upcoming 0', 'Upcoming 1', 'Upcoming 2']);
   });
 
-  it('upcoming drafts do not use up the 100 slots (organisers can read drafts through RLS on this page)', async () => {
+  it('upcoming drafts do not use up the 100 slots (organizers can read drafts through RLS on this page)', async () => {
     state.rows = [
       ...Array.from({ length: 105 }, (_, i) => ({ ...upcoming(i), title: `Draft ${i}`, status: 'draft' })),
       ...Array.from({ length: 3 }, (_, i) => event({ title: `Published ${i}`, start: NOW.getTime() + (200 + i) * DAY, end: NOW.getTime() + (200 + i) * DAY + HOUR })),
@@ -219,7 +219,7 @@ describe('public events listing: shell by audience', () => {
 
   it.each([
     ['a signed-out visitor', null, {}],
-    ['an organiser', { id: 'u2' }, { isStaff: true }],
+    ['an organizer', { id: 'u2' }, { isStaff: true }],
     ['an attendee whose account is incomplete', { id: 'u3' }, { accountComplete: false }],
   ])('%s keeps the public shell', async (_n, user, over) => {
     state.user = user;

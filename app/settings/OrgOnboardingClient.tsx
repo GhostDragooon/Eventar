@@ -7,6 +7,7 @@
 // Plan: docs/plans/2026-09-16-practitioner-account-creation-plan.md Phase 6.
 
 import { useState, useTransition } from 'react';
+import { NativeSelect } from '@/components/ui/native-select';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -98,17 +99,16 @@ export function OrgOnboardingClient({
           <span className="block font-label-md text-label-md text-on-surface-variant mb-xs">
             Organisation type
           </span>
-          <select
+          <NativeSelect
             value={organisationType}
             onChange={(e) => setOrganisationType(e.target.value)}
             required
-            className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
           >
             <option value="">Select…</option>
             {ORG_TYPES.map((t) => (
               <option key={t.value} value={t.value}>{t.label}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
 
         <div className="block" role="group" aria-labelledby="org-professions-label">
@@ -155,17 +155,16 @@ export function OrgOnboardingClient({
           <span className="block font-label-md text-label-md text-on-surface-variant mb-xs">
             Typical scale
           </span>
-          <select
+          <NativeSelect
             value={scale}
             onChange={(e) => setScale(e.target.value)}
             required
-            className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
           >
             <option value="">Select…</option>
             {SCALES.map((s) => (
               <option key={s.value} value={s.value}>{s.label}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
 
         <div className="grid gap-md sm:grid-cols-2">
@@ -198,8 +197,8 @@ export function OrgOnboardingClient({
         )}
 
         <div className="flex justify-end">
-          <Button type="submit" disabled={pending || !valid}>
-            {pending ? 'Saving…' : 'Save organisation profile'}
+          <Button type="submit" disabled={!valid} pending={pending}>
+            Save organisation profile
           </Button>
         </div>
       </form>

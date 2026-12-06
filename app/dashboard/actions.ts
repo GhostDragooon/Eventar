@@ -10,7 +10,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 type BulkResult = { ok: true; count: number } | { error: string };
 type BulkAction = 'cancel' | 'soft_delete' | 'restore';
 
-const BULK_ROLE_MESSAGE = 'Your role cannot cancel, delete or restore events. Ask an organiser admin or member.';
+const BULK_ROLE_MESSAGE = 'Your role cannot cancel, delete or restore events. Ask an organizer admin or member.';
 // ponytail: 500 is far above any ticked page of events; raise it if bulk-select ever spans more.
 const eventIdsSchema = z.array(z.string().uuid()).max(500);
 

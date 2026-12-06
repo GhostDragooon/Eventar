@@ -100,7 +100,7 @@ export default async function SettingsPage() {
           </>
         ) : (
           <p className="font-body-md text-body-md text-on-surface-variant">
-            Only organiser admins can invite teammates. Ask an admin of your organisation.
+            Only organizer admins can invite teammates. Ask an admin of your organisation.
           </p>
         )}
       </section>

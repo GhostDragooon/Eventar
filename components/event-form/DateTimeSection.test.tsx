@@ -32,7 +32,7 @@ function show(opts: { tz: string; venueTz: string | null; date: string; start: n
 describe('DateTimeSection: what attendees will see', () => {
   beforeEach(() => vi.unstubAllEnvs());
 
-  it('Hong Kong organiser, London venue, winter: 09:00 typed shows as 01:00', () => {
+  it('Hong Kong organizer, London venue, winter: 09:00 typed shows as 01:00', () => {
     show({ tz: 'Asia/Hong_Kong', venueTz: 'Europe/London', date: '2026-12-01', start: 9 * 60 });
     const el = line();
     expect(el).toHaveTextContent(
@@ -55,7 +55,7 @@ describe('DateTimeSection: what attendees will see', () => {
   it.each([
     ['2026-12-01', 'EST', 'GMT-5', '22:00'],
     ['2026-07-01', 'EDT', 'GMT-4', '21:00'],
-  ])('New York organiser, Hong Kong venue (%s)', (date, _name, label, shown) => {
+  ])('New York organizer, Hong Kong venue (%s)', (date, _name, label, shown) => {
     show({ tz: 'America/New_York', venueTz: 'Asia/Hong_Kong', date, start: 9 * 60 });
     expect(line()).toHaveTextContent(
       `You entered 09:00 (America/New_York, ${label}). Attendees will see ${shown} (Asia/Hong_Kong, GMT+8).`,

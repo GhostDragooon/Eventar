@@ -34,7 +34,7 @@ export function PricingComparison({
           )}
         >
           {tier.badge && (
-            <span className={cn('mb-md w-fit rounded-full px-sm py-xs font-label-md text-label-md', tier.highlighted ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface-variant')}>
+            <span className={cn('mb-md w-fit inline-flex items-center h-8 rounded-full px-sm font-label-md text-label-md', tier.highlighted ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface-variant')}>
               {tier.badge}
             </span>
           )}

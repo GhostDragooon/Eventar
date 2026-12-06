@@ -9,6 +9,8 @@
 // Plan: docs/plans/2026-09-16-practitioner-account-creation-plan.md Phase 5.
 
 import { useEffect, useState, useTransition } from 'react';
+import { Abbr } from '@/components/ui/Abbr';
+import { NativeSelect } from '@/components/ui/native-select';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -331,7 +333,7 @@ export function CompleteClient({
         {step === 1 && (
           <SectionCard icon="fact_check" title="Privacy and terms">
             <p className="font-body-md text-body-md text-on-surface-variant m-0">
-              Eventar uses your professional identity to release <abbr title="Continuing medical education">CME</abbr>/<abbr title="Continuing professional development">CPD</abbr> credit for events you attend.
+              Eventar uses your professional identity to release <Abbr term="CME" />/<Abbr term="CPD" /> credit for events you attend.
               By continuing you agree to Eventar using your details for this. The full terms and privacy policy are not published yet. We will show them to you before launch.
             </p>
             <label className="mt-md flex items-start gap-sm cursor-pointer">
@@ -362,16 +364,15 @@ export function CompleteClient({
             <SectionCard icon="badge" title="Identity">
               <div className="grid gap-md md:grid-cols-2">
                 <FieldGroup label="Salutation">
-                  <select
+                  <NativeSelect
                     value={account.salutation ?? ''}
                     onChange={(e) => setAccount((prev) => ({ ...prev, salutation: e.target.value || null }))}
-                    className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
                   >
                     <option value="">—</option>
                     {SALUTATIONS.map((s) => (
                       <option key={s} value={s}>{s}</option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </FieldGroup>
                 <div />
                 <FieldGroup label="First name" required>
@@ -424,26 +425,24 @@ export function CompleteClient({
             <SectionCard icon="work" title="Professional profile">
               <div className="grid gap-md md:grid-cols-2">
                 <FieldGroup label="Profession" required>
-                  <select
+                  <NativeSelect
                     value={profile.profession_code}
                     onChange={(e) =>
                       setProfile((prev) => ({ ...prev, profession_code: e.target.value, specialty_code: '' }))
                     }
                     required
-                    className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
                   >
                     <option value="">Select…</option>
                     {professions.map((p) => (
                       <option key={p.code} value={p.code}>{p.label_en}</option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </FieldGroup>
                 <FieldGroup label="Specialty" required={filteredSpecialties.length > 0}>
-                  <select
+                  <NativeSelect
                     value={profile.specialty_code}
                     onChange={(e) => setProfile((prev) => ({ ...prev, specialty_code: e.target.value }))}
                     disabled={!profile.profession_code || filteredSpecialties.length === 0}
-                    className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base disabled:border-disabled-line disabled:bg-disabled-fill disabled:text-disabled-ink"
                   >
                     <option value="">
                       {filteredSpecialties.length === 0 && profile.profession_code ? 'Not listed yet — use the field below' : 'Select…'}
@@ -451,7 +450,7 @@ export function CompleteClient({
                     {filteredSpecialties.map((s) => (
                       <option key={s.code} value={s.code}>{s.label_en}</option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </FieldGroup>
                 {/* Renders whenever there's nothing to pick from (this
                     profession has no seeded specialties yet — true for
@@ -473,17 +472,16 @@ export function CompleteClient({
                   </FieldGroup>
                 ) : null}
                 <FieldGroup label="Position / rank" required>
-                  <select
+                  <NativeSelect
                     value={profile.position_code}
                     onChange={(e) => setProfile((prev) => ({ ...prev, position_code: e.target.value }))}
                     required={!profile.position_other.trim()}
-                    className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
                   >
                     <option value="">Select…</option>
                     {positions.map((p) => (
                       <option key={p.code} value={p.code}>{p.label_en}</option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </FieldGroup>
                 {profile.position_code === 'other' && (
                   <FieldGroup label="Position (if not listed)" required>
@@ -548,18 +546,17 @@ export function CompleteClient({
                 <form onSubmit={onDeclareLicence} className="flex flex-col gap-md">
                   <div className="grid gap-md md:grid-cols-2">
                     <FieldGroup label="Accrediting body" required>
-                      <select
+                      <NativeSelect
                         value={bodyId}
                         onChange={(e) => setBodyId(e.target.value)}
                         required
                         disabled={licencePending}
-                        className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
                       >
                         <option value="">Select a body…</option>
                         {activeBodies.map((b) => (
                           <option key={b.id} value={b.id}>{b.short_name} — {b.full_name}</option>
                         ))}
-                      </select>
+                      </NativeSelect>
                     </FieldGroup>
                     <FieldGroup label="Licence number" required>
                       <Input

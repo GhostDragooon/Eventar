@@ -94,7 +94,7 @@ export function EmailDeliveryStrip({
         </h3>
         <span
           className={
-            'ml-auto inline-flex items-center gap-xs rounded-full border px-sm py-[0.125rem] font-label-md text-label-md ' +
+            'ml-auto inline-flex items-center gap-xs h-8 rounded-full border px-sm font-label-md text-label-md ' +
             (deliveryLive
               ? 'border-outline-variant text-on-surface-variant'
               : 'border-warning text-warning bg-warning-container')

@@ -1,4 +1,5 @@
 import { SiteShell } from '@/components/shell/SiteShell';
+import { Abbr } from '@/components/ui/Abbr';
 
 export const metadata = {
   title: 'About',
@@ -28,7 +29,7 @@ export default function AboutPage() {
         <header className="mb-xl text-center">
           <h1 className="font-headline-lg text-headline-lg text-on-surface">About Eventar</h1>
           <p className="mt-sm font-body-lg text-body-lg text-on-surface-variant">
-            <abbr title="Continuing professional development">CPD</abbr> infrastructure for regulated professions, based in Hong Kong.
+            <Abbr term="CPD" /> infrastructure for regulated professions, based in Hong Kong.
           </p>
         </header>
         <div className="grid gap-md md:grid-cols-3">

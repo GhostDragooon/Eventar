@@ -23,7 +23,7 @@ describe('DraftSavedBanner', () => {
 
   it('for a role that cannot publish, says what to do instead of offering Review and publish', () => {
     render(<DraftSavedBanner eventId="e1" savedOnLoad canPublish={false} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Draft saved. Publishing needs an organiser admin.');
+    expect(screen.getByRole('status')).toHaveTextContent('Draft saved. Publishing needs an organizer admin.');
     expect(screen.queryByRole('button', { name: 'Review and publish' })).toBeNull();
   });
 
@@ -42,7 +42,7 @@ describe('DraftSavedBanner', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Draft saved.');
   });
 
-  it('Review and publish takes the organiser to the Publish button', () => {
+  it('Review and publish takes the organizer to the Publish button', () => {
     document.body.insertAdjacentHTML('beforeend', '<div id="publish-card"><button id="go">Publish event</button></div>');
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;

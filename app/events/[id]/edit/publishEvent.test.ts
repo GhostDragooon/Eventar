@@ -11,7 +11,7 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth')>()),
   requireStaff: vi.fn(async () => ({
     id: 'staff-1',
-    email: 'organiser@example.com',
+    email: 'organizer@example.com',
     role: mockRole,
     full_name: 'Org Aniser',
     organisation_id: 'org-1',
@@ -43,7 +43,7 @@ describe('publishEvent', () => {
   it.each(['body_admin', 'auditor'] as const)('%s is refused with a plain reason, before the database is asked', async (role) => {
     mockRole = role;
     await expect(publishEvent(EVENT_ID)).resolves.toEqual({
-      error: expect.stringMatching(/can’t publish events\. Ask an organiser admin to publish this draft/i),
+      error: expect.stringMatching(/can’t publish events\. Ask an organizer admin to publish this draft/i),
     });
     expect(rpc).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();

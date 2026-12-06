@@ -32,7 +32,7 @@ describe('PublishConfirmDialog', () => {
     expect(dialog).toHaveTextContent('Details cannot be edited after publishing yet, so check them first.');
   });
 
-  it('publishes only when the organiser confirms', () => {
+  it('publishes only when the organizer confirms', () => {
     const p = setup();
     expect(p.onConfirm).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Publish event' }));
@@ -48,7 +48,7 @@ describe('PublishConfirmDialog', () => {
 
   it('shows progress, ignores a second click, and cannot be dismissed while publishing', () => {
     const p = setup({ pending: true });
-    const btn = screen.getByRole('button', { name: /publishing/i });
+    const btn = screen.getByRole('button', { name: 'Publish event' });
     expect(btn).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(btn);
     expect(p.onConfirm).not.toHaveBeenCalled();

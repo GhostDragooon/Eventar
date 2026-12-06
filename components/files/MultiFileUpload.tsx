@@ -93,8 +93,8 @@ export function MultiFileUpload({
       )}
       {(localError || error) && <p role="alert" className="rounded-control bg-error-container p-md text-on-error-container">{localError || error}</p>}
       <div className="flex justify-end">
-        <Button type="button" disabled={!files.length || pending} onClick={onSubmit}>
-          {pending ? 'Submitting…' : 'Submit files'}
+        <Button type="button" disabled={!files.length} pending={pending} onClick={onSubmit}>
+          Submit files
         </Button>
       </div>
     </section>

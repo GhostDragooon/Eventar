@@ -72,8 +72,8 @@ describe('/login — no session', () => {
     noSession();
     visit('');
     expect(await screen.findByLabelText(/email address/i)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /^organiser log in$/i })).toBeInTheDocument();
-    expect(screen.getByText('Organiser emails only. No access? Contact an admin.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^organizer log in$/i })).toBeInTheDocument();
+    expect(screen.getByText('Organizer emails only. No access? Contact an admin.')).toBeInTheDocument();
     expect(screen.queryByText(/organi[sz]er access only/i)).not.toBeInTheDocument();
     expect(panelHeading()).not.toBeInTheDocument();
     expect(getAccountMenuState).not.toHaveBeenCalled();
@@ -101,12 +101,12 @@ describe('/login — no session', () => {
   });
 
   // Ivan 2026-11-22: the nav has no organiser item at all; the card carries one helper line for a wrong-page visitor.
-  it('has no organiser nav item and no attendee helper line before any failed log-in', async () => {
+  it('has no organizer nav item and no attendee helper line before any failed log-in', async () => {
     noSession();
     visit('');
     await screen.findByLabelText(/email address/i);
     const nav = screen.getByRole('navigation', { name: /primary/i });
-    expect(screen.queryByRole('link', { name: /organisers? log in/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /organi[sz]ers? log in/i })).not.toBeInTheDocument();
     expect(nav.querySelector('[aria-current="page"]')).toBeNull();
     expect(screen.queryByRole('link', { name: /log in as an attendee/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /sign up/i })).not.toBeInTheDocument();
@@ -131,20 +131,20 @@ describe('/login — no session', () => {
   });
 });
 
-describe('/login — signed-in organiser (I2)', () => {
+describe('/login — signed-in organizer (I2)', () => {
   beforeEach(() => {
-    sessionAs('organiser@example.com');
+    sessionAs('organizer@example.com');
     staff(true);
   });
 
-  it('forwards to an organiser ?next= without ever showing the form', async () => {
+  it('forwards to an organizer ?next= without ever showing the form', async () => {
     visit('next=%2Fevents%2Fnew');
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/events/new'));
     expect(emailField()).not.toBeInTheDocument();
     expect(signOut).not.toHaveBeenCalled();
   });
 
-  it('keeps the query string of an organiser destination', async () => {
+  it('keeps the query string of an organizer destination', async () => {
     visit(`next=${encodeURIComponent('/dashboard/manage?tab=drafts')}`);
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/dashboard/manage?tab=drafts'));
   });
@@ -178,8 +178,8 @@ describe('/login — signed-in practitioner (D1)', () => {
     expect(screen.getByText(EMAIL)).toBeInTheDocument();
     // True for any non-organiser session, and says how to become one: the old
     // line claimed a "practitioner account" the visitor may never have made.
-    expect(screen.getByText(/organiser log in is for organiser emails only/i)).toBeInTheDocument();
-    expect(screen.queryByText(/isn’t on an organiser team|staff list|organi[sz]er list/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/organi[sz]er log in is for organizer emails only/i)).toBeInTheDocument();
+    expect(screen.queryByText(/isn’t on an organizer team|staff list|organi[sz]er list/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/a practitioner account/i)).not.toBeInTheDocument();
     // The form and the allowlist notice are hidden while the panel shows.
     expect(emailField()).not.toBeInTheDocument();
@@ -218,7 +218,7 @@ describe('/login — signed-in practitioner (D1)', () => {
     expect(emailField()).not.toBeInTheDocument();
   });
 
-  it('does not treat other organiser paths as an invite (panel still shows)', async () => {
+  it('does not treat other organizer paths as an invite (panel still shows)', async () => {
     visit(`next=${encodeURIComponent('/dashboard')}`);
     expect(await findPanel()).toBeInTheDocument();
     expect(router.replace).not.toHaveBeenCalled();
@@ -236,7 +236,7 @@ describe('/login — signed-in practitioner (D1)', () => {
       expect(screen.getByText(/no access\? contact an admin/i)).toBeInTheDocument();
       expect(container.querySelector('input[name="next"]')).toHaveValue('/events/new');
       // The form heading is back.
-      expect(screen.getByRole('heading', { name: /^organiser log in$/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /^organizer log in$/i })).toBeInTheDocument();
     });
 
     it('moves focus to the form heading so keyboard users are not dropped on the page', async () => {
@@ -244,7 +244,7 @@ describe('/login — signed-in practitioner (D1)', () => {
       visit('');
       fireEvent.click(await screen.findByRole('button', { name: /sign out and use another email/i }));
       await screen.findByLabelText(/email address/i);
-      const heading = screen.getByRole('heading', { name: /^organiser log in$/i });
+      const heading = screen.getByRole('heading', { name: /^organizer log in$/i });
       await waitFor(() => expect(heading).toHaveFocus());
     });
 
@@ -296,7 +296,7 @@ describe('/login — ?error= codes', () => {
   });
 
   // D1: a pasted not_organiser URL with nobody signed in.
-  it('?error=not_organiser with no session shows the form plus the organiser copy', async () => {
+  it('?error=not_organiser with no session shows the form plus the organizer copy', async () => {
     noSession();
     visit('error=not_organiser&next=%2Fevents%2Fnew');
     expect(await screen.findByLabelText(/email address/i)).toBeInTheDocument();
@@ -328,7 +328,7 @@ describe('/login — ?error= codes', () => {
   // form must open on the new URL, neither sit on "Loading…" nor run the session check and redirect again.
   it.each([
     ['no ?next=', '', '/dashboard'],
-    ['a ?next= organiser route', 'next=%2Fevents%2Fnew', '/events/new'],
+    ['a ?next= organizer route', 'next=%2Fevents%2Fnew', '/events/new'],
   ])('a staff redirect bounced back with ?error=multiple_organisations (%s) opens the form with the message', async (_label, query, target) => {
     sessionAs();
     staff(true);
@@ -351,7 +351,7 @@ describe('/login — failures fail visibly (rule 12)', () => {
     getAccountMenuState.mockRejectedValue(new Error('server action failed'));
     visit('next=%2Fevents%2Fnew');
     expect(await screen.findByLabelText(/email address/i)).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent(/could not check your organiser access/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(/could not check your organizer access/i);
     expect(router.replace).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
   });
@@ -363,8 +363,8 @@ describe('/login — failures fail visibly (rule 12)', () => {
     getAccountMenuState.mockResolvedValue({ isStaff: false, accountComplete: false, unlinkedCount: 0, staffUnknown: true });
     visit('next=%2Fevents%2Fnew');
     expect(await screen.findByLabelText(/email address/i)).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent(/could not check your organiser access/i);
-    expect(screen.queryByText(/organiser team/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/could not check your organizer access/i);
+    expect(screen.queryByText(/organi[sz]er team/i)).not.toBeInTheDocument();
     expect(router.replace).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
   });
@@ -394,7 +394,7 @@ describe('/login — failures fail visibly (rule 12)', () => {
     staff(false);
     visit('');
     expect(await findPanel()).toBeInTheDocument();
-    expect(screen.getByText(/you’re signed in\. organiser log in is for organiser emails only/i)).toBeInTheDocument();
+    expect(screen.getByText(/you’re signed in\. organizer log in is for organizer emails only/i)).toBeInTheDocument();
   });
 });
 
@@ -412,7 +412,7 @@ describe('/login — arriving from an invite link', () => {
     expect(screen.getByText(/return you to your invite/i)).toBeInTheDocument();
     expect(screen.queryByText(/organi[sz]er access only/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/contact an admin/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: /^organiser log in$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^organizer log in$/i })).not.toBeInTheDocument();
   });
 
   it('has no organiser-list wording and no helper paragraph under the field', async () => {
@@ -425,7 +425,7 @@ describe('/login — arriving from an invite link', () => {
   it('the "Trouble logging in?" list no longer says only listed organizers can log in', async () => {
     visit(INVITE);
     await screen.findByLabelText(/email address/i);
-    expect(screen.queryByText(/only organiser emails can log in/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/only organizer emails can log in/i)).not.toBeInTheDocument();
     expect(screen.getByText(/your invite link is separate from the log-in link, and works once/i)).toBeInTheDocument();
     // Sign-in links and the invite link are different things; the list says so.
     expect(screen.getByText(/log-in links expire after 15 minutes/i)).toBeInTheDocument();
@@ -437,12 +437,12 @@ describe('/login — arriving from an invite link', () => {
     expect(container.querySelector('input[name="next"]')).toHaveValue('/invite/tok-1');
   });
 
-  it('every other organiser destination keeps the original door copy', async () => {
+  it('every other organizer destination keeps the original door copy', async () => {
     visit('next=%2Fevents%2Fnew');
     // The loading card has a "Log in" heading too, so wait for the form before asserting on it.
     await screen.findByLabelText(/email address/i);
-    expect(screen.getByRole('heading', { name: /^organiser log in$/i })).toBeInTheDocument();
-    expect(screen.getByText('Organiser emails only. No access? Contact an admin.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^organizer log in$/i })).toBeInTheDocument();
+    expect(screen.getByText('Organizer emails only. No access? Contact an admin.')).toBeInTheDocument();
   });
 });
 
@@ -499,11 +499,11 @@ describe('/login — the primary control keeps its text colour', () => {
 // `/invite` and `/invite/` carry no token: they are not an invite, so they must
 // not get the invitee copy or the practitioner forward.
 describe('/login — a bare /invite is not an invite', () => {
-  it.each(['/invite', '/invite/'])('%s signed out shows the ordinary organiser door', async (next) => {
+  it.each(['/invite', '/invite/'])('%s signed out shows the ordinary organizer door', async (next) => {
     noSession();
     visit(`next=${encodeURIComponent(next)}`);
     await screen.findByLabelText(/email address/i);
-    expect(screen.getByRole('heading', { name: /^organiser log in$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^organizer log in$/i })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /log in to accept your invite/i })).not.toBeInTheDocument();
   });
 

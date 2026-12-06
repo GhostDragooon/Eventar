@@ -69,27 +69,27 @@ describe('LandingNav — state-aware attendee-first CTA (shell parity)', () => {
     expect(screen.getByRole('link', { name: /^log in$/i })).toHaveAttribute('href', '/account/sign-in');
   });
 
-  it('attendee view: Upcoming events plus one Log in pill, no separate Organiser link', () => {
+  it('attendee view: Upcoming events plus one Log in pill, no separate Organizer link', () => {
     render(<LandingNav signedIn={false} />);
     expect(screen.getByRole('link', { name: /upcoming events/i })).toHaveAttribute('href', '/events');
-    expect(screen.queryByRole('link', { name: /organisers? log in/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /organi[sz]ers? log in/i })).not.toBeInTheDocument();
     // Ivan 2026-11-22: web nav also carries the footer pages plus About and Plan (hidden on phone by CSS).
     expect(screen.getByRole('link', { name: /^how it works$/i })).toHaveAttribute('href', '/#how-it-works');
     expect(screen.getByRole('link', { name: /^platform$/i })).toHaveAttribute('href', '/#platform');
     expect(screen.getByRole('link', { name: /^about$/i })).toHaveAttribute('href', '/about');
     expect(screen.getByRole('link', { name: /^plan$/i })).toHaveAttribute('href', '/pricing');
-    for (const gone of [/^for organisers$/i, /start an event/i, /^home$/i]) {
+    for (const gone of [/^for organizers$/i, /start an event/i, /^home$/i]) {
       expect(screen.queryByRole('link', { name: gone })).not.toBeInTheDocument();
     }
   });
 
-  it('organiser view: the one pill reads "Organiser log in" and opens /login, no attendee Log in', () => {
+  it('organizer view: the one pill reads "Organizer log in" and opens /login, no attendee Log in', () => {
     render(
       <AudienceProvider initial="organiser">
         <LandingNav signedIn={false} />
       </AudienceProvider>,
     );
-    expect(screen.getByRole('link', { name: /^organiser log in$/i })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: /^organizer log in$/i })).toHaveAttribute('href', '/login');
     expect(screen.queryByRole('link', { name: /^log in$/i })).not.toBeInTheDocument();
     // one button, one page: no two links in the nav open the same href
     // (the brand mark renders twice by design, phone and in-pill, so it is left out)

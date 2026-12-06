@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Abbr } from '@/components/ui/Abbr';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatInTz } from '@/lib/tz';
@@ -209,7 +210,7 @@ export default async function SelfCheckinPage({
     return (
       <Empty
         title="This event isn’t open yet"
-        body="Your registration is valid — the organiser hasn’t published this event yet. Your pass will appear here once they do."
+        body="Your registration is valid — the organizer hasn’t published this event yet. Your pass will appear here once they do."
         signedIn={signedIn}
         isStaff={isStaff}
         accountComplete={accountComplete}
@@ -226,7 +227,7 @@ export default async function SelfCheckinPage({
     return (
       <Empty
         title="This registration was cancelled"
-        body="If you think that’s wrong, please speak to the event organiser — they can re-register you."
+        body="If you think that’s wrong, please speak to the event organizer — they can re-register you."
         signedIn={signedIn}
         isStaff={isStaff}
         accountComplete={accountComplete}
@@ -529,7 +530,7 @@ function CheckedInView({
         </span>
         <h1 className="font-headline-lg text-headline-lg text-on-surface m-0">You’re checked in.</h1>
         {(checkInAt || via) && (
-          <span className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface-container-high font-label-md text-label-md text-on-surface-variant normal-case tracking-normal">
+          <span className="inline-flex items-center gap-xs px-md h-8 rounded-full bg-surface-container-high font-label-md text-label-md text-on-surface-variant normal-case tracking-normal">
             {checkInAt ? `at ${formatInTz(checkInAt, event.timezone)}` : ''}
             {checkInAt && via ? ' · ' : ''}
             {via ?? ''}
@@ -550,7 +551,7 @@ function CheckedInView({
           className="font-body-md text-body-md text-on-success-container bg-success-container border border-success-container rounded-lg px-md py-sm flex items-start gap-sm m-0"
         >
           <Icon name="check_circle" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
-          <span className="flex-1"><abbr title="Continuing medical education">CME</abbr>/<abbr title="Continuing professional development">CPD</abbr> points recorded.</span>
+          <span className="flex-1"><Abbr term="CME" />/<Abbr term="CPD" /> points recorded.</span>
         </p>
       )}
       {creditStatus === 'pending' && (

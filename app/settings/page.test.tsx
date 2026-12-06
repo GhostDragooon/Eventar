@@ -36,6 +36,6 @@ describe('/settings Team card', () => {
   it.each(['organiser_member', 'body_admin', 'auditor'])('%s is told who can invite instead of being sent to a page without the control', async (role) => {
     await open(role);
     expect(screen.queryByRole('link', { name: /Manage team/ })).toBeNull();
-    expect(screen.getByText('Only organiser admins can invite teammates. Ask an admin of your organisation.')).toBeInTheDocument();
+    expect(screen.getByText('Only organizer admins can invite teammates. Ask an admin of your organisation.')).toBeInTheDocument();
   });
 });

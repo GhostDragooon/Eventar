@@ -85,7 +85,7 @@ export function TeamClient({
                   </span>
                 </div>
                 <span
-                  className={`rounded-full px-sm py-[0.125rem] text-label-sm font-semibold ${
+                  className={`inline-flex items-center h-8 rounded-full px-sm text-label-sm font-semibold ${
                     inv.accepted_at
                       ? 'bg-success-container text-on-success-container'
                       : new Date(inv.expires_at) < new Date()
@@ -155,8 +155,8 @@ function InviteLinkGenerator() {
             </SelectContent>
           </Select>
         </div>
-        <Button onClick={generate} disabled={pending}>
-          {pending ? 'Generating…' : 'Generate invite link'}
+        <Button onClick={generate} pending={pending}>
+          Generate invite link
         </Button>
       </div>
 

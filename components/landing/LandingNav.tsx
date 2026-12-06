@@ -35,7 +35,7 @@ export function LandingNav({
     <SiteNav
       className="mx-auto w-[calc(100%-1.875rem)] max-w-[73.125rem]"
       loginHref={organiser ? '/login' : '/account/sign-in'}
-      loginLabel={organiser ? 'Organiser log in' : 'Log in'}
+      loginLabel={organiser ? 'Organizer log in' : 'Log in'}
       signedIn={signedIn ?? false}
       isStaff={isStaff}
       accountComplete={accountComplete}

@@ -2,6 +2,7 @@ import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
+import { Icon } from "@/components/ui/Icon"
 
 // `disabled:text-disabled-ink!` is important on purpose: 14 call sites force their label colour with `text-on-primary!` (tailwind-merge evicts it
 // next to `text-label-md`, see app/error.tsx), and an important label must not survive into the disabled state.
@@ -49,18 +50,31 @@ const buttonVariants = cva(
   }
 )
 
+// `pending` (A10, Ivan's pick A, 2026-12-06): the label stays, a spinner joins it, and the button reads as
+// aria-busy + aria-disabled while it keeps keyboard focus (a natively disabled button drops focus).
 function Button({
   className,
   variant = "default",
   size = "default",
+  pending,
+  disabled,
+  children,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants> & { pending?: boolean }) {
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      disabled={disabled || pending}
+      focusableWhenDisabled={pending ? true : undefined}
+      aria-busy={pending ? true : undefined}
       {...props}
-    />
+    >
+      {pending && (
+        <Icon name="progress_activity" className="animate-spin leading-none text-[calc(1.125rem*var(--text-scale))] motion-reduce:animate-none" />
+      )}
+      {children}
+    </ButtonPrimitive>
   )
 }
 

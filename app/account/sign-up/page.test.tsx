@@ -131,7 +131,7 @@ describe('AttendeeSignUpPage — next', () => {
 });
 
 describe('AttendeeSignUpPage: short card', () => {
-  it('has no eyebrow, guest paragraph, expiry line or organiser cross-link inside the card', async () => {
+  it('has no eyebrow, guest paragraph, expiry line or organizer cross-link inside the card', async () => {
     render(<AttendeeSignUpPage />);
     await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeInTheDocument());
     expect(screen.queryByText(/attendee/i)).not.toBeInTheDocument();

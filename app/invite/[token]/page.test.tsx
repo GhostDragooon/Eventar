@@ -62,13 +62,13 @@ describe('invite page — signed out', () => {
   beforeEach(signedOut);
 
   // M1 of the door-copy user lens: the header pill read "Log in" like the body button but went to the attendee door.
-  it('points the header Log in pill at the same organiser door as the body button', async () => {
+  it('points the header Log in pill at the same organizer door as the body button', async () => {
     render(<InviteAcceptPage />);
     await screen.findByRole('link', { name: /^log in to accept$/i });
     expect(screen.getByRole('link', { name: /^log in$/i })).toHaveAttribute('href', SIGN_IN_HREF);
   });
 
-  it('offers "Log in to accept" through the organiser door, carrying the invite', async () => {
+  it('offers "Log in to accept" through the organizer door, carrying the invite', async () => {
     render(<InviteAcceptPage />);
     const link = await screen.findByRole('link', { name: /^log in to accept$/i });
     expect(link).toHaveAttribute('href', SIGN_IN_HREF);
@@ -155,12 +155,14 @@ describe('invite page — signed in', () => {
     expect(screen.getByRole('button', { name: /^accept invite$/i })).toBeEnabled();
   });
 
-  it('disables the button and says "Joining…" while the action runs', async () => {
+  it('keeps the label, shows busy and ignores clicks while the action runs', async () => {
     let finish!: (value: unknown) => void;
     acceptInvite.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     render(<InviteAcceptPage />);
     fireEvent.click(await acceptButton());
-    expect(await screen.findByRole('button', { name: /joining/i })).toBeDisabled();
+    const busy = await screen.findByRole('button', { name: /^accept invite$/i });
+    await vi.waitFor(() => expect(busy).toHaveAttribute('aria-busy', 'true'));
+    expect(busy).toHaveAttribute('aria-disabled', 'true');
     finish({ orgName: 'Acme Training' });
     expect(await screen.findByRole('heading', { name: /you’re in/i })).toBeInTheDocument();
   });
@@ -183,7 +185,7 @@ describe('invite page — the email already has practitioner data (D3)', () => {
   it('shows the prompt with the email and both choices instead of accepting', async () => {
     await reachPrompt();
     expect(screen.getByText(/invitee@example\.com/)).toBeInTheDocument();
-    expect(screen.getByText(/we recommend signing up for your organiser account with a different email/i)).toBeInTheDocument();
+    expect(screen.getByText(/we recommend signing up for your organizer account with a different email/i)).toBeInTheDocument();
     expect(screen.getByText(/those records stay saved, but you won’t be able to open them/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^use a different email$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^accept with this email anyway$/i })).toBeInTheDocument();

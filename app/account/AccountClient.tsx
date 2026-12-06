@@ -14,6 +14,8 @@
 // /account/profile; claim past events is on /account/claim.
 
 import { useState, useTransition } from 'react';
+import { Abbr } from '@/components/ui/Abbr';
+import { NativeSelect } from '@/components/ui/native-select';
 import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -246,7 +248,7 @@ export function AccountClient({
           id="cme-readiness-heading"
           className="font-label-md text-label-md font-semibold text-on-surface-variant m-0 mb-sm"
         >
-          <abbr title="Continuing medical education">CME</abbr>/<abbr title="Continuing professional development">CPD</abbr> readiness
+          <Abbr term="CME" />/<Abbr term="CPD" /> readiness
         </h2>
         <ul className="flex flex-col m-0 p-0 list-none">
           <ReadinessRow
@@ -343,16 +345,15 @@ export function AccountClient({
         <SectionCard icon="badge" title="Identity">
           <div className="grid gap-md md:grid-cols-2">
             <FieldGroup label="Salutation">
-              <select
+              <NativeSelect
                 value={account.salutation ?? ''}
                 onChange={(e) => set('salutation', e.target.value || null)}
-                className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
               >
                 <option value="">—</option>
                 {SALUTATIONS.map((s) => (
                   <option key={s} value={s}>{s}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </FieldGroup>
             <FieldGroup label="Preferred name">
               <Input
@@ -421,15 +422,14 @@ export function AccountClient({
         <SectionCard icon="translate" title="Display language">
           <div className="max-w-xs">
             <FieldGroup label="Language">
-              <select
+              <NativeSelect
                 value={account.display_language}
                 onChange={(e) => set('display_language', e.target.value as AccountView['display_language'])}
-                className="h-11 w-full min-w-0 rounded-lg border border-outline bg-transparent px-2.5 py-1 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring md:text-base"
               >
                 {LANGUAGES.map((l) => (
                   <option key={l.value} value={l.value}>{l.label}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </FieldGroup>
           </div>
           {/* H8 — set the honest expectation. This preference threads
@@ -482,8 +482,8 @@ export function AccountClient({
               View your History
             </Link>
           </div>
-          <Button type="submit" disabled={pending}>
-            {pending ? 'Saving…' : 'Save changes'}
+          <Button type="submit" pending={pending}>
+            Save changes
           </Button>
         </div>
       </form>

@@ -19,7 +19,7 @@ describe('classifyPath — attendee door', () => {
   });
 });
 
-describe('classifyPath — organiser door', () => {
+describe('classifyPath — organizer door', () => {
   it.each([
     '/dashboard',
     '/dashboard/manage',
@@ -36,7 +36,7 @@ describe('classifyPath — organiser door', () => {
     '/settings/team',
     '/invite/abc123',
     '/login',
-  ])('%s → organiser', (path) => {
+  ])('%s → organizer', (path) => {
     expect(classifyPath(path)).toBe('organiser');
   });
 });
@@ -69,7 +69,7 @@ describe('classifyPath — neutral or unknown routes belong to neither door', ()
 });
 
 describe('classifyPath — /events/new vs /events/<uuid>', () => {
-  it('splits the one organiser route under /events from the attendee event page', () => {
+  it('splits the one organizer route under /events from the attendee event page', () => {
     expect(classifyPath('/events/new')).toBe('organiser');
     expect(classifyPath(`/events/${EVENT}`)).toBe('attendee');
   });
@@ -189,7 +189,7 @@ describe('proxy.ts matcher ↔ classifier drift guard', () => {
     }
   });
 
-  it.each(samples)('gated path %s classifies as organiser', (path) => {
+  it.each(samples)('gated path %s classifies as organizer', (path) => {
     expect(classifyPath(path)).toBe('organiser');
   });
 

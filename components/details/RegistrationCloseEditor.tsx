@@ -62,10 +62,10 @@ export function RegistrationCloseEditor({ eventId, current, readOnly = false }: 
         <Button
           type="button"
           onClick={handleSave}
-          disabled={isPending || !dirty}
+          disabled={!dirty} pending={isPending}
           className="px-md py-xs font-label-md text-label-md"
         >
-          {isPending ? 'Saving…' : 'Save'}
+          Save
         </Button>
         )}
         {value && !readOnly && (

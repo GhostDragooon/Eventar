@@ -109,7 +109,7 @@ export default async function CheckinIndexPage() {
                   <div className="flex items-center gap-sm flex-wrap">
                     <p className="font-title-lg text-title-lg font-semibold text-on-surface truncate">{e.title}</p>
                     {e.lifecycle === 'live' && (
-                      <span className="inline-flex items-center gap-xs px-sm py-[0.1875rem] rounded-full text-label-md font-semibold bg-success-container text-on-success-container shrink-0">
+                      <span className="inline-flex items-center gap-xs px-sm h-8 rounded-full text-label-md font-semibold bg-success-container text-on-success-container shrink-0">
                         <span className="w-[0.375rem] h-[0.375rem] rounded-full bg-[color:var(--success)]" aria-hidden />Live
                       </span>
                     )}

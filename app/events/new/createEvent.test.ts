@@ -18,7 +18,7 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth')>()),
   requireStaff: vi.fn(async () => ({
     id: 'staff-1',
-    email: 'organiser@example.com',
+    email: 'organizer@example.com',
     role: mockRole,
     full_name: 'Org Aniser',
     organisation_id: 'org-1',
@@ -46,7 +46,7 @@ const event = {
   longitude: -122.2007,
 };
 
-const publishRefusal = /can’t publish events\. Nothing was saved\. Save a draft, then ask an organiser admin to publish it/i;
+const publishRefusal = /can’t publish events\. Nothing was saved\. Save a draft, then ask an organizer admin to publish it/i;
 
 beforeEach(() => {
   mockRole = 'organiser_member';
@@ -125,7 +125,7 @@ describe('createEvent — partial success', () => {
 });
 
 const BODY = '11111111-2222-4333-8444-555555555555';
-const accreditationRefusal = /can’t set accreditation\. Nothing was saved\. Remove the accreditation to continue, or ask an organiser admin/i;
+const accreditationRefusal = /can’t set accreditation\. Nothing was saved\. Remove the accreditation to continue, or ask an organizer admin/i;
 
 // Dev-lens 2026-10-02 (MAJOR): set_event_cpd_config accepts only organiser_admin and
 // eventar_staff, yet it runs AFTER the event exists. A member who chose an accrediting
@@ -205,10 +205,10 @@ describe('createEvent: partial success says what happened', () => {
     });
   });
 
-  it('a role refusal (the role changed after the page loaded) points at an organiser admin, never at "this account"', async () => {
+  it('a role refusal (the role changed after the page loaded) points at an organizer admin, never at "this account"', async () => {
     const res = await partial('published', { code: '42501', details: null, message: 'require_active_staff' });
     expect(res).toEqual({
-      error: 'The event was published, but your role can’t set accreditation. Ask an organiser admin to add it from the event page.',
+      error: 'The event was published, but your role can’t set accreditation. Ask an organizer admin to add it from the event page.',
       eventId: 'event-123',
     });
     expect(JSON.stringify(res)).not.toMatch(/this account|require_active_staff/i);

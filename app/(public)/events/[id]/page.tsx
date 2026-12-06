@@ -441,7 +441,7 @@ function PartnerStrip({
   if (hosts.length === 0 && orgs.length === 0) return null;
   return (
     <section
-      aria-label="Hosts and organisers"
+      aria-label="Hosts and organizers"
       className="flex flex-col gap-sm border-t border-outline-variant pt-md"
     >
       {hosts.length > 0 && (

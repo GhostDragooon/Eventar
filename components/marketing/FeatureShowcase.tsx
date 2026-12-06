@@ -28,7 +28,7 @@ export function FeatureShowcase({
   return (
     <section className="grid items-center gap-xl px-grid-margin py-xxl lg:grid-cols-2">
       <div className="space-y-lg">
-        <span className="inline-flex rounded-full bg-primary-container px-sm py-xs font-label-md text-label-md text-on-primary-container">{eyebrow}</span>
+        <span className="inline-flex items-center h-8 rounded-full bg-primary-container px-sm font-label-md text-label-md text-on-primary-container">{eyebrow}</span>
         <div className="space-y-sm">
           <h1 className="font-display text-display text-on-surface">{title}</h1>
           <p className="max-w-2xl font-body-lg text-body-lg text-on-surface-variant">{description}</p>

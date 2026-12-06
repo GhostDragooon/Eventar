@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { Abbr } from '@/components/ui/Abbr';
+import { NativeSelect } from '@/components/ui/native-select';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { CheckIcon, ChevronRightIcon } from 'lucide-react';
@@ -638,16 +640,15 @@ export default function NewEventForm(props: Props) {
             <span className="block font-label-md text-label-md text-on-surface mb-xs">
               Category <span className="text-on-surface-variant normal-case">(optional)</span>
             </span>
-            <select
+            <NativeSelect
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-lg border border-outline bg-surface-container-lowest px-md py-sm font-body-md text-body-md text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring transition-colors"
             >
               <option value="">No category</option>
               <option value="medicine_dentistry">Medicine &amp; dentistry</option>
               <option value="allied_health">Allied health</option>
               <option value="other">Other</option>
-            </select>
+            </NativeSelect>
           </label>
           <PartnersSection
             label="Hosted by"
@@ -756,7 +757,7 @@ export default function NewEventForm(props: Props) {
               </p>
             );
             return (
-              <span className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface-container-high font-label-md text-label-md text-on-surface normal-case tracking-normal">
+              <span className="inline-flex items-center gap-xs px-md h-8 rounded-full bg-surface-container-high font-label-md text-label-md text-on-surface normal-case tracking-normal">
                 Registration window · {w.calendarDays} calendar day{w.calendarDays === 1 ? '' : 's'} · {w.workingDays} working day{w.workingDays === 1 ? '' : 's'}
               </span>
             );
@@ -792,7 +793,7 @@ export default function NewEventForm(props: Props) {
             <span className="mt-sm flex items-start gap-sm rounded-lg bg-warning-container px-md py-sm font-body-md text-body-md text-on-warning-container">
               <Icon name="warning" className="mt-[0.125rem] text-[calc(1.125rem*var(--text-scale))]" />
               <span>
-                On a <abbr title="Continuing professional development">CPD</abbr>-accredited event this posts attendance credit with no staff member present.
+                On a <Abbr term="CPD" />-accredited event this posts attendance credit with no staff member present.
               </span>
             </span>
           </span>
@@ -809,7 +810,7 @@ export default function NewEventForm(props: Props) {
         <FormSection ref={cpdRef} number="7" title="CPD accreditation" optional error={fieldErr?.section === 'cpd' ? fieldErr.message : null}>
           {!canAccredit ? (
             <p className="rounded-lg bg-surface-container-low px-md py-sm font-body-md text-body-md text-on-surface-variant max-w-prose">
-              Your role can’t set accreditation. You can still create the event without it and ask an organiser admin to add it later.
+              Your role can’t set accreditation. You can still create the event without it and ask an organizer admin to add it later.
             </p>
           ) : props.cpdBodiesUnavailable ? (
             <p className="rounded-lg bg-error-container px-md py-sm font-body-md text-body-md text-on-error-container max-w-prose">
@@ -828,11 +829,11 @@ export default function NewEventForm(props: Props) {
                 <span className="block font-body-md text-body-md text-on-surface-variant mt-xs">
                   Attendees with a verified licence from this body earn credit automatically when they check in.
                 </span>
-                <select
+                <NativeSelect
                   name="cpdBodyId"
                   value={cpdBodyId}
                   onChange={(e) => setCpdBodyId(e.target.value)}
-                  className="mt-xs w-full rounded-lg border border-outline bg-surface px-md py-sm text-body-md text-on-surface"
+                  className="mt-xs"
                 >
                   <option value="">Not accredited</option>
                   {props.cpdBodies.map((b) => (
@@ -840,7 +841,7 @@ export default function NewEventForm(props: Props) {
                       {b.short_name ? `${b.short_name} — ${b.full_name}` : b.full_name}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
               <label className="block">
                 <span className="block font-body-lg text-body-lg text-on-surface">CPD hours</span>
@@ -930,7 +931,7 @@ export default function NewEventForm(props: Props) {
 
       {!isEdit && !canPublish && (
         <p className="font-body-md text-body-md text-on-surface-variant">
-          Your role can’t publish events. Save a draft and ask an organiser admin to publish it.
+          Your role can’t publish events. Save a draft and ask an organizer admin to publish it.
         </p>
       )}
       {!isEdit && canPublish && confirmFacts && (

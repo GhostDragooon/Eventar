@@ -11,7 +11,7 @@ import { isoInTz, resolveViewerTz } from '@/lib/tz';
 import { headers } from 'next/headers';
 import { slugifyTitle } from '@/lib/slugify';
 
-const PUBLISH_ROLE_REFUSED = "Your role can’t publish events. Ask an organiser admin to publish this draft.";
+const PUBLISH_ROLE_REFUSED = "Your role can’t publish events. Ask an organizer admin to publish this draft.";
 
 // `stale`: the event is no longer a current draft, so the page the organiser is looking at is out of date.
 type PublishResult = { ok: true } | { error: string; stale?: true };

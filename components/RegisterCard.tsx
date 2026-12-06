@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useTransition } from 'react';
+import { Abbr } from '@/components/ui/Abbr';
 import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -135,7 +136,7 @@ export default function RegisterCard({
     const deliveryCopy = successDeliveryCopy(state.emailDelivery, state.email, isStaff);
     return (
       <Section>
-        <span className="font-label-md text-label-md px-sm py-xs rounded-full inline-flex items-center gap-sm bg-success-container text-on-success-container border border-transparent self-start">
+        <span className="font-label-md text-label-md px-sm h-8 rounded-full inline-flex items-center gap-sm bg-success-container text-on-success-container border border-transparent self-start">
           <Icon name="check_circle" className="text-[calc(0.875rem*var(--text-scale))]" />
           {isStaff ? 'Guest registered' : 'You are registered'}
         </span>
@@ -324,7 +325,7 @@ export default function RegisterCard({
             <Link href={signInHref} className="text-primary-ink hover:underline font-semibold">
               Log in or sign up
             </Link>{' '}
-            to release <abbr title="Continuing medical education">CME</abbr>/<abbr title="Continuing professional development">CPD</abbr> points at accredited events.
+            to release <Abbr term="CME" />/<Abbr term="CPD" /> points at accredited events.
           </span>
         </p>
       )}

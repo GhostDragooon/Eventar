@@ -736,7 +736,7 @@ describe('NewEventForm — check-in mode (self-serve)', () => {
     expect(toggle).not.toBeChecked();
   });
 
-  it('sends self_serve: true once the organiser turns the toggle on', async () => {
+  it('sends self_serve: true once the organizer turns the toggle on', async () => {
     const submit = vi.fn<(p: SubmitPayload) => Promise<{ ok: true }>>(async () => ({ ok: true }));
     render(
       <NewEventForm
@@ -781,7 +781,7 @@ describe('NewEventForm — check-in mode (self-serve)', () => {
       .toEqual({ staff: true, self_serve: true });
   });
 
-  it('tells the organiser what self-serve actually does, not just that it is on', () => {
+  it('tells the organizer what self-serve actually does, not just that it is on', () => {
     render(<NewEventForm mode="create" submit={vi.fn(async () => ({ ok: true as const }))} cpdBodies={[]} cpdBodiesUnavailable={false} />);
     // Consequence-bearing copy: the pass page gains a button, staff scanning
     // is unaffected, and on an accredited event this posts credit unattended.
@@ -815,7 +815,7 @@ describe('NewEventForm — create mode, publishing role and the saved-event link
     render(<NewEventForm {...createProps} canPublish={false} submit={vi.fn(async () => ({ ok: true as const }))} />);
     expect(screen.queryByRole('button', { name: /publish event/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /save draft/i })).toBeInTheDocument();
-    expect(screen.getByText(/your role can’t publish events\. save a draft and ask an organiser admin to publish it\./i)).toBeInTheDocument();
+    expect(screen.getByText(/your role can’t publish events\. save a draft and ask an organizer admin to publish it\./i)).toBeInTheDocument();
   });
 
   // One primary action per card (D16). With Publish hidden, Save draft is the only
@@ -1443,7 +1443,7 @@ describe('NewEventForm: a partner link that is not a web address', () => {
         initialEvent={{
           ...initialEvent,
           hosted_by: [{ name: 'Good Host', url: 'https://good.example' }, { name: 'Bad Host', url: 'partner.example' }],
-          organized_by: [{ name: 'Bad Organiser', url: 'ftp://files.example' }],
+          organized_by: [{ name: 'Bad Organizer', url: 'ftp://files.example' }],
         }}
         initialBlocks={initialBlocks}
         submit={submit}

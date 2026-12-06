@@ -266,7 +266,7 @@ describe('resolveValues: event and attendance', () => {
     expect((await go('Asia/Hong_Kong')).values).toEqual({ f0: '11/03/2026', f1: '11/03/2026' });
     expect((await go('America/New_York')).values).toEqual({ f0: '10/03/2026', f1: '10/03/2026' });
   });
-  it('organiser name keeps the non-blank names; none or a non-array gives null', async () => {
+  it('organizer name keeps the non-blank names; none or a non-array gives null', async () => {
     const go = (organized_by: unknown) =>
       run(mapOf('event.organiser_name'), { registrationId: REG, self: { user: confirmed, tables }, reader: { tables: { events: ok({ ...eventRow, organized_by }) } } });
     expect((await go([{ name: ' A ' }, { name: '' }, { name: 5 }, {}, null, { name: 'B' }])).values).toEqual({ f0: 'A, B' });

@@ -13,7 +13,7 @@ export function SignOutAction({ signOut }: { signOut: () => Promise<string | nul
       <Button
         type="button"
         variant="outline"
-        disabled={pending}
+        pending={pending}
         onClick={() =>
           startTransition(async () => {
             setError(null);
@@ -23,7 +23,7 @@ export function SignOutAction({ signOut }: { signOut: () => Promise<string | nul
         className="font-label-md text-label-md"
       >
         <Icon name="logout" className="mr-xs align-middle text-[calc(0.875rem*var(--text-scale))]" />
-        {pending ? 'Signing out…' : 'Sign out'}
+        Sign out
       </Button>
       {error && (
         <p role="alert" className="mt-sm font-body-md text-body-md text-error m-0">

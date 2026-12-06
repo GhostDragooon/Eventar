@@ -232,7 +232,7 @@ describe('RegisterCard — self-serve walk-in orchestration', () => {
 // card's job is to say so honestly: one static line instead of the signed-in
 // attribution + claim nudge, which both describe an attendee account the
 // organiser does not have.
-describe('RegisterCard — organiser (staff) session (D2)', () => {
+describe('RegisterCard — organizer (staff) session (D2)', () => {
   const D2_LINE = "You’re signed in as an organiser. This creates a guest registration.";
   // What the page passes for a staff session: signedIn stays true (a session
   // exists), no prefill, and — if the count were ever non-zero — the nudge.
@@ -250,7 +250,7 @@ describe('RegisterCard — organiser (staff) session (D2)', () => {
     expect(screen.queryByText(/registering as/i)).not.toBeInTheDocument();
   });
 
-  it('never shows "Registering as …" even after the organiser types a colleague into the form', () => {
+  it('never shows "Registering as …" even after the organizer types a colleague into the form', () => {
     render(<RegisterCard {...staffProps} />);
     fireEvent.change(screen.getByRole('textbox', { name: /full name/i }), { target: { value: 'Alice Wong' } });
     fireEvent.change(screen.getByRole('textbox', { name: /email/i }), { target: { value: 'alice@work.com' } });
@@ -281,7 +281,7 @@ describe('RegisterCard — organiser (staff) session (D2)', () => {
   // Found by the live backtest (2026-10-01): the success card was written for
   // the attendee ("your personal check-in pass", "this browser tab is your
   // proof of registration") and an organiser registering a guest was shown it.
-  it('after registering a guest, speaks to the organiser, not as the attendee', async () => {
+  it('after registering a guest, speaks to the organizer, not as the attendee', async () => {
     render(<RegisterCard {...staffProps} />);
     fireEvent.change(screen.getByRole('textbox', { name: /full name/i }), { target: { value: 'Alice Wong' } });
     fireEvent.change(screen.getByRole('textbox', { name: /email/i }), { target: { value: 'alice@work.com' } });
@@ -303,7 +303,7 @@ describe('RegisterCard — organiser (staff) session (D2)', () => {
     expect(screen.queryByText(/guest registered/i)).not.toBeInTheDocument();
   });
 
-  it('is staff-only: an attendee session never sees the organiser line', () => {
+  it('is staff-only: an attendee session never sees the organizer line', () => {
     render(
       <RegisterCard
         {...baseProps}
@@ -324,7 +324,7 @@ describe('RegisterCard — organiser (staff) session (D2)', () => {
 // Band 1 review F10 + F7: after registering a guest the card did not say who was
 // registered, offered no way to register the next person, and left keyboard
 // focus on <body>.
-describe('RegisterCard — success card (organiser) follow-through', () => {
+describe('RegisterCard — success card (organizer) follow-through', () => {
   const staffProps = {
     ...baseProps,
     lifecycle: 'registering' as const,
@@ -374,14 +374,14 @@ describe('RegisterCard — success card (organiser) follow-through', () => {
   // The organiser is typing someone else's details; a browser offering the
   // organiser's own name there is a wrong-person registration waiting to happen.
   // The fields describe the guest, not the person at the keyboard (user-lens round 2, m5).
-  it('asks for the guest, not "your" name, when an organiser is typing', () => {
+  it('asks for the guest, not "your" name, when an organizer is typing', () => {
     render(<RegisterCard {...staffProps} />);
     expect(screen.getByPlaceholderText("Guest’s name")).toBeInTheDocument();
     expect(screen.getByPlaceholderText('guest@example.com')).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('Your name')).not.toBeInTheDocument();
   });
 
-  it('turns browser autofill off for an organiser and on for an attendee', () => {
+  it('turns browser autofill off for an organizer and on for an attendee', () => {
     const { unmount } = render(<RegisterCard {...staffProps} />);
     expect(screen.getByRole('textbox', { name: /full name/i })).toHaveAttribute('autocomplete', 'off');
     expect(screen.getByRole('textbox', { name: /email/i })).toHaveAttribute('autocomplete', 'off');
@@ -415,7 +415,7 @@ describe('RegisterCard — the last seat', () => {
     expect(screen.queryByRole('heading', { name: /at capacity/i })).not.toBeInTheDocument();
   });
 
-  it('keeps the organiser success card (echo and "Register another guest") too', async () => {
+  it('keeps the organizer success card (echo and "Register another guest") too', async () => {
     const rendered = render(<RegisterCard {...props} signedIn isStaff />);
     await register(rendered);
     rendered.rerender(<RegisterCard {...props} signedIn isStaff currentCount={5} />);
@@ -425,7 +425,7 @@ describe('RegisterCard — the last seat', () => {
     expect(screen.getByRole('button', { name: /register another guest/i })).toBeInTheDocument();
   });
 
-  it('says "At capacity" once the organiser moves on to the next guest, because there is no seat left', async () => {
+  it('says "At capacity" once the organizer moves on to the next guest, because there is no seat left', async () => {
     const rendered = render(<RegisterCard {...props} signedIn isStaff />);
     await register(rendered);
     rendered.rerender(<RegisterCard {...props} signedIn isStaff currentCount={5} />);
@@ -542,7 +542,7 @@ describe('RegisterCard — account prompt on the success card (FR-003)', () => {
     expect(screen.queryByRole('link', { name: /^sign up$/i })).not.toBeInTheDocument();
   });
 
-  it('organiser: no account prompt at all, and the organiser line stays (even if the session email were passed in)', async () => {
+  it('organiser: no account prompt at all, and the organizer line stays (even if the session email were passed in)', async () => {
     render(<RegisterCard {...props} signedIn isStaff defaultEmail="alice@work.com" />);
     await registerAs('alice@work.com', true);
 

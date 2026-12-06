@@ -95,13 +95,13 @@ describe('PublicShell — state-aware right-side CTA (SiteShell parity)', () => 
 });
 
 // Ivan 2026-11-22: the landing pill separates the paths; no organiser door in the nav.
-describe('PublicShell: no organiser door in the nav', () => {
-  it('shows no organiser link for a signed-out or a signed-in visitor', () => {
+describe('PublicShell: no organizer door in the nav', () => {
+  it('shows no organizer link for a signed-out or a signed-in visitor', () => {
     const { unmount } = render(<PublicShell>content</PublicShell>);
-    expect(screen.queryByRole('link', { name: /organisers?/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /organi[sz]ers?/i })).not.toBeInTheDocument();
     unmount();
     render(<PublicShell signedIn accountComplete>content</PublicShell>);
-    expect(screen.queryByRole('link', { name: /organisers?/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /organi[sz]ers?/i })).not.toBeInTheDocument();
   });
 });
 

@@ -175,8 +175,8 @@ function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
           />
         </label>
         <div className="flex justify-end">
-          <Button type="submit" disabled={pending || !newEmail.trim()}>
-            {pending ? 'Sending…' : 'Send confirmation'}
+          <Button type="submit" disabled={!newEmail.trim()} pending={pending}>
+            Send confirmation
           </Button>
         </div>
       </form>

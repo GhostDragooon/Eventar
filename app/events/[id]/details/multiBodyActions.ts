@@ -37,7 +37,7 @@ async function accreditationStaff(): Promise<{ id: string } | { error: string }>
   const staff = await actingStaffId();
   if ('error' in staff) return staff;
   if (!canSetAccreditation(staff.role)) {
-    return { error: 'Your role can’t set accreditation. Ask an organiser admin to add or change it.' };
+    return { error: 'Your role can’t set accreditation. Ask an organizer admin to add or change it.' };
   }
   return staff;
 }

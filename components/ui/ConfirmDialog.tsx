@@ -79,10 +79,10 @@ export function ConfirmDialog({
             ref={confirmRef}
             type="button"
             onClick={onConfirm}
-            disabled={pending || confirmDisabled}
+            disabled={confirmDisabled} pending={pending}
             className={cn('px-lg', tone === 'danger' && 'bg-error text-on-error hover:bg-error/90')}
           >
-            {pending ? 'Working…' : confirmLabel}
+            {confirmLabel}
           </Button>
         </div>
       </div>

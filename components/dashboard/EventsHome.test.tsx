@@ -335,7 +335,7 @@ describe('EventsHome', () => {
       fireEvent.click(screen.getByRole('button', { name: button }));
       const dialog = screen.getByRole('dialog');
       expect(dialog).toHaveTextContent(`You can’t ${verb} “Colleague talk”.`);
-      expect(dialog).toHaveTextContent('Unselect it, or ask an organiser admin.');
+      expect(dialog).toHaveTextContent('Unselect it, or ask an organizer admin.');
       const go = within(dialog).getByRole('button', { name: verb === 'cancel' ? 'Cancel 2 events' : 'Delete 2 events' });
       expect(go).toBeDisabled();
       fireEvent.click(go);
@@ -348,7 +348,7 @@ describe('EventsHome', () => {
     it('read-only role: bulk Delete and Cancel are disabled with the reason; Export CSV stays live', () => {
       renderManage([event({ id: 'a1', title: 'Mine' })], { canCreate: false });
       fireEvent.click(screen.getByLabelText('Select Mine'));
-      const why = screen.getByText('Your role can’t delete or cancel events. Ask an organiser admin or member.');
+      const why = screen.getByText('Your role can’t delete or cancel events. Ask an organizer admin or member.');
       for (const name of ['Delete', 'Cancel']) {
         const b = screen.getByRole('button', { name });
         expect(b).toBeDisabled();
@@ -360,7 +360,7 @@ describe('EventsHome', () => {
 
     it('read-only role in Deleted: every Restore (row and bar) is disabled, and the reason shows before anything is ticked', () => {
       renderManage([event({ id: 'd1', title: 'Gone', deleted: true })], { canCreate: false, initialTab: 'deleted' });
-      const why = screen.getByText('Your role can’t restore events. Ask an organiser admin or member.');
+      const why = screen.getByText('Your role can’t restore events. Ask an organizer admin or member.');
       const rowRestore = screen.getAllByRole('button', { name: 'Restore' });
       expect(rowRestore).toHaveLength(1);
       expect(rowRestore[0]).toBeDisabled();
@@ -635,7 +635,7 @@ describe('EventsHome', () => {
       expect(screen.queryByRole('link', { name: /new event/i })).toBeNull();
       const btn = screen.getByRole('button', { name: /new event/i });
       expect(btn).toBeDisabled();
-      expect(screen.getByText('Your role can’t create events. Ask an organiser admin or member.')).toBeInTheDocument();
+      expect(screen.getByText('Your role can’t create events. Ask an organizer admin or member.')).toBeInTheDocument();
     });
 
     it('a member still gets the New event link', () => {

@@ -122,7 +122,7 @@ export default async function LandingPage() {
         <FeatureBand
           id="for-organisers"
           audience="organiser"
-          title="What it changes for an organiser"
+          title="What it changes for an organizer"
           sub="Three things that stop being your problem."
         />
       </main>

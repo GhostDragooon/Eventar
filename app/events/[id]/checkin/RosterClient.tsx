@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Abbr } from '@/components/ui/Abbr';
 import { supabaseBrowser } from '@/lib/supabase/browser';
 import { checkDoorSession } from '@/lib/doorSession';
 import { formatInTz } from '@/lib/tz';
@@ -290,7 +291,7 @@ export default function RosterClient({
 
       {eligibilityUnavailable && canCheckIn && (
         <p className="mb-md rounded-lg bg-warning-container px-md py-sm font-body-md text-body-md text-on-warning-container">
-          <abbr title="Continuing professional development">CPD</abbr> eligibility couldn’t be checked just now, so this roster isn’t showing which attendees will
+          <Abbr term="CPD" /> eligibility couldn’t be checked just now, so this roster isn’t showing which attendees will
           earn a credit. Check-in still works normally and credits post as usual &mdash; only the warnings are missing.
         </p>
       )}
@@ -546,11 +547,11 @@ function WalkInDialog({
         )}
         <Button
           type="submit"
-          disabled={submitting || closedMessage != null || missing != null}
+          disabled={closedMessage != null || missing != null} pending={submitting}
           aria-describedby={missing && !closedMessage ? 'walkin-why' : undefined}
           className="self-start px-md py-sm font-label-md text-label-md"
         >
-          {submitting ? 'Registering…' : 'Register & check in'}
+          Register & check in
         </Button>
       </form>
     </div>

@@ -39,7 +39,7 @@ describe('/checkin — pick an event to run the door', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("lists only the signed-in organiser's own organisation's events", async () => {
+  it("lists only the signed-in organizer's own organisation's events", async () => {
     h.staff = staff('organiser_admin', 'org-a');
     const hrefs = hrefsOf(await treeOf(() => CheckinIndexPage()));
     expect(hrefs).toContain('/events/ev-a-live/checkin');

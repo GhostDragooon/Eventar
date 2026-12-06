@@ -45,8 +45,8 @@ export function DestructiveDialog({
           <Button type="button" variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button type="button" variant="destructive" disabled={!accepted || pending} onClick={onConfirm}>
-            {pending ? 'Working…' : 'Confirm'}
+          <Button type="button" variant="destructive" disabled={!accepted} pending={pending} onClick={onConfirm}>
+            Confirm
           </Button>
         </>
       }

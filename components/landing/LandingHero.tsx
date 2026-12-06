@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { Audience } from './AudienceExperience';
 import { LedgerWindow } from './LedgerWindow';
 import { SALES_HREF } from '@/lib/sales';
+import { nextTab } from '@/lib/tabKeys';
 
 /**
  * Landing hero — ported from the approved design artifact
@@ -66,7 +67,7 @@ const COPY = {
     ctas: [{ label: 'Sign up', href: '/account/sign-up' }],
   },
   organiser: {
-    chip: 'For organisers & training providers',
+    chip: 'For organizers & training providers',
     head: ['Run the event,', 'not the admin behind it.'],
     sub: 'Publish to practitioners looking for accredited hours, keep accreditation configuration in one place, and let attendance and points fall out of the check-in itself.',
     // 2026-11-21 (Ivan, one button one page): organisers have no page of their own
@@ -124,25 +125,26 @@ export function LandingHero({
               <button
                 key={k}
                 type="button"
+                id={`aud-tab-${k}`}
                 role="tab"
+                // A14 (Ivan's pick B, 2026-12-06): one Tab stop for the pill, arrow keys switch audience.
+                tabIndex={aud === k ? 0 : -1}
                 aria-selected={aud === k}
+                aria-controls="aud-panel"
                 onClick={() => onAudienceChange(k)}
+                onKeyDown={(e) => {
+                  const next = nextTab(['practitioner', 'organiser'] as const, k, e.key);
+                  if (next) {
+                    e.preventDefault();
+                    onAudienceChange(next);
+                    document.getElementById(`aud-tab-${next}`)?.focus();
+                  }
+                }}
                 className={`relative z-[1] whitespace-nowrap rounded-full px-[0.875rem] py-[0.625rem] text-label-md font-semibold transition-colors sm:px-[1.375rem] sm:text-body-sm ${
                   aud === k ? 'text-on-primary' : 'text-on-surface-variant'
                 }`}
               >
-                {/* "Organiser or training provider" overflows 375px at the
-                    artifact's padding. Shortened below sm rather than letting
-                    the pill scroll the page sideways; the full phrase returns
-                    as soon as there is room for it. */}
-                {k === 'practitioner' ? (
-                  'Attendee'
-                ) : (
-                  <>
-                    <span className="sm:hidden">Organiser</span>
-                    <span className="hidden sm:inline">Organiser or training provider</span>
-                  </>
-                )}
+                {k === 'practitioner' ? 'Attendee' : 'Organizer'}
               </button>
             ))}
           </div>
@@ -157,8 +159,8 @@ export function LandingHero({
             columns keeps the chip/headline start position fixed regardless
             of how many lines the copy underneath it wraps to. */}
         <div className="mt-xl grid items-start gap-xl text-center lg:grid-cols-2 lg:text-left">
-          <div className="hero-copy">
-            <span className="inline-flex items-center gap-sm rounded-full border border-outline-variant bg-surface-container-lowest px-md py-[0.3125rem] text-label-md font-semibold text-on-surface-variant">
+          <div className="hero-copy" id="aud-panel" role="tabpanel" aria-labelledby={`aud-tab-${aud}`}>
+            <span className="inline-flex items-center gap-sm h-8 rounded-full border border-outline-variant bg-surface-container-lowest px-md text-label-md font-semibold text-on-surface-variant">
               <span className="h-[0.375rem] w-[0.375rem] rounded-full bg-primary" aria-hidden />
               {c.chip}
             </span>

@@ -172,7 +172,7 @@ describe('walkInRegisterAndCheckIn', () => {
     mockEventSelect({ id: EVENT_ID, title: 'Test', status: 'published', max_attendees: null, organisation_id: ORG_ID, created_by: 'staff-1', deleted_at: null, ...LIVE_TIMES });
 
     await expect(walkInRegisterAndCheckIn(validInput)).resolves.toEqual({
-      error: 'Your role cannot check people in. Ask an organiser admin, organiser member or body admin.',
+      error: 'Your role cannot check people in. Ask an organizer admin, organizer member or body admin.',
     });
     expect(mockFrom).toHaveBeenCalledTimes(1); // the event read only: no registrations insert, no email_log
   });
@@ -254,7 +254,7 @@ describe('walkInRegisterAndCheckIn', () => {
     await expect(walkInRegisterAndCheckIn(validInput)).resolves.toEqual({ error: SIGNED_OUT });
   });
 
-  it('the rejection that signed the organiser out says so, not "please wait"', async () => {
+  it('the rejection that signed the organizer out says so, not "please wait"', async () => {
     mockRateLimitBySession.mockResolvedValueOnce({ allowed: false, retryAfterMs: 1000, firstRejection: true, sessionRevoked: true });
     await expect(walkInRegisterAndCheckIn(validInput)).resolves.toEqual({ error: SIGNED_OUT });
   });

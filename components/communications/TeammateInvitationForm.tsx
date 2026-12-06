@@ -59,7 +59,7 @@ export function TeammateInvitationForm({
         <label htmlFor={messageId} className="text-on-surface">Message <span className="text-on-surface-variant">Optional</span></label>
         <Textarea id={messageId} value={draft.message} onChange={(event) => setDraft({ ...draft, message: event.target.value })} rows={4} />
       </div>
-      <Button type="submit" disabled={pending}>{pending ? 'Sending…' : 'Send invitation'}</Button>
+      <Button type="submit" pending={pending}>Send invitation</Button>
       {status && (
         <p role={status.kind === 'error' ? 'alert' : 'status'} className={status.kind === 'error' ? 'rounded-control bg-error-container p-md text-on-error-container' : 'rounded-control bg-success-container p-md text-on-success-container'}>
           {status.message}

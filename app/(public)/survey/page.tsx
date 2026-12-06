@@ -46,7 +46,7 @@ export default async function SurveyPage({
             icon="error"
             title="Code not recognised"
             card
-            body="Please use the survey link we emailed you, or ask the event organiser for help."
+            body="Please use the survey link we emailed you, or ask the event organizer for help."
           />
         </PageWrap>
       </PublicShell>
@@ -106,7 +106,7 @@ export default async function SurveyPage({
             icon="error"
             title="Code not recognised"
             card
-            body="Please use the survey link we emailed you, or ask the event organiser for help."
+            body="Please use the survey link we emailed you, or ask the event organizer for help."
           />
         </PageWrap>
       </PublicShell>
@@ -126,7 +126,7 @@ export default async function SurveyPage({
             icon="error"
             title="Code not recognised"
             card
-            body="Please use the survey link we emailed you, or ask the event organiser for help."
+            body="Please use the survey link we emailed you, or ask the event organizer for help."
           />
         </PageWrap>
       </PublicShell>

@@ -29,7 +29,7 @@ export function LedgerWindow() {
             label a visitor arriving from the hero could mistake it for their
             own live record — LedgerWindow reads as an app screenshot. Chip goes
             in the chrome bar so it survives even a first-glance skim. */}
-        <span className="ml-auto rounded-full bg-surface-container-high px-[0.4375rem] py-[0.0625rem] text-label-md font-semibold text-on-surface-variant">
+        <span className="ml-auto inline-flex items-center h-8 rounded-full bg-surface-container-high px-[0.4375rem] text-label-md font-semibold text-on-surface-variant">
           Sample
         </span>
       </div>
@@ -41,7 +41,7 @@ export function LedgerWindow() {
             The row list is unchanged; only the header + counter change. */}
         <div className="flex items-baseline justify-between gap-sm">
           <h2 className="text-body-lg font-semibold text-on-surface">Your Eventar record</h2>
-          <span className="rounded-full bg-primary-fixed px-sm py-[0.125rem] text-label-md font-semibold text-primary-ink">
+          <span className="inline-flex items-center h-8 rounded-full bg-primary-fixed px-sm text-label-md font-semibold text-primary-ink">
             3 events
           </span>
         </div>

@@ -5,6 +5,7 @@
 // that distinguishes "we linked N" from "nothing to link".
 
 import { useState, useTransition } from 'react';
+import { Abbr } from '@/components/ui/Abbr';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { claimMyRegistrations } from '../actions';
@@ -71,7 +72,7 @@ export function ClaimClient({
             </h2>
             <p className="font-body-md text-body-md text-on-surface-variant mt-xs">
               Registrations you made as a guest move to this account, so held{' '}
-              <abbr title="Continuing medical education">CME</abbr>/<abbr title="Continuing professional development">CPD</abbr> points can release.
+              <Abbr term="CME" />/<Abbr term="CPD" /> points can release.
             </p>
           </div>
         </div>
@@ -139,8 +140,8 @@ export function ClaimClient({
           >
             Back to account
           </Link>
-          <Button type="button" onClick={onClaim} disabled={pending || !emailVerified}>
-            {pending ? 'Linking…' : 'Link past registrations'}
+          <Button type="button" onClick={onClaim} disabled={!emailVerified} pending={pending}>
+            Link past registrations
           </Button>
         </div>
       </section>

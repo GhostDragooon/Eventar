@@ -54,10 +54,9 @@ export function PublishConfirmDialog({
               type="button"
               className="px-md font-label-md text-label-md text-on-primary!"
               onClick={() => { if (!pending) onConfirm(); }}
-              disabled={pending}
-              focusableWhenDisabled
+              pending={pending}
             >
-              {pending ? 'Publishing…' : 'Publish event'}
+              Publish event
             </Button>
           )}
         </>
