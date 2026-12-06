@@ -108,8 +108,8 @@ export function EmailDeliveryStrip({
           Email is off on this server. New sends record as stalled.
         </p>
       )}
-      <div className="mt-sm overflow-x-auto">
-        <table className="w-full text-body-sm">
+      <div tabIndex={0} role="region" aria-label="Email delivery by purpose" className="mt-sm overflow-x-auto">
+        <table aria-label="Email delivery by purpose" className="w-full text-body-sm">
           <thead>
             <tr className="record-head text-label-md text-on-surface-variant">
               <th scope="col" className="text-left font-normal pr-xs sm:pr-md">Purpose</th>

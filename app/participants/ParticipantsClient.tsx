@@ -66,8 +66,8 @@ export function ParticipantsClient({ participants }: { participants: Participant
           description={search ? 'Try another name or email.' : 'People appear after their first registration.'}
         />
       ) : (
-      <div className="overflow-x-auto rounded-card border border-outline-variant shadow-sm">
-        <table className="w-full text-left max-lg:table-fixed">
+      <div tabIndex={0} role="region" aria-label="Participants" className="overflow-x-auto rounded-card border border-outline-variant shadow-sm">
+        <table aria-label="Participants" className="w-full text-left max-lg:table-fixed">
           <thead>
             <tr className="record-head border-b border-outline-variant bg-surface-container-lowest">
               <th className="px-sm sm:px-md font-label-md text-label-md text-on-surface-variant max-lg:w-[60%]">Name</th>

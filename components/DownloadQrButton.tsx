@@ -39,7 +39,8 @@ export default function DownloadQrButton({ eventId }: { eventId: string }) {
 
   return (
     <div className="space-y-2">
-      <Button type="button" onClick={onClick} disabled={isLoading}>
+      <Button type="button" onClick={onClick} disabled={isLoading} className="gap-xs">
+        <Icon name="download" className="text-[calc(1.125rem*var(--text-scale))]" />
         {isLoading ? 'Preparing…' : 'Download QR'}
       </Button>
       {errorMessage && (

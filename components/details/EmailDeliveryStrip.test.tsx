@@ -86,3 +86,14 @@ describe('EmailDeliveryStrip', () => {
     expect(cellValue('Confirmation', 0)).toBe('1');
   });
 });
+
+// A22 (Ivan's pick A, 2026-12-06): a keyboard user can reach and scroll the table, and the table has a name
+// (aria-label, not a caption: any caption grows a collapsed-border table by 0.5px in Chrome).
+describe('EmailDeliveryStrip table wrapper', () => {
+  it('is a focusable region around a named table', () => {
+    render(<EmailDeliveryStrip rows={[row('confirmation', 'sent')]} deliveryLive />);
+    const region = screen.getByRole('region', { name: 'Email delivery by purpose' });
+    expect(region.getAttribute('tabindex')).toBe('0');
+    expect(within(region).getByRole('table', { name: 'Email delivery by purpose' })).toBeInTheDocument();
+  });
+});

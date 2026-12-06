@@ -30,3 +30,18 @@ describe('Participants on a phone', () => {
     expect(heads.filter((h) => h.classList.contains('max-lg:hidden')).map((h) => h.textContent)).toEqual(['Email', 'Events', 'Attended', 'Last registration']);
   });
 });
+
+// A22 (Ivan's pick A, 2026-12-06): a keyboard user can reach and scroll the table, and the table has a name
+// (aria-label, not a caption: any caption grows a collapsed-border table by 0.5px in Chrome).
+describe('Participants table wrapper', () => {
+  it('is a focusable region named Participants around a named table', () => {
+    render(
+      <ParticipantsClient
+        participants={[{ email: 'alex@example.invalid', full_name: 'Alex Wong', events_count: 1, attended_count: 0, last_registration: '2026-11-01T00:00:00Z' }]}
+      />,
+    );
+    const region = screen.getByRole('region', { name: 'Participants' });
+    expect(region.getAttribute('tabindex')).toBe('0');
+    expect(within(region).getByRole('table', { name: 'Participants' })).toBeInTheDocument();
+  });
+});

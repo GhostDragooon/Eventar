@@ -110,3 +110,14 @@ describe('RegistrationSection — one-line stub after the door opens', () => {
     expect(screen.queryByRole('link', { name: 'Edit event' })).toBeNull();
   });
 });
+
+// A16 (Ivan's pick A, 2026-12-06): the capacity bar is a native progress element with a name.
+describe('RegistrationSection — capacity bar', () => {
+  it('names the bar "Registered capacity" and carries the percentage', () => {
+    render(<RegistrationSection {...baseProps} registered={3} maxAttendees={8} lifecycle="registering" />);
+    const bar = screen.getByRole('progressbar', { name: 'Registered capacity' });
+    expect(bar.tagName).toBe('PROGRESS');
+    expect((bar as HTMLProgressElement).value).toBe(38);
+    expect((bar as HTMLProgressElement).max).toBe(100);
+  });
+});

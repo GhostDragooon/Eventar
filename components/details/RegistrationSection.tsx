@@ -93,16 +93,16 @@ export function RegistrationSection({
                 {pct}
                 <span className="font-title-lg text-title-lg text-on-surface-variant ml-xs">%</span>
               </p>
-              <div className="w-full bg-surface-container-highest h-3 rounded-full overflow-hidden mt-sm">
-                <div
-                  className="bg-primary h-full w-full origin-left rounded-full transition-transform motion-reduce:transition-none"
-                  style={{ transform: `scaleX(${Math.min(pct, 100) / 100})` }}
-                  role="progressbar"
-                  aria-valuenow={pct}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                />
-              </div>
+              {/* A16 (Ivan's pick A, 2026-12-06): native progress with a name; track and fill styled through the
+                  vendor pseudo-elements, each in its own rule. */}
+              <progress
+                max={100}
+                value={Math.min(pct, 100)}
+                aria-label="Registered capacity"
+                className="block w-full h-3 mt-sm appearance-none border-0 rounded-full overflow-hidden bg-surface-container-highest text-primary [&::-webkit-progress-bar]:bg-surface-container-highest [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-value]:bg-primary [&::-webkit-progress-value]:rounded-full [&::-moz-progress-bar]:bg-primary [&::-moz-progress-bar]:rounded-full"
+              >
+                {pct}%
+              </progress>
               <p className="font-label-md text-label-md text-on-surface-variant mt-xs">
                 {registered} of {maxAttendees} registered
               </p>

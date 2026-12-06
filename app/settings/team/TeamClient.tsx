@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/Icon';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PersonRow } from '@/components/ui/PersonRow';
 import { createInviteLink } from './actions';
@@ -41,8 +42,8 @@ export function TeamClient({
     <div className="space-y-xl">
       <section>
         <h2 className="font-title-lg text-title-lg text-on-surface mb-md">Members</h2>
-        <div className="overflow-x-auto rounded-card border border-outline-variant shadow-sm">
-          <table className="w-full text-left max-sm:table-fixed">
+        <div tabIndex={0} role="region" aria-label="Team members" className="overflow-x-auto rounded-card border border-outline-variant shadow-sm">
+          <table aria-label="Team members" className="w-full text-left max-sm:table-fixed">
             <thead>
               <tr className="record-head border-b border-outline-variant bg-surface-container-lowest">
                 <th className="px-sm sm:px-md font-label-md text-label-md text-on-surface-variant max-sm:w-[64%]">Name</th>
@@ -108,9 +109,27 @@ function InviteLinkGenerator() {
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<{ kind: 'url'; url: string } | { kind: 'error'; message: string } | null>(null);
 
+  // A11 (Ivan's pick B, 2026-12-06): the label confirms for 2.5 s; a refused clipboard says so.
+  const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
+  useEffect(() => {
+    if (copy !== 'copied') return;
+    const t = setTimeout(() => setCopy('idle'), 2500);
+    return () => clearTimeout(t);
+  }, [copy]);
+
+  async function copyLink(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopy('copied');
+    } catch {
+      setCopy('failed');
+    }
+  }
+
   async function generate() {
     setPending(true);
     setResult(null);
+    setCopy('idle');
     const res = await createInviteLink(role);
     setPending(false);
     if ('error' in res) {
@@ -145,17 +164,33 @@ function InviteLinkGenerator() {
         <div className="mt-md rounded-card border border-outline-variant bg-surface-container-lowest p-md shadow-sm">
           <p className="text-body-sm text-on-surface-variant mb-xs">Share this link (expires in 7 days):</p>
           <div className="flex items-center gap-sm">
-            <code className="flex-1 overflow-x-auto rounded-lg bg-surface-container-high px-sm py-xs text-body-sm text-on-surface">
+            <code className="flex min-h-11 flex-1 items-center overflow-x-auto whitespace-nowrap rounded-lg bg-surface-container-high px-sm text-body-sm text-on-surface">
               {result.url}
             </code>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigator.clipboard.writeText(result.url)}
+              // A11: wide enough for "Copied" so the label flip does not move the link field.
+              className="min-w-28"
+              aria-label="Copy invite link"
+              onClick={() => copyLink(result.url)}
             >
-              Copy
+              {copy === 'copied' ? (
+                <>
+                  <Icon name="check" className="text-[calc(1.125rem*var(--text-scale))]" />
+                  Copied
+                </>
+              ) : (
+                'Copy'
+              )}
             </Button>
           </div>
+          <span role="status" className="sr-only">{copy === 'copied' ? 'Link copied' : ''}</span>
+          {copy === 'failed' && (
+            <p role="alert" className="mt-xs font-body-md text-body-md text-error">
+              Could not copy the link. Select it above and copy it.
+            </p>
+          )}
         </div>
       )}
 
