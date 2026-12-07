@@ -27,6 +27,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } 
 import { resetDraftStatus, useDraftDirty, useDraftSaved } from '@/lib/draftDirty';
 import NewEventForm, { type InitialBlock } from './NewEventForm';
 import type { Venue } from '@/lib/venue';
+import { dayLabel } from '@/components/event-form/DatePicker';
 
 // Vitest config has `globals: false` — RTL cleanup is not auto.
 afterEach(cleanup);
@@ -905,7 +906,7 @@ async function fillValidEvent() {
   fireEvent.change(screen.getByPlaceholderText(/search a venue/i), { target: { value: 'Rosewood' } });
   const venue = await screen.findByRole('option', { name: /Rosewood Sand Hill/ });
   fireEvent.click(within(venue).getByRole('button'));
-  fireEvent.click(screen.getByRole('button', { name: new Date().toDateString() }));
+  fireEvent.click(screen.getByRole('button', { name: dayLabel(new Date()) }));
   fireEvent.click(screen.getByRole('button', { name: 'Event start time (required)' }));
   fireEvent.click(screen.getByRole('option', { name: '09:00 AM' }));
   fireEvent.click(screen.getByRole('button', { name: /Event end time \(required\)/ }));

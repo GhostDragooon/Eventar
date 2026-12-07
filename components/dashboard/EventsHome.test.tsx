@@ -510,9 +510,11 @@ describe('EventsHome', () => {
 
     it('Escape undoes with the same toast; a backdrop click does nothing', () => {
       confirmCancel();
-      fireEvent.click(screen.getByRole('dialog').firstElementChild!);
+      const scrim = document.querySelector('[data-scrim]')!;
+      fireEvent.pointerDown(scrim);
+      fireEvent.click(scrim);
       expect(screen.getByText('Moved to the Cancelled tab')).toBeInTheDocument();
-      fireEvent.keyDown(window, { key: 'Escape' });
+      fireEvent.keyDown(document, { key: 'Escape' });
       expect(screen.queryByText('Moved to the Cancelled tab')).toBeNull();
       expect(screen.getByText('Undone. Nothing was cancelled.')).toBeInTheDocument();
       tick(10);
@@ -521,7 +523,8 @@ describe('EventsHome', () => {
 
     it('locks the bulk and card actions while counting down', () => {
       confirmCancel();
-      for (const b of screen.getAllByRole('button', { name: /^(Delete|Cancel|Clear)$/ })) expect(b).toBeDisabled();
+      // The undo dialog is modal, so the page behind is hidden from the accessibility tree: query it with hidden.
+      for (const b of screen.getAllByRole('button', { name: /^(Delete|Cancel|Clear)$/, hidden: true })) expect(b).toBeDisabled();
     });
 
     it('sends at once when the page is hidden (phone locked, tab switched)', () => {
@@ -622,7 +625,7 @@ describe('EventsHome', () => {
       vi.advanceTimersByTime(1000);
       await flush();
       expect(screen.queryByRole('button', { name: /^Undo \(/ })).toBeNull();
-      fireEvent.keyDown(window, { key: 'Escape' });
+      fireEvent.keyDown(document, { key: 'Escape' });
       expect(screen.queryByText('Undone. Nothing was cancelled.')).toBeNull();
       tick(3);
       expect(cancelMock).toHaveBeenCalledTimes(1);

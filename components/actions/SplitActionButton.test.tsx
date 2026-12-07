@@ -22,4 +22,23 @@ describe('SplitActionButton', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
     expect(onAction).toHaveBeenCalledWith('duplicate');
   });
+
+  // A9 (Ivan's pick A, 2026-12-07): the desktop popup closed only by re-clicking the trigger. Both fail on it.
+  it('Escape closes the menu and returns focus to the trigger', async () => {
+    render(<SplitActionButton primaryLabel="Publish" actions={actions} onAction={vi.fn()} />);
+    const trigger = screen.getByRole('button', { name: 'More actions' });
+    fireEvent.click(trigger);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    await vi.waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(trigger).toHaveFocus();
+  });
+
+  it('a press outside closes the menu', async () => {
+    render(<><SplitActionButton primaryLabel="Publish" actions={actions} onAction={vi.fn()} /><button type="button">outside</button></>);
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole('button', { name: 'outside', hidden: true }));
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'outside', hidden: true }));
+    await vi.waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  });
 });

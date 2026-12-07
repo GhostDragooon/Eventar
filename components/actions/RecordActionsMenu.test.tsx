@@ -23,4 +23,23 @@ describe('RecordActionsMenu', () => {
     expect(onAction).toHaveBeenCalledWith('remove');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
+
+  // A9 (Ivan's pick A, 2026-12-07): the desktop popup closed only by re-clicking the trigger. Both fail on it.
+  it('Escape closes the menu and returns focus to the trigger', async () => {
+    render(<RecordActionsMenu actions={actions} onAction={vi.fn()} />);
+    const trigger = screen.getByRole('button', { name: 'Record actions' });
+    fireEvent.click(trigger);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    await vi.waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(trigger).toHaveFocus();
+  });
+
+  it('a press outside closes the menu', async () => {
+    render(<><RecordActionsMenu actions={actions} onAction={vi.fn()} /><button type="button">outside</button></>);
+    fireEvent.click(screen.getByRole('button', { name: 'Record actions' }));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole('button', { name: 'outside', hidden: true }));
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'outside', hidden: true }));
+    await vi.waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  });
 });

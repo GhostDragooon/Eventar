@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as RKeyboardEvent } from 'react';
 import { Icon } from '@/components/ui/Icon';
 
 /**
@@ -42,6 +42,10 @@ export function DatePicker({
     return new Date(t.getFullYear(), t.getMonth(), 1);
   });
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  // A5: the day that holds the single tab stop and receives the arrow keys.
+  const [focusDay, setFocusDay] = useState<Date | null>(null);
 
   // Outside-click + Escape — not needed in inline mode.
   useEffect(() => {
@@ -50,7 +54,7 @@ export function DatePicker({
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') { setOpen(false); triggerRef.current?.focus(); }
     }
     document.addEventListener('mousedown', onDocClick);
     document.addEventListener('keydown', onKey);
@@ -77,6 +81,29 @@ export function DatePicker({
       if (d) setViewMonth(new Date(d.getFullYear(), d.getMonth(), 1));
     }
     setOpen(true);
+    const base = value ? parseIso(value) : null;
+    setFocusDay(base ?? stripTime(new Date()));
+    requestAnimationFrame(() => gridRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus());
+  }
+  function moveFocus(next: Date) {
+    setFocusDay(next);
+    if (next.getMonth() !== viewMonth.getMonth() || next.getFullYear() !== viewMonth.getFullYear()) {
+      setViewMonth(new Date(next.getFullYear(), next.getMonth(), 1));
+    }
+    requestAnimationFrame(() => gridRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus());
+  }
+  function onGridKey(e: RKeyboardEvent, cell: Date) {
+    const add = (days: number) => { const d = new Date(cell); d.setDate(d.getDate() + days); return d; };
+    const addMonth = (m: number) => { const d = new Date(cell.getFullYear(), cell.getMonth() + m, 1, 12); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(cell.getDate(), last)); return d; };
+    const map: Record<string, () => Date> = {
+      ArrowLeft: () => add(-1), ArrowRight: () => add(1), ArrowUp: () => add(-7), ArrowDown: () => add(7),
+      Home: () => add(-cell.getDay()), End: () => add(6 - cell.getDay()),
+      PageUp: () => addMonth(-1), PageDown: () => addMonth(1),
+    };
+    const fn = map[e.key];
+    if (!fn) return;
+    e.preventDefault();
+    moveFocus(fn());
   }
   function goPrev() {
     setViewMonth(m => new Date(m.getFullYear(), m.getMonth() - 1, 1));
@@ -86,7 +113,7 @@ export function DatePicker({
   }
   function pick(date: Date) {
     onChange(toIso(date));
-    if (!inline) setOpen(false);
+    if (!inline) { setOpen(false); triggerRef.current?.focus(); }
   }
 
   const showCalendar = inline || open;
@@ -95,6 +122,7 @@ export function DatePicker({
     <div ref={rootRef} className="relative">
       {!inline && (
         <button
+          ref={triggerRef}
           type="button"
           disabled={disabled}
           aria-haspopup="dialog"
@@ -157,16 +185,21 @@ export function DatePicker({
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-7 gap-xs max-sm:gap-0">
+          <div ref={gridRef} role="group" aria-label={monthLabel} className="grid grid-cols-7 gap-xs max-sm:gap-0">
             {cells.map((cell, i) => {
               const isOtherMonth = cell.getMonth() !== viewMonth.getMonth();
               const isSelected = selected && sameDay(cell, selected);
               const isToday = sameDay(cell, today);
+              const anchor = focusDay ?? selected ?? today;
+              const tabStop = anchor.getMonth() === viewMonth.getMonth() ? sameDay(cell, anchor) : (!isOtherMonth && cell.getDate() === 1);
               return (
                 <button
                   key={i}
                   type="button"
                   onClick={() => pick(cell)}
+                  tabIndex={tabStop ? 0 : -1}
+                  onKeyDown={(e) => onGridKey(e, cell)}
+                  onFocus={() => { if (!sameDay(cell, focusDay ?? new Date(0))) setFocusDay(cell); }}
                   className={
                     'w-full max-w-11 h-11 mx-auto rounded-full flex items-center justify-center font-body-lg text-body-lg transition-colors ' +
                     (isSelected
@@ -178,7 +211,7 @@ export function DatePicker({
                       : 'text-on-surface hover:bg-surface-container-high')
                   }
                   aria-pressed={isSelected || undefined}
-                  aria-label={cell.toDateString()}
+                  aria-label={dayLabel(cell)}
                 >
                   {cell.getDate()}
                 </button>
@@ -241,6 +274,14 @@ function formatDateLong(d: Date): string {
  * plus the leading days from the previous month and trailing days from the
  * next month — matches the reference's filled rectangular grid.
  */
+// "Wednesday 2 December 2026": built from single parts, because the full en-GB pattern differs between ICU builds
+// (Node adds a comma after the weekday), and the server and the browser must render the same label.
+export function dayLabel(d: Date): string {
+  const weekday = d.toLocaleDateString('en-GB', { weekday: 'long' });
+  const month = d.toLocaleDateString('en-GB', { month: 'long' });
+  return `${weekday} ${d.getDate()} ${month} ${d.getFullYear()}`;
+}
+
 function monthCells(viewMonth: Date): Date[] {
   const firstOfMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 1);
   // getDay(): 0=Sunday, 6=Saturday — matches the SU-first header order.

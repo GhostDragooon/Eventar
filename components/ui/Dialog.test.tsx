@@ -20,55 +20,59 @@ describe('Dialog', () => {
 
   it('closes on Escape and on scrim click', () => {
     const onOpenChange = vi.fn();
-    const { container } = render(
-      <Dialog open onOpenChange={onOpenChange} title="Enter code" />,
-    );
+    render(<Dialog open onOpenChange={onOpenChange} title="Enter code" />);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onOpenChange).toHaveBeenCalledWith(false);
 
     onOpenChange.mockClear();
-    // The scrim is the aria-hidden sibling of the panel, deliberately not a
-    // named button — click it directly rather than by role.
-    const scrim = container.querySelector('[aria-hidden]');
-    fireEvent.click(scrim!);
+    // The scrim is deliberately not a named button — click it directly rather than by role.
+    const scrim = document.querySelector('[data-scrim]')!;
+    fireEvent.pointerDown(scrim);
+    fireEvent.click(scrim);
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('moves focus to the first field rather than the close button when one exists', () => {
+  it('moves focus to the first field rather than the close button when one exists', async () => {
     render(
       <Dialog open onOpenChange={() => undefined} title="Enter code">
         <input aria-label="Code" />
       </Dialog>,
     );
-    expect(screen.getByLabelText('Code')).toHaveFocus();
+    await vi.waitFor(() => expect(screen.getByLabelText('Code')).toHaveFocus());
   });
 
-  it('falls back to the close button when the dialog has no field', () => {
+  it('falls back to the close button when the dialog has no field', async () => {
     render(<Dialog open onOpenChange={() => undefined} title="Scan badge" />);
-    expect(screen.getByRole('button', { name: /close scan badge/i })).toHaveFocus();
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: /close scan badge/i })).toHaveFocus());
   });
 
-  it('traps Tab in both directions', () => {
+  // A2: the hand-built dialog left the page behind readable and scrollable. Both fail on it. The Tab trap now
+  // comes from base-ui's focus guards, which fireEvent cannot drive; it is measured in Chrome instead.
+  it('hides the page behind it from assistive technology while open', async () => {
     render(
-      <Dialog
-        open
-        onOpenChange={() => undefined}
-        title="Enter code"
-        footer={<button type="button">Done</button>}
-      />,
+      <>
+        <main data-testid="page">Check-in</main>
+        <Dialog open onOpenChange={() => undefined} title="Enter code" />
+      </>,
     );
-    const close = screen.getByRole('button', { name: /close enter code/i });
-    const done = screen.getByRole('button', { name: 'Done' });
-
-    done.focus();
-    fireEvent.keyDown(document, { key: 'Tab' });
-    expect(close).toHaveFocus();
-
-    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
-    expect(done).toHaveFocus();
+    await vi.waitFor(() => expect(screen.getByTestId('page').closest('[aria-hidden="true"], [inert]')).not.toBeNull());
   });
 
-  it('restores focus to the opener when it closes', () => {
+  it('locks page scroll while open', async () => {
+    render(<Dialog open onOpenChange={() => undefined} title="Enter code" />);
+    await vi.waitFor(() => expect(document.documentElement.style.overflowY).toBe('hidden'));
+  });
+
+  it('describes itself with describedById when a caller passes one', () => {
+    render(
+      <Dialog open onOpenChange={() => undefined} title="Publish" describedById="publish-list">
+        <ul id="publish-list"><li>Registration opens</li></ul>
+      </Dialog>,
+    );
+    expect(screen.getByRole('dialog')).toHaveAttribute('aria-describedby', 'publish-list');
+  });
+
+  it('restores focus to the opener when it closes', async () => {
     const harness = (open: boolean) => (
       <>
         <button type="button" data-testid="opener">
@@ -86,29 +90,25 @@ describe('Dialog', () => {
     expect(opener).toHaveFocus();
 
     rerender(harness(true));
-    expect(opener).not.toHaveFocus();
+    await vi.waitFor(() => expect(opener).not.toHaveFocus());
 
     rerender(harness(false));
-    expect(opener).toHaveFocus();
+    await vi.waitFor(() => expect(opener).toHaveFocus());
   });
 
   // Callers pass inline callbacks, so the prop changes identity on every parent render (a pending flag, an
-  // error message). The effect that moves focus in and plays the open animation must not re-run for that:
-  // it pulled focus off the button being pressed and replayed the animation (review UX-03 M1).
-  it('keeps focus and does not replay the open animation when the parent re-renders with a new callback', () => {
-    const animate = vi.fn(() => ({ cancel: vi.fn() }));
-    HTMLElement.prototype.animate = animate as unknown as typeof HTMLElement.prototype.animate;
+  // error message). That must not pull focus off the button being pressed (review UX-03 M1).
+  it('keeps focus when the parent re-renders with a new callback', async () => {
     const ui = (cb: () => void) => (
       <Dialog open onOpenChange={cb} title="Publish" footer={<button type="button">Confirm</button>} />
     );
     const { rerender } = render(ui(() => undefined));
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: /close publish/i })).toHaveFocus());
     const confirm = screen.getByRole('button', { name: 'Confirm' });
     confirm.focus();
-    const playedAtOpen = animate.mock.calls.length;
 
     rerender(ui(() => undefined));
     expect(confirm).toHaveFocus();
-    expect(animate.mock.calls.length).toBe(playedAtOpen);
   });
 
   it('closes through the latest callback, not the one it had when it opened', () => {

@@ -8,9 +8,10 @@ import { cn } from '@/lib/utils';
 // App-wide toast system — replaces silent action results (rule 12: outcomes
 // are always surfaced). Success = green tick, error = red, neutral = context.
 // Announced via aria-live="polite" without stealing focus.
-// Motion (pattern 6): enters from translateY(100%), leaves with fade + translate
+// Motion (pattern 6): enters from translateY(100%) through CSS @starting-style, leaves with fade + translate
 // for LEAVE_MS before removal. Reduced motion = fade only. A toast with an
-// `action` link has no auto-timeout; it stays until dismissed.
+// `action` link has no auto-timeout; it stays until dismissed. The timeout pauses while the pointer or keyboard
+// focus is on the toast (A3, Ivan's pick A, 2026-12-07; WCAG 2.2.1).
 
 export type Toast = {
   id: number;
@@ -57,8 +58,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const toast = useCallback((tone: Toast['tone'], message: string, action?: Toast['action']) => {
     const id = nextId.current++;
     setToasts((t) => [...t.slice(-3), { id, tone, message, action }]);
-    if (!action) later(() => dismiss(id), TOAST_MS);
-  }, [dismiss, later]);
+  }, []);
 
   const value = useMemo(() => ({ toast }), [toast]);
 
@@ -80,18 +80,51 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 }
 
 function ToastItem({ t, onDismiss }: { t: Toast; onDismiss: (id: number) => void }) {
-  const [entered, setEntered] = useState(false);
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setEntered(true));
-    return () => cancelAnimationFrame(id);
+  // Auto-dismiss lives here so it can pause: hover or focus inside stops the clock, leaving both restarts it
+  // with what was left. The timer dies with the item, so an unmounted provider leaves none behind.
+  const auto = !t.action && !t.leaving;
+  const remaining = useRef(TOAST_MS);
+  const startedAt = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const held = useRef({ pointer: false, focus: false });
+  const stop = useCallback(() => {
+    if (!timer.current) return;
+    clearTimeout(timer.current);
+    timer.current = null;
+    remaining.current -= Date.now() - startedAt.current;
   }, []);
-  const shown = entered && !t.leaving;
+  const start = useCallback(() => {
+    if (!auto || timer.current || held.current.pointer || held.current.focus) return;
+    startedAt.current = Date.now();
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      onDismiss(t.id);
+    }, Math.max(0, remaining.current));
+  }, [auto, onDismiss, t.id]);
+  useEffect(() => {
+    start();
+    return stop;
+  }, [start, stop]);
+  const hold = (key: 'pointer' | 'focus', on: boolean) => {
+    held.current[key] = on;
+    if (on) stop();
+    else start();
+  };
+
   return (
     <div
       role="status"
-      className={`pointer-events-auto flex items-center gap-sm w-full rounded-control bg-[#0A0A0A] text-white shadow-lg px-md py-sm text-body-sm font-semibold transition-[opacity,translate] motion-reduce:translate-y-0 ${
-        t.leaving ? 'duration-200 ease-in' : 'duration-250 ease-[cubic-bezier(0.32,0.72,0,1)]'
-      } ${shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-full'}`}
+      onPointerEnter={() => hold('pointer', true)}
+      onPointerLeave={() => hold('pointer', false)}
+      onFocus={() => hold('focus', true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) hold('focus', false);
+      }}
+      className={`pointer-events-auto flex items-center gap-sm w-full rounded-control bg-[#0A0A0A] text-white shadow-lg px-md py-sm text-body-sm font-semibold transition-[opacity,translate] motion-reduce:translate-y-0 motion-reduce:starting:translate-y-0 ${
+        t.leaving
+          ? 'duration-200 ease-in opacity-0 translate-y-full'
+          : 'duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] opacity-100 translate-y-0 starting:opacity-0 starting:translate-y-full'
+      }`}
     >
       <Icon name={t.tone === 'success' ? 'check_circle' : t.tone === 'error' ? 'error' : 'info'} className={cn('text-[calc(1.125rem*var(--text-scale))] shrink-0', t.tone === 'success' ? 'text-[#4ADE80]' : t.tone === 'error' ? 'text-[#F87171]' : 'text-white/60')} />
       <span className="flex-1 min-w-0">{t.message}</span>
@@ -104,7 +137,8 @@ function ToastItem({ t, onDismiss }: { t: Toast; onDismiss: (id: number) => void
         type="button"
         onClick={() => onDismiss(t.id)}
         aria-label="Dismiss notification"
-        className="shrink-0 text-white/50 hover:text-white transition-colors"
+        // 44 px target without a taller toast: the negative margins give back the row's vertical padding.
+        className="-my-sm -mr-sm grid size-11 shrink-0 place-items-center rounded-control text-white/50 transition-colors hover:text-white"
       >
         <Icon name="close" className="text-[calc(1rem*var(--text-scale))]" />
       </button>

@@ -57,7 +57,7 @@ describe('EventDateTimeRangePicker', () => {
     render(<EventDateTimeRangePicker value={inverting} onChange={onChange} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Start date' }));
-    fireEvent.click(screen.getByRole('button', { name: new Date(2026, 7, 25).toDateString() }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tuesday 25 August 2026' }));
 
     expect(onChange).toHaveBeenCalledWith({
       startDate: '2026-08-25',

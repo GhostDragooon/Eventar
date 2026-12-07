@@ -114,4 +114,58 @@ describe('ToastProvider / useToast', () => {
     expect(() => render(<Trigger tone="neutral" message="x" />)).toThrow(/ToastProvider/);
     spy.mockRestore();
   });
+
+  // A3: four changes to the toast. Each test below fails on the old toast.
+  it('the dismiss control is a 44 px target', () => {
+    const { getByText, getByLabelText } = render(
+      <ToastProvider>
+        <Trigger tone="neutral" message="Heads up." />
+      </ToastProvider>,
+    );
+    fireEvent.click(getByText('fire'));
+    expect(getByLabelText('Dismiss notification').className).toMatch(/\bsize-11\b/);
+  });
+
+  it('is visible from its first frame (CSS entry, no requestAnimationFrame flip)', () => {
+    const { getByText, getByRole } = render(
+      <ToastProvider>
+        <Trigger tone="success" message="Saved." />
+      </ToastProvider>,
+    );
+    fireEvent.click(getByText('fire'));
+    expect(getByRole('status').className).toMatch(/(^|\s)opacity-100(\s|$)/);
+  });
+
+  it('pauses the timeout while the pointer is on it, and resumes when it leaves', () => {
+    vi.useFakeTimers();
+    const { getByText, getByRole, queryByRole } = render(
+      <ToastProvider>
+        <Trigger tone="error" message="Could not update." />
+      </ToastProvider>,
+    );
+    fireEvent.click(getByText('fire'));
+    act(() => vi.advanceTimersByTime(2000));
+    fireEvent.pointerEnter(getByRole('status'));
+    act(() => vi.advanceTimersByTime(20000));
+    expect(queryByRole('status')).not.toBeNull();
+    fireEvent.pointerLeave(getByRole('status'));
+    act(() => vi.advanceTimersByTime(2600 + 250));
+    expect(queryByRole('status')).toBeNull();
+  });
+
+  it('pauses the timeout while keyboard focus is inside it', () => {
+    vi.useFakeTimers();
+    const { getByText, getByLabelText, queryByRole } = render(
+      <ToastProvider>
+        <Trigger tone="error" message="Could not update." />
+      </ToastProvider>,
+    );
+    fireEvent.click(getByText('fire'));
+    act(() => getByLabelText('Dismiss notification').focus());
+    act(() => vi.advanceTimersByTime(20000));
+    expect(queryByRole('status')).not.toBeNull();
+    act(() => getByLabelText('Dismiss notification').blur());
+    act(() => vi.advanceTimersByTime(4500 + 250));
+    expect(queryByRole('status')).toBeNull();
+  });
 });

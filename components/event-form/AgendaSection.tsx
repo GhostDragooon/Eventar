@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Menu } from '@base-ui/react/menu';
 import { Button } from '@/components/ui/button';
 import { findParallelBlockIds, labelForBlockKind, sortBlocksByStart } from '@/lib/agenda';
 import { TimePicker15, formatMinutes12h } from './TimePicker15';
@@ -372,65 +373,33 @@ export function agendaProblem(
 /* ===== Block editors ===== */
 
 /**
- * "+ More" overflow for the secondary block types. Same open/close pattern
- * as DatePicker/TimePicker15 (local state + outside-click/Escape) rather
- * than pulling in the base-ui Select — this is a click-to-add action menu,
- * not a persisted-value picker.
+ * "+ More" overflow for the secondary block types. A base-ui Menu (A8, Ivan's pick A, 2026-12-07), like the
+ * Account menu: arrow keys, typeahead, Escape, outside press and focus return come from the library. It is a
+ * click-to-add action menu, not a persisted-value picker, so Menu and not Select.
  */
 function MoreKindsMenu({ onPick }: { onPick: (kind: BlockKind) => void }) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    function onDocClick(e: MouseEvent) {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false);
-    }
-    document.addEventListener('mousedown', onDocClick);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDocClick);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
   return (
-    <div ref={rootRef} className="relative">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen(o => !o)}
-      >
-        + More
-      </Button>
-      {open && (
-        <div
-          role="menu"
-          aria-label="More event types"
-          className="absolute right-0 z-30 mt-xs w-56 max-h-72 origin-top-right animate-overlay-in overflow-y-auto bg-popover border border-outline-variant rounded-control p-xs shadow-lg"
-        >
-          {SECONDARY_KINDS.map((k) => (
-            <button
-              // ui-primitive-allow: menu item inside the open "+ More" popover, not a standalone action
-              // (same convention as AccountMenu / RecordActionsMenu rows).
-              key={k}
-              type="button"
-              role="menuitem"
-              onClick={() => { onPick(k); setOpen(false); }}
-              className="w-full text-left px-sm py-sm rounded-lg font-body-md text-body-md text-on-surface hover:bg-surface-container-high transition-colors outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
-            >
-              {labelForKind(k)}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <Menu.Root>
+      <Menu.Trigger render={<Button type="button" variant="outline" size="sm" />}>+ More</Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner align="end" sideOffset={4} className="z-30">
+          <Menu.Popup
+            aria-label="More event types"
+            className="w-56 max-h-72 origin-top-right animate-overlay-in overflow-y-auto bg-popover border border-outline-variant rounded-control p-xs shadow-lg outline-none"
+          >
+            {SECONDARY_KINDS.map((k) => (
+              <Menu.Item
+                key={k}
+                onClick={() => onPick(k)}
+                className="w-full text-left px-sm py-sm rounded-lg font-body-md text-body-md text-on-surface cursor-default hover:bg-surface-container-high data-[highlighted]:bg-surface-container-high transition-colors outline-none"
+              >
+                {labelForKind(k)}
+              </Menu.Item>
+            ))}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
   );
 }
 

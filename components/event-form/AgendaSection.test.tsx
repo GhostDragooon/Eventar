@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import AgendaSection, { type BlockDraft } from './AgendaSection';
 
@@ -85,5 +85,27 @@ describe('AgendaSection block error banner', () => {
     );
     expect(screen.getByText('Still needed to continue: start time, end time, title and topic 1 (title + speaker).')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/Please enter a valid/);
+  });
+});
+
+// A8 (Ivan's pick A, 2026-12-07): "+ More" is a base-ui Menu. Both tests fail on the old hand-built popup, which
+// had no arrow keys and left focus where it was after Escape.
+describe('AgendaSection "+ More" menu', () => {
+  it('ArrowDown moves focus between the event types', async () => {
+    render(<Harness initial={[]} />);
+    fireEvent.click(screen.getByRole('button', { name: '+ More' }));
+    const items = screen.getAllByRole('menuitem');
+    items[0]!.focus();
+    fireEvent.keyDown(items[0]!, { key: 'ArrowDown' });
+    await vi.waitFor(() => expect(items[1]).toHaveFocus());
+  });
+
+  it('Escape closes the menu and returns focus to "+ More"', async () => {
+    render(<Harness initial={[]} />);
+    const trigger = screen.getByRole('button', { name: '+ More' });
+    fireEvent.click(trigger);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    await vi.waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(trigger).toHaveFocus();
   });
 });

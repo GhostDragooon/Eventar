@@ -11,7 +11,7 @@ Status on 2026-12-06 (HEAD `63561d6`):
 | A19 (base64 downloads) | Audit itself advises against (auth and audit must be re-proved per export). Not offered. |
 | A15 (CSS scroll fades) | Deferred (small visual change, Newly available since 2026-10-27). |
 | A7, A10, A12, A13, A14, A17 | Round 2, not started. |
-| A1 to A6, A8, A9, A21 | Round 3 (dialogs, toast, pickers), not started. Needs Ivan's decisions. |
+| A1 to A6, A8, A9, A21 | Round 3 done 2026-12-07 on Ivan's picks: dialogs B (base-ui Dialog for ConfirmDialog and Dialog, covers A21), toast A (patch in place), pickers A (keyboard fixes), menus A (base-ui Menu for + More, RecordActionsMenu, SplitActionButton). A6 convention not changed (registration close stays native on the details page). |
 | B9, B10, B11 | Open. No commit touches them; the B10 text is still in `app/events/[id]/edit/page.tsx:383,429,492` (checked 2026-12-06). B9 and B11 need Ivan's ruling (sections below). B10 has a section below too. All other B findings are done or ruled. |
 
 Line numbers in the text below are from 2026-12-03 and may have moved. Counts may be stale (see A20).

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Sheet } from '@/components/ui/Sheet';
 import { useIsMobile } from '@/lib/useIsMobile';
 import { Icon } from '@/components/ui/Icon';
@@ -43,6 +43,8 @@ export function TimePicker15({
   const [highlight, setHighlight] = useState<number>(value ?? 9 * 60);
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const uid = useId();
   const mobile = useIsMobile();
 
   // Close on outside click + Escape. Below the md breakpoint the list is a Sheet in a portal and Drawer owns dismissal.
@@ -52,7 +54,7 @@ export function TimePicker15({
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') { setOpen(false); triggerRef.current?.focus(); }
     }
     document.addEventListener('mousedown', onDocClick);
     document.addEventListener('keydown', onKey);
@@ -75,8 +77,20 @@ export function TimePicker15({
       if (list && el) {
         list.scrollTop = el.offsetTop - list.clientHeight / 2 + el.clientHeight / 2;
       }
+      // A4: focus moves into the list, so the arrow keys work straight after Enter.
+      list?.focus({ preventScroll: true });
     });
   }, [open, value]);
+
+  // Keep the highlighted slot in view while arrowing (inner list only, never the page).
+  useEffect(() => {
+    if (!open) return;
+    const list = listRef.current;
+    const el = list?.querySelector<HTMLElement>(`[data-idx="${(highlight / 15) | 0}"]`);
+    if (!list || !el) return;
+    if (el.offsetTop < list.scrollTop) list.scrollTop = el.offsetTop;
+    else if (el.offsetTop + el.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = el.offsetTop + el.offsetHeight - list.clientHeight;
+  }, [highlight, open]);
 
   // Open via a handler (not an effect) so the highlight reset isn't a
   // synchronous setState inside useEffect.
@@ -87,6 +101,7 @@ export function TimePicker15({
   function commit(minutes: number) {
     onChange(minutes);
     setOpen(false);
+    triggerRef.current?.focus();
   }
   function onTriggerKey(e: React.KeyboardEvent) {
     if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
@@ -101,9 +116,23 @@ export function TimePicker15({
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setHighlight(h => Math.max(0, h - 15));
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setHighlight(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setHighlight(23 * 60 + 45);
+    } else if (e.key === 'PageDown') {
+      e.preventDefault();
+      setHighlight(h => Math.min(23 * 60 + 45, h + 60));
+    } else if (e.key === 'PageUp') {
+      e.preventDefault();
+      setHighlight(h => Math.max(0, h - 60));
     } else if (e.key === 'Enter') {
       e.preventDefault();
       commit(highlight);
+    } else if (e.key === 'Tab') {
+      setOpen(false);
     }
   }
 
@@ -111,7 +140,9 @@ export function TimePicker15({
     <ul
           ref={listRef}
           role="listbox"
-          tabIndex={0}
+          tabIndex={-1}
+          aria-label={ariaLabel ?? 'Time'}
+          aria-activedescendant={`${uid}-${highlight}`}
           onKeyDown={onListKey}
           className={`relative overflow-y-auto py-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring ${mobile ? 'max-h-[60dvh]' : 'max-h-[15rem]'}`}
         >
@@ -121,6 +152,7 @@ export function TimePicker15({
             return (
               <li
                 key={min}
+                id={`${uid}-${min}`}
                 data-idx={min / 15}
                 role="option"
                 aria-selected={isSelected}
@@ -145,6 +177,7 @@ export function TimePicker15({
   return (
     <div ref={rootRef} className="relative">
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
         aria-haspopup={mobile ? 'dialog' : 'listbox'}

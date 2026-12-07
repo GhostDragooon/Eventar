@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
+import { Dialog } from '@base-ui/react/dialog';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 // Designed confirmation dialog — replaces window.confirm() everywhere.
-// Accessible: role=dialog + aria-modal, focus moves to the primary action,
-// Escape/backdrop cancel, danger variant for destructive verbs.
+// Built on base-ui Dialog (A1, Ivan's pick B, 2026-12-07): the focus trap, inert page, scroll lock, Escape and
+// focus return come from the library, the same primitive Sheet and the Account menu use. Focus starts on the
+// primary action, backdrop click cancels, danger variant for destructive verbs.
 export function ConfirmDialog({
   open,
   title,
@@ -36,56 +38,52 @@ export function ConfirmDialog({
   const confirmRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
-  // Focus on open only: a caller that re-renders while open (a ticking
-  // countdown label) must not pull focus back off the button the user is on.
-  useEffect(() => {
-    if (open) (confirmDisabled ? cancelRef : confirmRef).current?.focus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- focus on open only, see above
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onCancel();
-    }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onCancel]);
-
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-md"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-dialog-title"
-      aria-describedby="confirm-dialog-body"
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onCancel();
+      }}
+      disablePointerDismissal={!backdropCancels}
     >
-      {/* Scrim — strong enough to isolate the dialog. Backdrop click cancels;
-          it is NOT a named button (a second "Cancel" in the a11y tree reads
-          as a duplicate) — keyboard users have Escape + the real Cancel. */}
-      <div aria-hidden onClick={backdropCancels ? onCancel : undefined} className="absolute inset-0 bg-on-surface/60" />
-      <div className="relative w-full max-w-[26.25rem] origin-center animate-overlay-in rounded-card bg-popover border border-outline-variant shadow-xl p-lg">
-        <h2 id="confirm-dialog-title" className="text-title-lg font-semibold tracking-[-0.01em] text-on-surface mb-xs">
-          {title}
-        </h2>
-        <p id="confirm-dialog-body" className="font-body-md text-body-md text-on-surface-variant mb-lg">{body}</p>
-        <div className="flex justify-end gap-sm">
-          <Button ref={cancelRef} type="button" variant="outline" onClick={onCancel} disabled={pending} className="px-lg">
-            {cancelLabel}
-          </Button>
-          <Button
-            ref={confirmRef}
-            type="button"
-            onClick={onConfirm}
-            disabled={confirmDisabled} pending={pending}
-            className={cn('px-lg', tone === 'danger' && 'bg-error text-on-error hover:bg-error/90')}
+      <Dialog.Portal>
+        {/* Scrim: not a named button (a second "Cancel" in the a11y tree reads as a duplicate); keyboard users have
+            Escape and the real Cancel. */}
+        <Dialog.Backdrop
+          data-scrim
+          className="fixed inset-0 z-50 bg-on-surface/60 transition-opacity duration-200 data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 motion-reduce:transition-none"
+        />
+        <Dialog.Viewport className="fixed inset-0 z-50 grid place-items-center overflow-y-auto overscroll-contain p-md">
+          <Dialog.Popup
+            // Focus on open only: a caller that re-renders while open (a ticking countdown label) must not pull
+            // focus back off the button the user is on.
+            initialFocus={confirmDisabled ? cancelRef : confirmRef}
+            className="relative w-full max-w-[26.25rem] origin-center rounded-card border border-outline-variant bg-popover p-lg shadow-xl transition-[opacity,scale] duration-200 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 motion-reduce:transition-none"
           >
-            {confirmLabel}
-          </Button>
-        </div>
-      </div>
-    </div>
+            <Dialog.Title className="mb-xs text-title-lg font-semibold tracking-[-0.01em] text-on-surface">
+              {title}
+            </Dialog.Title>
+            <Dialog.Description className="mb-lg font-body-md text-body-md text-on-surface-variant">
+              {body}
+            </Dialog.Description>
+            <div className="flex justify-end gap-sm">
+              <Button ref={cancelRef} type="button" variant="outline" onClick={onCancel} disabled={pending} className="px-lg">
+                {cancelLabel}
+              </Button>
+              <Button
+                ref={confirmRef}
+                type="button"
+                onClick={onConfirm}
+                disabled={confirmDisabled}
+                pending={pending}
+                className={cn('px-lg', tone === 'danger' && 'bg-error text-on-error hover:bg-error/90')}
+              >
+                {confirmLabel}
+              </Button>
+            </div>
+          </Dialog.Popup>
+        </Dialog.Viewport>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
