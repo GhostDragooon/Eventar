@@ -1,0 +1,21 @@
+{
+  "case_id": "dev-0023",
+  "question": "How many CPD points does a nurse earn for a hospital simulation drill?",
+  "use_case": "rule_lookup",
+  "expected_query_class": "exact_value",
+  "answerability": "unanswerable",
+  "strata": [
+    "unanswerable"
+  ],
+  "expected_sources": [],
+  "expected_passages": [],
+  "dataset_partition": "development",
+  "dataset_version": "2026-12-v1",
+  "reviewer": null,
+  "review_status": "pending",
+  "unanswerable_basis": [
+    "nurse",
+    "Nursing Council",
+    "midwife"
+  ]
+}

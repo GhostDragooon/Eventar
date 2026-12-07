@@ -1,0 +1,25 @@
+{
+  "case_id": "dev-0010",
+  "question": "What is the HKAM cap on points for passive attendance at FCAA in one cycle?",
+  "use_case": "rule_lookup",
+  "expected_query_class": "exact_value",
+  "answerability": "answerable",
+  "strata": [
+    "narrative"
+  ],
+  "expected_sources": [
+    {
+      "source_sha256": "fe6c07b3c32c48f1a42397087e765bd8066fba1eec089170b2097467333e57be"
+    }
+  ],
+  "expected_passages": [
+    {
+      "source_sha256": "fe6c07b3c32c48f1a42397087e765bd8066fba1eec089170b2097467333e57be",
+      "quote": "No more than 75 points can be awarded for passive participation as an attendee in FCAA in a cycle."
+    }
+  ],
+  "dataset_partition": "development",
+  "dataset_version": "2026-12-v1",
+  "reviewer": null,
+  "review_status": "pending"
+}

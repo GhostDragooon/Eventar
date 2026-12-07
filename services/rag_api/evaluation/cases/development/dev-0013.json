@@ -1,0 +1,25 @@
+{
+  "case_id": "dev-0013",
+  "question": "For a first HKCP cycle shorter than three years that requires 36 to 89 points, what minimum active and passive points apply at each band?",
+  "use_case": "source_location",
+  "expected_query_class": "exact_value",
+  "answerability": "answerable",
+  "strata": [
+    "table_lookup"
+  ],
+  "expected_sources": [
+    {
+      "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c"
+    }
+  ],
+  "expected_passages": [
+    {
+      "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
+      "quote": "CME/CPD Points per cycle Minimum active CME/CPD Points Minimum passive CME/CPD Points 36-45 15 15 46-60 20 20 61-89 25 25"
+    }
+  ],
+  "dataset_partition": "development",
+  "dataset_version": "2026-12-v1",
+  "reviewer": null,
+  "review_status": "pending"
+}

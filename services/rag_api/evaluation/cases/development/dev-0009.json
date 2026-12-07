@@ -1,0 +1,25 @@
+{
+  "case_id": "dev-0009",
+  "question": "What is the yearly cap on self-study points under the MCHK credit point system?",
+  "use_case": "rule_lookup",
+  "expected_query_class": "exact_value",
+  "answerability": "answerable",
+  "strata": [
+    "narrative"
+  ],
+  "expected_sources": [
+    {
+      "source_sha256": "090ab2060da6397497c32ad0431238bbe9c3d484f034d334e147db20f1417e87"
+    }
+  ],
+  "expected_passages": [
+    {
+      "source_sha256": "090ab2060da6397497c32ad0431238bbe9c3d484f034d334e147db20f1417e87",
+      "quote": "Credit points of each course will be assessed individually and a maximum of 20 points can be awarded for self-study per year."
+    }
+  ],
+  "dataset_partition": "development",
+  "dataset_version": "2026-12-v1",
+  "reviewer": null,
+  "review_status": "pending"
+}

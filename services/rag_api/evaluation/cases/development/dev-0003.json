@@ -1,0 +1,25 @@
+{
+  "case_id": "dev-0003",
+  "question": "How many points can journal reading earn under HKCP self-study, per year and per cycle?",
+  "use_case": "rule_lookup",
+  "expected_query_class": "exact_value",
+  "answerability": "answerable",
+  "strata": [
+    "narrative"
+  ],
+  "expected_sources": [
+    {
+      "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c"
+    }
+  ],
+  "expected_passages": [
+    {
+      "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
+      "quote": "A maximum of 25 CME/CPD Points per year and 45 Points in each three-year cycle may be accredited under journal reading."
+    }
+  ],
+  "dataset_partition": "development",
+  "dataset_version": "2026-12-v1",
+  "reviewer": null,
+  "review_status": "pending"
+}

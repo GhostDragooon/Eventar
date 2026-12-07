@@ -1,0 +1,25 @@
+{
+  "case_id": "dev-0012",
+  "question": "When must the completed HKCP CME application form reach the College?",
+  "use_case": "source_location",
+  "expected_query_class": "requirement",
+  "answerability": "answerable",
+  "strata": [
+    "narrative"
+  ],
+  "expected_sources": [
+    {
+      "source_sha256": "f7ab8dc2008aadd009e80ea743fa0d47fc0351b70a0cb68e929dd8e1bb503200"
+    }
+  ],
+  "expected_passages": [
+    {
+      "source_sha256": "f7ab8dc2008aadd009e80ea743fa0d47fc0351b70a0cb68e929dd8e1bb503200",
+      "quote": "The completed form and supporting documents should be received by the college at no later than 1 month before the event."
+    }
+  ],
+  "dataset_partition": "development",
+  "dataset_version": "2026-12-v1",
+  "reviewer": null,
+  "review_status": "pending"
+}

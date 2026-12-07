@@ -1,0 +1,25 @@
+{
+  "case_id": "dev-0005",
+  "question": "How far ahead of a local meeting must an organiser apply to HKCP for CME accreditation?",
+  "use_case": "pack_authoring_support",
+  "expected_query_class": "requirement",
+  "answerability": "answerable",
+  "strata": [
+    "narrative"
+  ],
+  "expected_sources": [
+    {
+      "source_sha256": "00919b631591ae81cc116cda0116bf0be83018bf3066afabb3f7c64b2ee25ae0"
+    }
+  ],
+  "expected_passages": [
+    {
+      "source_sha256": "00919b631591ae81cc116cda0116bf0be83018bf3066afabb3f7c64b2ee25ae0",
+      "quote": "no later than one month before the meeting. Only prospective application for accreditation will be considered"
+    }
+  ],
+  "dataset_partition": "development",
+  "dataset_version": "2026-12-v1",
+  "reviewer": null,
+  "review_status": "pending"
+}

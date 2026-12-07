@@ -1,0 +1,32 @@
+{
+  "case_id": "dev-0018",
+  "question": "How do the HKCP and HKAM caps on non-medical or non-clinical professional development compare?",
+  "use_case": "rule_lookup",
+  "expected_query_class": "comparison",
+  "answerability": "answerable",
+  "strata": [
+    "multi_section"
+  ],
+  "expected_sources": [
+    {
+      "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c"
+    },
+    {
+      "source_sha256": "fe6c07b3c32c48f1a42397087e765bd8066fba1eec089170b2097467333e57be"
+    }
+  ],
+  "expected_passages": [
+    {
+      "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
+      "quote": "No more than 5 points can be obtained from this category of activities in a cycle."
+    },
+    {
+      "source_sha256": "fe6c07b3c32c48f1a42397087e765bd8066fba1eec089170b2097467333e57be",
+      "quote": "No more than 5 points can be obtained from activities in this category in a cycle."
+    }
+  ],
+  "dataset_partition": "development",
+  "dataset_version": "2026-12-v1",
+  "reviewer": null,
+  "review_status": "pending"
+}

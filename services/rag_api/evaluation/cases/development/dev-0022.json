@@ -1,0 +1,21 @@
+{
+  "case_id": "dev-0022",
+  "question": "What fee does HKCP charge an organiser to accredit a CME event?",
+  "use_case": "pack_authoring_support",
+  "expected_query_class": "exact_value",
+  "answerability": "unanswerable",
+  "strata": [
+    "unanswerable"
+  ],
+  "expected_sources": [],
+  "expected_passages": [],
+  "dataset_partition": "development",
+  "dataset_version": "2026-12-v1",
+  "reviewer": null,
+  "review_status": "pending",
+  "unanswerable_basis": [
+    "accreditation fee",
+    "application fee",
+    "HK$"
+  ]
+}

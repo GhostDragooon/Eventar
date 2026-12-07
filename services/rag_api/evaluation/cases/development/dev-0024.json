@@ -1,0 +1,21 @@
+{
+  "case_id": "dev-0024",
+  "question": "What changes in the HKCP CME/CPD requirements for the 2029-2031 cycle?",
+  "use_case": "version_comparison",
+  "expected_query_class": "comparison",
+  "answerability": "unanswerable",
+  "strata": [
+    "unanswerable"
+  ],
+  "expected_sources": [],
+  "expected_passages": [],
+  "dataset_partition": "development",
+  "dataset_version": "2026-12-v1",
+  "reviewer": null,
+  "review_status": "pending",
+  "unanswerable_basis": [
+    "2029-2031",
+    "2029",
+    "2031"
+  ]
+}

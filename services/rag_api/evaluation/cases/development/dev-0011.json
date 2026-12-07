@@ -1,0 +1,25 @@
+{
+  "case_id": "dev-0011",
+  "question": "Under the HKAM online-activity guidelines, can a Fellow who attended a live event also claim points for its recording?",
+  "use_case": "pack_authoring_support",
+  "expected_query_class": "requirement",
+  "answerability": "answerable",
+  "strata": [
+    "narrative"
+  ],
+  "expected_sources": [
+    {
+      "source_sha256": "fe6c07b3c32c48f1a42397087e765bd8066fba1eec089170b2097467333e57be"
+    }
+  ],
+  "expected_passages": [
+    {
+      "source_sha256": "fe6c07b3c32c48f1a42397087e765bd8066fba1eec089170b2097467333e57be",
+      "quote": "CME points should not be awarded to those who have accessed the recordings for self-study (i.e. in duplicate) if they have already obtained CME points by attending the live event."
+    }
+  ],
+  "dataset_partition": "development",
+  "dataset_version": "2026-12-v1",
+  "reviewer": null,
+  "review_status": "pending"
+}

@@ -1,0 +1,25 @@
+{
+  "case_id": "dev-0004",
+  "question": "Does HKCP accredit a Quality Assurance report that exists only as an abstract?",
+  "use_case": "rule_lookup",
+  "expected_query_class": "requirement",
+  "answerability": "answerable",
+  "strata": [
+    "narrative"
+  ],
+  "expected_sources": [
+    {
+      "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c"
+    }
+  ],
+  "expected_passages": [
+    {
+      "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
+      "quote": "A Quality Assurance report in the form of abstract only will not be accredited CME/CPD Points."
+    }
+  ],
+  "dataset_partition": "development",
+  "dataset_version": "2026-12-v1",
+  "reviewer": null,
+  "review_status": "pending"
+}

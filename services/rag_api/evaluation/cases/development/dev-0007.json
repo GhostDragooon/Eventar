@@ -1,0 +1,25 @@
+{
+  "case_id": "dev-0007",
+  "question": "Does HKCP award further CME points once a Fellow has reached 90 points in a cycle?",
+  "use_case": "rule_lookup",
+  "expected_query_class": "requirement",
+  "answerability": "answerable",
+  "strata": [
+    "narrative"
+  ],
+  "expected_sources": [
+    {
+      "source_sha256": "00919b631591ae81cc116cda0116bf0be83018bf3066afabb3f7c64b2ee25ae0"
+    }
+  ],
+  "expected_passages": [
+    {
+      "source_sha256": "00919b631591ae81cc116cda0116bf0be83018bf3066afabb3f7c64b2ee25ae0",
+      "quote": "After fulfilment of 90 CME Points in one cycle, the CME Board will not award additional CME Points to a Fellow or Trainee in that cycle."
+    }
+  ],
+  "dataset_partition": "development",
+  "dataset_version": "2026-12-v1",
+  "reviewer": null,
+  "review_status": "pending"
+}

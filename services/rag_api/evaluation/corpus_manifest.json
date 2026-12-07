@@ -1,0 +1,62 @@
+[
+  {
+    "filename": "HKAM_CME_CPD_Guidelines_2026-28.pdf",
+    "source_sha256": "fe6c07b3c32c48f1a42397087e765bd8066fba1eec089170b2097467333e57be",
+    "file_type": "pdf",
+    "page_count": 12,
+    "char_count": 21163,
+    "zh_hant_share": 0.0,
+    "body_short_name": "HKAM",
+    "family": "body_rule_source",
+    "declared_version": "2026-28",
+    "metadata_review": "pending"
+  },
+  {
+    "filename": "HKCP_CME_Application_Form.docx",
+    "source_sha256": "f7ab8dc2008aadd009e80ea743fa0d47fc0351b70a0cb68e929dd8e1bb503200",
+    "file_type": "docx",
+    "page_count": null,
+    "char_count": 3370,
+    "zh_hant_share": 0.0,
+    "body_short_name": "HKCP",
+    "family": "body_rule_source",
+    "declared_version": null,
+    "metadata_review": "pending"
+  },
+  {
+    "filename": "HKCP_CME_Operational_guidelines_2026-2028.pdf",
+    "source_sha256": "00919b631591ae81cc116cda0116bf0be83018bf3066afabb3f7c64b2ee25ae0",
+    "file_type": "pdf",
+    "page_count": 11,
+    "char_count": 13347,
+    "zh_hant_share": 0.0,
+    "body_short_name": "HKCP",
+    "family": "body_rule_source",
+    "declared_version": "2026-2028",
+    "metadata_review": "pending"
+  },
+  {
+    "filename": "HKCP_Guidelines_on_CME_CPD_2026-2028.pdf",
+    "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
+    "file_type": "pdf",
+    "page_count": 7,
+    "char_count": 9344,
+    "zh_hant_share": 0.0,
+    "body_short_name": "HKCP",
+    "family": "body_rule_source",
+    "declared_version": "2026-2028",
+    "metadata_review": "pending"
+  },
+  {
+    "filename": "MCHK_Guidelines_on_Credit_Point_System.pdf",
+    "source_sha256": "090ab2060da6397497c32ad0431238bbe9c3d484f034d334e147db20f1417e87",
+    "file_type": "pdf",
+    "page_count": 3,
+    "char_count": 3418,
+    "zh_hant_share": 0.0,
+    "body_short_name": "MCHK",
+    "family": "body_rule_source",
+    "declared_version": null,
+    "metadata_review": "pending"
+  }
+]

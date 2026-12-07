@@ -1,0 +1,29 @@
+{
+  "case_id": "dev-0017",
+  "question": "What are the HKCP cycle minimum and the minimum active points an HKCP Fellow needs in a three-year cycle?",
+  "use_case": "pack_authoring_support",
+  "expected_query_class": "checklist",
+  "answerability": "answerable",
+  "strata": [
+    "multi_section"
+  ],
+  "expected_sources": [
+    {
+      "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c"
+    }
+  ],
+  "expected_passages": [
+    {
+      "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
+      "quote": "The minimum CME/CPD requirement is 90 Points in each three-year Cycle."
+    },
+    {
+      "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
+      "quote": "Every Fellow should attain a minimum of 30 active CME/CPD Points per 3-year cycle."
+    }
+  ],
+  "dataset_partition": "development",
+  "dataset_version": "2026-12-v1",
+  "reviewer": null,
+  "review_status": "pending"
+}
