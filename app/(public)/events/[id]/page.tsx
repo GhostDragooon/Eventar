@@ -2,7 +2,8 @@ import { notFound, redirect } from 'next/navigation';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import type { AgendaTopic } from '@/lib/agenda';
+import { AgendaView } from '@/components/event-discovery/AgendaView';
+import { eventJsonLd, jsonLdScript } from '@/lib/eventJsonLd';
 import RegisterCard from '@/components/RegisterCard';
 import { BackToRegistrations } from './BackToRegistrations';
 import { PublicShell } from '@/components/shell/PublicShell';
@@ -309,49 +310,24 @@ export default async function PublicEventPage({
         )}
 
         {(blocks?.length ?? 0) > 0 && (
-          <section className="flex flex-col gap-md">
-            <h2 className="font-title-lg text-title-lg text-on-surface m-0">Agenda</h2>
-            <ul className="flex flex-col gap-md m-0 p-0 list-none">
-              {blocks!.map(b => {
-                const topics = (Array.isArray(b.topics) ? b.topics : []) as AgendaTopic[];
-                return (
-                  <li key={b.id} className="flex gap-md">
-                    <span
-                      className="font-mono text-label-md text-on-primary-container shrink-0 mt-[0.125rem]"
-                      style={{ minWidth: 64 }}
-                    >
-                      {formatClock(b.start_time, event.timezone)}
-                    </span>
-                    <div className="flex-1 min-w-0 flex flex-col gap-xs">
-                      <p className="font-body-md text-body-md font-semibold text-on-surface m-0">
-                        {b.title}
-                      </p>
-                      {b.host && (
-                        <p className="font-body-md text-body-md text-on-surface-variant m-0">
-                          Chair: {b.host}
-                        </p>
-                      )}
-                      {topics.length > 0 && (
-                        <ul className="flex flex-col gap-xs m-0 p-0 list-none">
-                          {topics.map((t, i) => (
-                            <li key={i} className="font-body-md text-body-md text-on-surface m-0">
-                              • {t.title} — <em>{t.speaker_name}</em>
-                              {t.speaker_credential && (
-                                <span className="text-on-surface-variant"> ({t.speaker_credential})</span>
-                              )}
-                              {t.speaker_affiliation && (
-                                <span className="text-on-surface-variant">, {t.speaker_affiliation}</span>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+          // Breakout: the agenda takes up to 48rem on desktop while the text column stays 28rem. It never grows past
+          // the viewport less 2rem a side, and never shrinks below the column, so a phone sees the column width.
+          <div
+            style={{
+              width: 'max(100%, min(48rem, calc(100vw - 4rem)))',
+              marginInline: 'calc((100% - max(100%, min(48rem, calc(100vw - 4rem)))) / 2)',
+            }}
+          >
+            <AgendaView blocks={blocks!} timeZone={event.timezone} />
+          </div>
+        )}
+
+        {event.status === 'published' && (
+          <script
+            type="application/ld+json"
+            // jsonLdScript escapes "<", so organizer text cannot close the element.
+            dangerouslySetInnerHTML={{ __html: jsonLdScript(eventJsonLd(event, blocks ?? [])) }}
+          />
         )}
 
         <RegisterCard

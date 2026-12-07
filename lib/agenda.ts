@@ -129,3 +129,68 @@ export function findParallelBlockIds(blocks: BlockTime[]): Set<string> {
   }
   return parallel;
 }
+
+// ─── Read-only agenda view, Stage A (2026-12-07) ────────────────────────────
+// Pure layout for parallel sessions. Overlap is strict, the same rule as findParallelBlockIds: back-to-back sessions
+// (one ends exactly when the next starts) are not parallel.
+
+type Timed = { id: string; start_time: string; end_time: string };
+const ms = (iso: string) => Date.parse(iso);
+const byStart = <T extends Timed>(a: T, b: T) =>
+  ms(a.start_time) - ms(b.start_time) || ms(b.end_time) - ms(a.end_time);
+
+/** Sessions grouped by their day in the event's time zone ("YYYY-MM-DD"), days and sessions in start order. */
+export function groupByDay<T extends Timed>(blocks: T[], timeZone: string): { day: string; blocks: T[] }[] {
+  const days = new Map<string, T[]>();
+  for (const b of [...blocks].sort(byStart)) {
+    // en-CA formats as YYYY-MM-DD. Not lib/tz: it imports tz-lookup, and this file reaches the client editor.
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
+      .format(new Date(b.start_time));
+    days.set(day, [...(days.get(day) ?? []), b]);
+  }
+  return [...days].sort(([a], [b]) => a.localeCompare(b)).map(([day, list]) => ({ day, blocks: list }));
+}
+
+/** Sessions connected by overlap, transitively (A overlaps B, B overlaps C: one cluster). Clusters in start order. */
+export function clusterByOverlap<T extends Timed>(blocks: T[]): T[][] {
+  const clusters: T[][] = [];
+  let reach = -Infinity;
+  for (const b of [...blocks].sort(byStart)) {
+    if (ms(b.start_time) < reach) clusters[clusters.length - 1]!.push(b);
+    else clusters.push([b]);
+    reach = Math.max(reach, ms(b.end_time));
+  }
+  return clusters;
+}
+
+export type ClusterLayout<T> = {
+  /** Consecutive pairs of every distinct start and end time; one time block per slice. */
+  slices: [string, string][];
+  columns: number;
+  /** column and slice indexes are 0-based; a card spans firstSlice..lastSlice inclusive. */
+  cells: { block: T; column: number; firstSlice: number; lastSlice: number }[];
+};
+
+/**
+ * Columns, time slices and card spans for one cluster. Sessions go in start order (longer first on ties) into the
+ * leftmost column that is free at their start; a new column opens when none is. No column limit.
+ */
+export function layoutCluster<T extends Timed>(cluster: T[]): ClusterLayout<T> {
+  const sorted = [...cluster].sort(byStart);
+  const times = [...new Map(sorted.flatMap((b) => [b.start_time, b.end_time]).map((iso) => [ms(iso), iso]))]
+    .sort(([a], [b]) => a - b);
+  const slot = new Map(times.map(([t], i) => [t, i]));
+  const colEnds: number[] = [];
+  const cells = sorted.map((block) => {
+    let column = colEnds.findIndex((end) => end <= ms(block.start_time));
+    if (column === -1) column = colEnds.length;
+    colEnds[column] = ms(block.end_time);
+    return { block, column, firstSlice: slot.get(ms(block.start_time))!, lastSlice: slot.get(ms(block.end_time))! - 1 };
+  });
+  return {
+    slices: times.slice(1).map(([, iso], i) => [times[i]![1], iso]),
+    columns: colEnds.length,
+    cells,
+  };
+}
+
