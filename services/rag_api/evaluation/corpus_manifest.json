@@ -9,7 +9,7 @@
     "body_short_name": "HKAM",
     "family": "body_rule_source",
     "declared_version": "2026-28",
-    "metadata_review": "pending"
+    "metadata_review": "approved"
   },
   {
     "filename": "HKCP_CME_Application_Form.docx",
@@ -21,7 +21,7 @@
     "body_short_name": "HKCP",
     "family": "body_rule_source",
     "declared_version": null,
-    "metadata_review": "pending"
+    "metadata_review": "approved"
   },
   {
     "filename": "HKCP_CME_Operational_guidelines_2026-2028.pdf",
@@ -33,7 +33,7 @@
     "body_short_name": "HKCP",
     "family": "body_rule_source",
     "declared_version": "2026-2028",
-    "metadata_review": "pending"
+    "metadata_review": "approved"
   },
   {
     "filename": "HKCP_Guidelines_on_CME_CPD_2026-2028.pdf",
@@ -45,7 +45,7 @@
     "body_short_name": "HKCP",
     "family": "body_rule_source",
     "declared_version": "2026-2028",
-    "metadata_review": "pending"
+    "metadata_review": "approved"
   },
   {
     "filename": "MCHK_Guidelines_on_Credit_Point_System.pdf",
@@ -57,6 +57,6 @@
     "body_short_name": "MCHK",
     "family": "body_rule_source",
     "declared_version": null,
-    "metadata_review": "pending"
+    "metadata_review": "approved"
   }
 ]
