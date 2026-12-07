@@ -707,7 +707,7 @@ These are settled so that the later cards need no design choices. A value change
 
 | Item | Value |
 |---|---|
-| First format | DOCX, parsed with `python-docx` |
+| First format | ~~DOCX, parsed with `python-docx`~~ **R4 (Ivan, 2026-12-08): PDF, parsed with `pypdf`.** DOCX moves to Stage 5. See R4.1. |
 | Next.js piece | None. Staff query with `scripts/rag/query.sh` (curl with a local token). The workbench page is stage WB. |
 | Chunker name and version | `hier-v1+hk-regulator-v1` |
 | Token count | number of matches of `[A-Za-z0-9]+|[一-鿿]|[^\sA-Za-z0-9]` |
@@ -901,7 +901,7 @@ Worked example: gold has 4 fields, all `needs_citation` except one. The predicti
 | F1 | Forms migration and grant tests | now | **B9-F1-A** |
 | F2 | Template extraction and staff command line | B9-F1-A and B9-S2-C DONE | **B9-F2-A** |
 | F3 | Value resolvers and fill engine | B9-F1-A DONE (parallel with F2) | **B9-F3-A** |
-| 3, 4 | Lexical then hybrid retrieval (R2.6) | Ivan's go (E4 unchanged) | written at S2 hand-back |
+| 3, 4 | Lexical then hybrid retrieval (R2.6) | Ivan's go (E4 unchanged) | Stage 3: **B9-S3-A to B9-S3-E (R4)**, go given 2026-12-08. Stage 4: written at the S3-E hand-back |
 | F4 | Staff link rule passages to fields | Stage 3 DONE | written at Stage 3 hand-back |
 | 5, 7, 6 | Formats, reranker, calibration (R2.6) | as R2 | as R2 |
 | F5 | Local model proposes field guidance (verbatim-checked) | Stage 6 DONE and a model chosen | not written |
@@ -1229,6 +1229,585 @@ The tables `pack_versions`, `pack_sources` and `pack_source_passages` already ex
 | 11 | Pre-typed template values (veto-able) | Clear every field value (text, checkbox, dropdown, list, radio) before filling, so a sample value cannot reach a submission. Cost: a read-only field holding printed text is cleared too | B9-F3-A |
 | 12 | Full name (veto-able) | Leave it blank when the first or last name is blank, rather than risk printing the email prefix the sign-up default stores | B9-F3-A |
 | 13 | Other `.env.local` values during gates (veto-able) | Accept, as the MVP §4 recipe does: the three local Supabase values override. Alternative: run gates in a copy without `.env*` | none |
+
+## Revision R4 — Stage 3 cards (2026-12-08)
+
+R4 writes the Stage 3 cards that R3.6 deferred to the S2 hand-back. It changes one R2.6 value (the first format) and nothing else in R2 or R3.
+
+### R4.1 Rulings (Ivan, 2026-12-08)
+
+1. "stage 3 go".
+2. **First format: PDF, parsed with `pypdf`** ("PDF via pypdf (Recommended)").
+   - Why: only one of the 24 approved cases (dev-0012) uses the corpus's one DOCX, so a DOCX-only Stage 3 could not run the "one meaningful evaluation" that the Stage 3 dependencies require. The four PDFs hold 19 of the 20 answerable cases.
+   - This amends the R2.6 row "First format". The DOCX parser moves to Stage 5 with the other formats.
+   - `pypdf` is already a main dependency, and no card adds a package. Uploads use a raw `application/pdf` body, not multipart, so `python-multipart` is not needed.
+3. "Approve all" on the card split below and on six defaults:
+   1. **Gate step 4 for FTS-only:** it passes when at least one document version readable by the caller, in a requested family, has an active chunk set. `pipeline_versions.embedding_index` is null. The real index check arrives with the Stage 4 index registry.
+   2. **Trace write:** a new definer, `rag_record_retrieval_trace`, granted to `authenticated` only. It sets `caller_id` and `resolved_organisation_scope` from the caller's own staff row. The retrieve path never imports `rag_api.privileged`, directly or through another module (R4.2, `api.py`).
+   3. **File store:** the bytes go to `<RAG_STORE_DIR>/<sha256>.pdf`, which defaults to the gitignored `scratch-demo/rag-store/`. `documents.storage_path` is `local:<sha256>`. A Supabase Storage bucket waits for Stage 9.
+   4. **Parse-run approval:** automatic when the deterministic QC passes. The QC result goes to `parse_runs.quality_results`.
+   5. **Plan edit:** this section, plus marks on R2.6 and R3.6.
+   6. **Expected result:** dev-0012 fails by design until Stage 5. `false_pass_rate` above 0 is reported, not tuned (R2.6).
+4. Case review done: Ivan approved all 24 development cases and the corpus manifest metadata (`ce24c21`, `9fe22f2`).
+
+### R4.2 Stage 3 constants, paths and shared rules
+
+In every card, a path that does not start with `docs/`, `supabase/`, `tests/rls/` or `scripts/` is relative to `services/rag_api/`.
+
+`src/rag_api/versions.py` (created by B9-S3-B, imported by every later card):
+
+```python
+PARSER_NAME = "pypdf"
+PARSER_POLICY_VERSION = "pdf-pypdf-v1"
+CHUNK_VERSION = "hier-v1+hk-regulator-v1"
+WORKER_VERSION = "ingest-1"
+RETRIEVER_VERSION = "fts-v1"
+GATE_VERSION = "gate-v0-uncalibrated"
+```
+
+- **Canonical text of a parse run.** The `text` of its elements in `ordinal` order, joined with `"\n"`. Offsets are Python `str` indexes (code points). Every chunk obeys `chunk.text == canonical[character_start:character_end]`.
+- **Hashes.** `content_sha256` (elements and chunks) is the SHA-256 of `text` encoded as UTF-8. It is written to PostgREST as `"\\x" + hexdigest`. **Every SHA-256 that leaves the API** (`content_sha256`, `source_sha256`) is 64 lower-case hex characters, with PostgREST's `\x` prefix stripped. A sha in a PostgREST filter is written `eq.\x<hex>`.
+- **Store.** `settings.RAG_STORE_DIR = Path(os.environ.get("RAG_STORE_DIR", str(REPO_ROOT / "scratch-demo" / "rag-store")))`, with `REPO_ROOT = Path(__file__).resolve().parents[4]`. `store.py` reads `settings.RAG_STORE_DIR` at call time, so tests can monkeypatch the attribute.
+- **Eligible version.** `review_status = 'approved'` and `lifecycle_status not in ('superseded','withdrawn','archived')`. This is the forms definers' test (`20261203100000…:90`).
+- **`src/rag_api/api.py`** (created by B9-S3-C). It holds:
+  - `ApiError`, moved from `main.py`;
+  - `current_staff`, moved from `main.py`, which keeps serving `/whoami`;
+  - the new `current_caller -> Caller`, where `Caller = (token: str, claims: dict, staff: Staff)` is a frozen dataclass;
+  - the FastAPI handler that turns `RequestValidationError` into HTTP 400 `INVALID_REQUEST`.
+
+  `api.py` never imports `rag_api.privileged`. `main.py` imports from `api.py` and includes the routers. `actor` in a definer call means `p_actor = caller.claims["sub"]` and `p_actor_role = caller.staff.role`.
+- **PostgREST errors.** On any non-2xx response, the SQLSTATE is `response.json()["code"]`; PostgREST returns HTTP 500 for `55000` and `P0002`, so the status is not used. Mapping:
+  - `55000` is a state error.
+  - `P0002` is not found.
+  - `23505` is a unique violation.
+  - `22023` and every `23***` other than `23505` are invalid input.
+  - `42501` is not authorised.
+  - Retriable, and only these: `httpx.TransportError`, codes `08***` or `53***`, or a 5xx whose body has no `code`.
+- **Worker error codes**, sent to `rag_fail_processing_job`:
+  - non-retriable: `SOURCE_MISSING`, `SOURCE_HASH_MISMATCH`, `PARSE_ERROR`, `INTERNAL_ERROR` (any other exception);
+  - retriable: `DB_UNAVAILABLE`;
+  - QC codes, which end the job in `qc_failed`: `QC_NO_TEXT`, `QC_OCR_REQUIRED`, `QC_CHUNK_INVARIANT`.
+- **Shared stack.** Tests and tools claim only their own job (`p_document_version_id` on `rag_claim_processing_job`; `--version` on the worker). Python integration tests follow `tests/test_forms_integration.py`:
+  - Fixture prefix `B9S3<letter>-<run>`, with `run = uuid4().hex[:8]`. Tokens come from a password grant.
+  - Teardown runs in `finally` blocks, in the order of `tests/test_forms_integration.py:273-276`:
+    1. Delete the staff rows over HTTP. `staff.organisation_id` has no cascade, so the staff rows go before their organisations.
+    2. One local `psql` block (the B9-F2-A exception) deletes, in this order:
+       1. `retrieval_traces` whose `resolved_organisation_scope` is one of this run's organisations;
+       2. set `active_parse_run_id` and `active_chunk_set_id` to null;
+       3. `chunks`, then `parsed_elements`, then `parse_runs`;
+       4. `processing_jobs`, then `document_approvals`;
+       5. `document_versions`, then `documents`, then `accrediting_bodies`, then `organisations`.
+       The block selects rows by the ids this run created.
+    3. Delete the auth users over HTTP.
+  - Assert 0 rows remain; audit rows stay.
+  - Each test deletes the store files it wrote.
+- **Gates** for every card follow R2.3 item 8, with the R3.7 item 5 env prefix. `pnpm test:rls` runs only in B9-S3-A, under the `scratch-demo/locks/test-rls.lock` lock (MVP plan §4, Locks).
+
+### R4.3 Stage map
+
+| Card | Lane | Needs | Content |
+|---|---|---|---|
+| **B9-S3-A** | sql | Stage 1 applied locally | lexical index, lexical search, trace definer, 9 job definers |
+| **B9-S3-B** | python | none (no database) | PDF parser adapter, chunker, parse and chunk QC |
+| **B9-S3-C** | python | S3-A applied, S3-B DONE | `api.py`, registration and job routes, worker |
+| **B9-S3-D** | python | S3-C DONE | `POST /retrieve`, retriever, gate, trace, `scripts/rag/query.sh` |
+| **B9-S3-E** | python | S3-D DONE | corpus ingestion tool, live evaluation pipeline, case loader, first numbers |
+| F4 | | Stage 3 DONE | written at the S3-E hand-back (R3.6) |
+
+S3-A and S3-B may run in parallel. The others run in order.
+
+#### B9-S3-A — lexical index, search, trace and job definers (`sql`)
+
+**Create:**
+- `supabase/migrations/20261208100000_rag_stage3_lexical_and_jobs.sql`, a byte copy of `docs/plans/rag/B9-S3-A-schema-spec.sql`. The spec is proven: on 2026-12-08 it was applied inside `BEGIN … ROLLBACK` on the local stack. Every one of its 11 functions was called, every refusal gave the expected SQLSTATE, and the database was clean afterwards (17 `rag_%` functions, 53 public tables, no `fts` column).
+- `tests/rls/rag_stage3.rls.test.ts`.
+- `docs/plans/rag/B9-S3-A.md`.
+
+**Apply, in this order:**
+1. Take the `test-rls.lock`.
+2. Replay inside a transaction that rolls back:
+   ```bash
+   ( echo 'begin;'; cat supabase/migrations/20261208100000_rag_stage3_lexical_and_jobs.sql; echo 'rollback;' ) | /opt/homebrew/opt/libpq/bin/psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -q
+   ```
+   It must exit 0.
+3. Run `supabase migration up --local`. Never `db reset`.
+
+**Test file.** Use the `run = fixtureCode('B9S3A')` helper (`tests/helpers/clients.ts:141`) and `sqlSuperuser` / `sqlSuperuserQuery`, as in `tests/rls/rag_audited_table_writes.rls.test.ts`.
+
+Fixtures:
+- **Organisation:** one, inserted with the admin client.
+- **Users:** one `eventar_staff` user, and one confirmed user with no staff row.
+- **Rows inserted with `sqlSuperuserQuery`:**
+  1. One document `{scope_type:'global_authority', body_id:<HKCP body of a seeded organisation, looked up by short_name 'HKCP' with limit 1>, family:'body_rule_source', storage_path:'rag/B9S3A/<run>'}`.
+  2. One version `{review_status:'approved', lifecycle_status:'active', parser_policy_version:'pdf-pypdf-v1'}`.
+  3. One parse run with `status:'approved'`.
+  4. A parent chunk and a child chunk, sharing one `chunk_set_id`:
+     - parent: `text = 'Journal reading'`, `text_for_embedding = E'HKCP | proof | v1 | effective n/a\n5\n\nJournal reading'`, `parent_chunk_id` null;
+     - child: `text = 'Journal reading earns 5 points per year.'`, `text_for_embedding = E'HKCP | proof | v1 | effective n/a\n5\n\nJournal reading earns 5 points per year.'`, `parent_chunk_id` = the parent.
+  5. Set the version's `active_chunk_set_id` to that set. Leave `active_parse_run_id` null.
+
+Test, in this order:
+1. **Execute grants:**
+   - Each of the 9 job functions as `anon` and as `authenticated` gives `42501`.
+   - `rag_lexical_search` as `anon` and as `service_role` gives `42501`.
+   - `rag_record_retrieval_trace` as `anon` and as `service_role` gives `42501`.
+2. **Search.** Call `rag_lexical_search('journal reading', ['body_rule_source'])` as the staff user. Only the rows whose `document_version_id` is the fixture version are asserted, because other ingested documents, such as the S3-E corpus baseline, may match too. Among them is exactly the child chunk, with `rank > 0`, `review_status = 'approved'` and `scope_type = 'global_authority'`. The parent matches the words too, but its id is absent. The same call with `['accreditation_letter']` returns no row for the fixture version. The user with no staff row gets 0 rows in total.
+3. **Trace.** Call `rag_record_retrieval_trace(<uuid>, 'journal reading', 'rule_lookup', [child id], {"<child id>":1}, 'pass', [], {"gate":"gate-v0-uncalibrated"}, {})`.
+   - As the user with no staff row: `42501`.
+   - As the staff user: it returns the uuid. The row, read with `sqlSuperuserQuery`, has `caller_id` = the user's auth id, `resolved_organisation_scope` = that staff row's organisation, `original_query` null, `resolved_query_class = 'requirement'` and `classification_source = 'default'`.
+4. **Jobs, as `service_role`.** Every claim passes `p_document_version_id` = the fixture version.
+   1. `rag_enqueue_processing_job(version,'ingest','B9S3A-<run>-1')` returns an id. A second call with key `-2` gives `23505`.
+   2. The claim returns that job with `attempt_count = 1`. A second claim returns no row.
+   3. A heartbeat by `'w2'` gives `55000`. `rag_advance_processing_job(job,'w1','chunked')` gives `55000`.
+   4. Advance through `parsed`, `chunking` and `chunked`, then complete. The row reads `indexed` and `index`, with `completed_at` set.
+   5. Enqueue with key `-3` and claim it. `rag_fail_processing_job(job,'w1','PARSE_ERROR','x',true)` returns `queued`, with `next_attempt_at` 60 s ± 5 s ahead.
+   6. Set `next_attempt_at = now()` with `sqlSuperuser`, then claim again: `attempt_count = 2`.
+   7. Fail with `('QC_EMPTY','x',false)`: it returns `qc_failed`.
+   8. `rag_retry_processing_job(job, null, 'system')` brings it to `queued`; a second retry gives `55000`.
+   9. `rag_request_job_cancel` on the queued job returns `cancelled`. Retry, then claim.
+   10. `rag_request_job_cancel` returns `parsing`, and a heartbeat now returns true. `rag_finish_cancelled_job` makes it `cancelled`.
+   11. Retry, then claim with `p_lease_seconds = 10`. Set `lease_expires_at` into the past with `sqlSuperuser`. `rag_requeue_expired_jobs()` returns at least 1, and the job reads `queued` with `error_code = 'LEASE_EXPIRED'`.
+5. **Direct writes.** A direct `update` of `processing_jobs` as `service_role` gives `42501`.
+
+**Teardown** uses `sqlSuperuser`, in this order:
+1. traces with this run's query ids;
+2. jobs with key prefix `B9S3A-<run>-`;
+3. set the version's `active_chunk_set_id` to null;
+4. chunks (children first);
+5. parse runs, versions, documents;
+6. staff rows and auth users;
+7. the organisation.
+
+Then assert 0 rows remain for each.
+
+**Done when:**
+- the migration is applied locally;
+- `pnpm test:rls` passes, run under the lock, including `rag_stage3.rls.test.ts`;
+- the R2.3 item 8 gates pass;
+- the hand-back states the `credit_ledger` count before and after `pnpm test:rls`, and nothing is deleted from it.
+
+#### B9-S3-B — PDF parser, chunker and QC (`python`, no database)
+
+**Create:**
+- `src/rag_api/versions.py` (R4.2).
+- `src/rag_api/parsers/__init__.py` and `src/rag_api/parsers/pdf.py`.
+- `src/rag_api/chunkers/__init__.py` and `src/rag_api/chunkers/hierarchical.py`.
+- `tests/test_parser_pdf.py` and `tests/test_chunker.py`.
+- `docs/plans/rag/B9-S3-B.md`.
+
+**Edit:** `pyproject.toml`: add the pytest marker `"corpus: needs PDFs in scratch-demo/rag-corpus/"`.
+
+**Tables:** `pypdf` gives no table structure, so `is_table` is always False in Stage 3. The R2.6 table rules start in Stage 5.
+
+**Types** (frozen dataclasses in `parsers/pdf.py`):
+- `Element(ordinal: int, element_type: str, text: str, page: int, line_start: int, line_end: int, level: int | None, number: str | None)`.
+  - `ordinal` starts at 0.
+  - `element_type` is `"heading"`, `"paragraph"` or `"list_item"`.
+- `ParseResult(elements: list[Element], warnings: list[dict], page_count: int, empty_pages: list[int])`.
+
+**`parse_pdf(data: bytes) -> ParseResult`.** It raises `ParseError` (its own class) when `pypdf` raises or `reader.is_encrypted`. Steps, per page `p` (1-based):
+1. **Lines.** Split `page.extract_text()` on `"\n"` and `strip()` each line. Drop blank lines. Number the remaining lines from 1 per page; these numbers are `line_start` and `line_end` and stay fixed through the removals.
+2. **Page numbers.** Drop a line that matches `^(page\s+)?\d+(\s*(of|/)\s*\d+)?$` (case-insensitive). Record one warning `{"code":"page_number_removed","count":n}`. Known limit: a lone number in a flattened table is dropped too.
+3. **Running lines.** The key of a line is its text with every digit run replaced by `#`. A key that appears among the first 2 or the last 2 lines left on at least 3 pages, and on at least half the pages, is a running line. Drop it at those positions. Record one warning per key: `{"code":"running_line_removed","sha256":<hex of the key>,"count":n}`.
+4. **Contents.** A line matching `^(table of )?contents$|^目錄$` (case-insensitive) is dropped, together with the following lines that match `\.{3,}\s*\d+$` or `\t\d+$`. The run stops at the first line that matches neither, or after 200 lines; it may cross pages. Record `{"code":"toc_removed","count":n,"first_page":a,"last_page":b}`.
+5. **Start lines.** A line that matches a heading regex row (R2.6, levels 1 to 9) is a *start line* only if one of these holds:
+   - it is the first line left on its page;
+   - the previous line left ends in one of `. ! ? ; : 。 ！ ？ ； ：`;
+   - the previous line left is a heading candidate (see 6).
+
+   Otherwise the line is plain text. This guard stops wrapped lines such as "90 points are…" from becoming headings.
+6. **Heading candidates.** A start line at regex level 1 to 7 is a heading candidate when all of these hold:
+   - It has 12 words or fewer. Words are `line.split()`, with the number included. For a line where more than half the non-space characters are in `[一-鿿]`, the limit is 30 characters or fewer.
+   - It does not end in `.`, `;`, `:`, `,`, `。`, `；`, `：` or `，`.
+   - The next line left is a start line, begins with an upper-case letter or a digit, is on another page, or does not exist. Wrapped clause text usually begins lower-case.
+7. **Blocks.** A block begins at each start line, at each line after a line that ends in a sentence end (the step 5 set), and at the first line left on a page. It takes the following lines until the next block begin, a heading candidate, or the page end. A heading candidate is always a one-line block. Block text is the lines joined with one space. No block spans two pages.
+8. **Elements.** One element per block, numbered `ordinal` 0… in order:
+   - a heading candidate is a `heading`, with `level` = its regex level;
+   - a start line at level 8 or 9 is a `list_item`, with `level` 8 or 9;
+   - a start line at level 1 to 7 that is not a heading candidate is a clause: a `paragraph` with `level` and `number` set;
+   - any other block is a `paragraph` with `level` and `number` None.
+9. **Levels and numbers.**
+   - Dotted row: `level = 2 + len(group(1).split("."))`, so `5` and `5.` give 3 and `5.2.1` gives 5; `number = group(1)`.
+   - Levels 8 and 9: `number = "(" + group(1) + ")"`.
+   - Every other row: `number = group(0).strip()`.
+   - `(i)` rule: `(i)`, `(v)` and `(x)` are level 8 when the last `list_item` since the last heading or clause has number `(h)`, `(u)` or `(w)`. Otherwise they are level 9.
+10. **Empty pages.** `empty_pages` lists the pages with no line left after steps 2 to 4.
+
+**`qc_parse(result) -> tuple[bool, str | None, dict, list[dict]]`** returns `(ok, code, quality, warnings)`:
+- `QC_NO_TEXT` when there are no elements.
+- `QC_OCR_REQUIRED` when more than half the pages are empty.
+- Otherwise ok.
+- `warnings` gains `{"code":"empty_page","page":p}` per empty page.
+- `quality = {"page_count":…, "empty_pages":[…], "element_count":…, "heading_count":…}`.
+
+**`chunkers/hierarchical.py`** exports:
+- `canonical_text(elements) -> str`.
+- `section_paths(elements) -> list[list[str]]`: per element, the heading stack in force at that element, including the element itself when it is a heading. The worker writes it to `parsed_elements.section_path`.
+- `chunk(elements, *, body_short_name: str | None, source_title: str, declared_version: str, effective_from: str | None) -> list[Chunk]`. The caller passes `source_title = Path(source_filename).stem` and `effective_from` as `YYYY-MM-DD` or None.
+
+**`Chunk`** is a frozen dataclass. Its fields are `key: int`, `parent_key: int | None`, `ordinal: int`, `section_path: list[str]`, `page_start: int`, `page_end: int`, `text: str`, `text_for_embedding: str`, `character_start: int`, `character_end: int`, `token_count: int` and `element_ordinals: list[int]`. `key` is the index of the chunk in the returned list and equals `ordinal`.
+
+**Chunking steps, in this order:**
+1. **Sections.** Walk the elements with a heading stack. A heading of level L pops every entry of level ≥ L, then pushes itself. A section is one heading (or the document start) plus the non-heading elements up to the next heading of any level. A section's `section_path` is the stack's heading texts after its own heading is pushed; it is `[]` before the first heading. A section with no non-heading element emits nothing.
+2. **Leaves.** Each non-heading element is a leaf. Its `section_path` is the section path, plus its `number` when it is a clause or list item.
+3. **Split.** A leaf over 512 tokens is cut so that each piece has ≤ 512 tokens. Cut after the last sentence end (the R2.6 set) that is followed by whitespace, with the cut at or before token 512. If there is none, cut at the last whitespace before token 512. The next piece starts at the first non-whitespace character after the cut. Repeat on the rest. The R2.6 "target 350" is not used in Stage 3.
+4. **Merge,** within one section, one left-to-right pass:
+   - Walk the pieces. While the current piece is under 64 tokens and a next piece exists in the same section, merge the current piece into the next when the result has ≤ 512 tokens. The merged result becomes the current piece and is tested again.
+   - When the last piece of a section is still under 64 tokens, it merges into the previous piece when the result has ≤ 512 tokens.
+   - A merged chunk takes its first piece's `section_path`. Its text is the canonical slice from the first piece's start to the last piece's end.
+   - Worked example, one section: paragraph 45 tokens, clause 22, `(a)` 10, `(b)` 10. Paragraph and clause give 67 tokens, which stops the run. Then `(a)` and `(b)` give 20, which is the last piece, so it merges into the 67 and gives 87. The result is one child.
+5. **Parents.** A section's parent text is the canonical slice from the section's first element (its heading, if any) to its last element. Over 2,000 tokens, it is cut into consecutive parts at child boundaries. Each part ends at a child's end and holds as many whole children as fit in ≤ 2,000 tokens. The first part starts at the section's first element, and later parts start at their first child's start. A single child over 2,000 tokens gets a part of its own. Parts share the section's `section_path`. Each child's `parent_key` is its part.
+6. **Fields.**
+   - Ordinals: number every chunk 0… in document order, each parent part before its children.
+   - Pages: `page_start` and `page_end` are the min and max of the covered elements' pages.
+   - `token_count` uses the R2.6 regex.
+   - `text_for_embedding` is `f"{body_short_name or 'n/a'} | {source_title} | {declared_version} | effective {effective_from or 'n/a'}\n{' > '.join(section_path)}\n\n{text}"`. Worked example: `HKCP | HKCP_Guidelines_on_CME_CPD_2026-2028 | 2026-2028 | effective n/a\n5. Requirements > 5.2.1\n\n5.2.1 A Fellow shall …`.
+
+**`qc_chunks(chunks, canonical) -> tuple[bool, str | None]`** returns `QC_CHUNK_INVARIANT` unless all of these hold:
+- every chunk is a canonical slice;
+- every child has ≤ 512 tokens and a parent;
+- there is at least 1 child.
+
+**Tests.**
+- `test_parser_pdf.py` builds PDFs with `reportlab` in the test. It checks:
+  - page-number removal and running-line removal, with their warnings;
+  - contents removal across a page;
+  - each regex row;
+  - the 12 and 13 word heading cases;
+  - the start-line guard ("90 points are" after a line with no sentence end stays plain text);
+  - the upper-case next-line rule;
+  - the `(i)` rule after `(h)`;
+  - no element across a page break;
+  - `QC_NO_TEXT` on a blank PDF;
+  - `QC_OCR_REQUIRED` with 2 of 3 pages blank;
+  - `ParseError` on an encrypted PDF.
+- `test_chunker.py` builds `Element` lists directly. It checks:
+  - a skipped heading level (R1);
+  - the split at a sentence end and the whitespace fallback;
+  - the merge worked example above, including the over-512 no-merge case;
+  - a parent cut above 2,000 tokens;
+  - the exact `text_for_embedding` worked example;
+  - the canonical-slice invariant on every chunk;
+  - `QC_CHUNK_INVARIANT` after a one-character change.
+- One test marked `corpus` (skipped when `<repo root>/scratch-demo/rag-corpus/` has no PDF) parses and chunks the four corpus PDFs. Their metadata comes from `evaluation/corpus_manifest.json`; a null `declared_version` is passed as `"unversioned"`. It asserts that QC passes and prints the counts. Run it with `uv run pytest -q -s -m corpus tests/test_chunker.py`.
+
+**Done when:**
+- `uv run pytest -q` passes;
+- the corpus run above passes;
+- the R2.3 item 8 gates pass.
+
+The hand-back lists the per-file element, parent and child counts and every warning code seen on the corpus.
+
+#### B9-S3-C — `api.py`, registration, job routes and worker (`python`)
+
+**Create:**
+- `src/rag_api/api.py` (R4.2).
+- `src/rag_api/routers/__init__.py` and `src/rag_api/routers/documents.py`.
+- `src/rag_api/worker/ingest.py` and `src/rag_api/store.py`.
+- `tests/test_documents_api.py`, `tests/test_worker_ingest.py` and `tests/test_ingest_integration.py`.
+- `docs/plans/rag/B9-S3-C.md`.
+
+**Edit:**
+- `settings.py`: the `RAG_STORE_DIR` line.
+- `main.py`: import `ApiError` and `current_staff` from `api.py`, register its 400 handler, and `include_router(documents.router)`.
+
+Also edit `tests/test_api.py`: its `monkeypatch.setattr(main, "verify_token", …)` and `monkeypatch.setattr(main, "resolve_staff", …)` calls retarget to `rag_api.api`, where `current_staff` now looks the names up. The `caplog` logger name stays `"rag_api"`.
+
+**`store.py`:**
+- `put(data: bytes) -> str` writes `<sha>.pdf` through a temporary file in the same folder, then an atomic rename, and returns the sha. An existing file whose hash matches is left as it is; a mismatch raises.
+- `get(sha) -> bytes` raises `FileNotFoundError` when the file is absent.
+
+**Routes.** Every route depends on `current_caller`. Writes use `privileged_client()` and pass the `actor` (R4.2). Every route except GET needs `staff.role == "eventar_staff"`; otherwise 403 `NOT_AUTHORISED`. Errors map as follows:
+- 400 `INVALID_REQUEST`: invalid input (R4.2) and request validation, including a malformed path UUID;
+- 404 `NOT_FOUND`: not found;
+- 409 `JOB_STATE`: state error;
+- 409 `JOB_ALREADY_ACTIVE`: `23505` on the enqueue and retry routes;
+- 409 `CONFLICT`: `23505` on any other route.
+
+1. **`POST /documents`.**
+   - Body: the raw PDF, `Content-Type: application/pdf`.
+   - Query parameters, all required except `effective_from`:
+     - `filename`: kept as `Path(filename).name`; it must end `.pdf`.
+     - `body_short_name`.
+     - `family`: `body_rule_source` or `accreditation_letter`.
+     - `declared_version`: non-blank after strip.
+     - `effective_from`: an ISO date.
+   - A request body over 25 MiB, or one that does not start `%PDF-`, gives 400 `INVALID_FILE`. `body_short_name` must match exactly one `accrediting_bodies` row across all organisations (locally HKCP, MCHK and HKAM each have one, in the `default` organisation); zero or several give 400 `UNKNOWN_BODY`. Test fixture bodies use the short name `B9S3<letter>-<run>`, so they never collide.
+   - Steps:
+     1. `sha = store.put(body)`.
+     2. Find the document by `storage_path = 'local:<sha>'`. If it exists and its `family` differs, give 409 `FAMILY_MISMATCH`; if its `body_id` differs, give 409 `BODY_MISMATCH`. If it does not exist, insert `{scope_type:"global_authority", body_id, family, source_filename, source_mime:"application/pdf", source_sha256:"\\x"+sha, storage_path, created_by: sub}`.
+     3. Find the version by `declared_version`. If it exists and has a different non-null `effective_from`, give 409 `VERSION_MISMATCH`. If it does not exist, insert `{document_id, declared_version, parser_policy_version: PARSER_POLICY_VERSION, effective_from}`.
+   - Response: 201 when the version is new, 200 when it is reused. Body: `{document_id, document_version_id, source_sha256 (hex), storage_path}`.
+2. **`POST /document_versions/{id}/approve`.**
+   - Body: `{approval_basis: str}`, non-blank.
+   - Pre-check: a GET of the version through `privileged_client()`; none gives 404 `NOT_FOUND`.
+   - Calls `rag_record_document_approval(id, 'approved', basis, actor…)`.
+   - Response: 200 `{document_version_id, review_status:"approved"}`.
+3. **`POST /documents/{document_version_id}/processing_jobs`.** The path is the one guideline §9.1 names; the id is a version id.
+   - Pre-check: a missing version gives 404 `NOT_FOUND`; a version whose `review_status` is not `approved` gives 409 `NOT_APPROVED`.
+   - Optional header `Idempotency-Key`. Default key: `ingest:<version id>:<PARSER_POLICY_VERSION>:<CHUNK_VERSION>`.
+   - Calls `rag_enqueue_processing_job(version, 'ingest', key, actor…)`, then reads the job.
+   - Response: 202 `{job_id, processing_status, status_url:"/processing_jobs/<id>"}`.
+4. **`GET /processing_jobs/{id}`.**
+   - Reads through `user_client(caller.token)`, so RLS applies. A job the caller cannot see gives 404 `NOT_FOUND`.
+   - Response: 200 `{job_id, document_version_id, processing_status, current_stage, attempt_count, maximum_attempts, error_code, next_attempt_at, completed_at, cancel_requested}`. The redacted detail is not returned (§11.4 waits for the diagnostic surface).
+5. **`POST /processing_jobs/{id}/retry`.** Calls `rag_retry_processing_job`. Response: 200 `{job_id, processing_status:"queued"}`.
+6. **`POST /processing_jobs/{id}/cancel`.** Calls `rag_request_job_cancel`. Response: 200 `{job_id, processing_status:<returned value>, cancel_requested:true}`.
+
+**Worker:** `PYTHONPATH=src uv run python -m rag_api.worker.ingest [--once] [--version <uuid>]`, entry `main(argv) -> int`.
+- The worker id is `ingest-<hostname>-<pid>`.
+- Each loop:
+  1. Call `rag_requeue_expired_jobs()`.
+  2. Claim with `rag_claim_processing_job(worker_id, WORKER_VERSION, PARSER_POLICY_VERSION, CHUNK_VERSION, 'ingest', 120, <--version or null>)`.
+  3. With no job: sleep 5 s and repeat. With `--once`, return after one claim attempt.
+- Exit codes:
+  - `0` when the claim was attempted, whatever the job's result;
+  - `3` when the database was unreachable at requeue or claim;
+  - `1` on bad arguments.
+- **Heartbeat.** While a job runs, a daemon thread with its own `privileged_client()` calls `rag_heartbeat_processing_job` every 30 s. It sets a `cancel` flag when the call returns true, and a `lost` flag on `55000`. A `55000` from any other job call also sets `lost`. `lost` stops the job with no further writes.
+- **Cancel checkpoints.** `cancel` is checked before steps 2, 3, 4 and 5 below, never after step 5 starts. On cancel: `cleanup_candidates(db, job_id)`, then `rag_finish_cancelled_job`, then set the version's `processing_status` to `cancelled`.
+- **`cleanup_candidates(db, job_id)`** acts on the `parse_runs` rows of this job with status `candidate` or `qc_passed`, never the version's `active_parse_run_id`. For each: delete its `chunks` (children first), then its `parsed_elements`, then set the run `rejected` with `{"code":"attempt_cleanup"}` appended to its warnings.
+
+Steps for one job:
+1. **Start.** Set the version's `processing_status` to `parsing`, then run `cleanup_candidates`.
+2. **Source.** Read the version and its document. The sha is `storage_path` without `local:`. `store.get` on a missing file gives `SOURCE_MISSING`. A file sha not equal to the document's `source_sha256` (hex) gives `SOURCE_HASH_MISMATCH`.
+3. **Parse.**
+   1. `parse_pdf`; a `ParseError` gives `PARSE_ERROR`.
+   2. `qc_parse`.
+   3. Insert `parse_runs {document_version_id, processing_job_id, parser_name: PARSER_NAME, parser_version: pypdf.__version__, parser_policy_version, status, warnings: parse warnings + QC warnings, quality_results: quality}`. `status` is `rejected` on a QC failure, else `candidate`.
+   4. On a QC failure, insert no elements. On `QC_OCR_REQUIRED`, also set the version's `ocr_status` to `suspected`. Then fail with the code.
+   5. On success, bulk-insert `parsed_elements`, with ids generated client-side (`uuid4`) and one row per element:
+      - `{id, document_version_id, parse_run_id, ordinal, element_type, section_path}`, where `section_path` comes from `section_paths()`;
+      - `page_start = page_end = page`;
+      - `location = {"page":p,"line_start":a,"line_end":b}`;
+      - `text`, `content_sha256`, `parser_name`, `parser_version`.
+   6. Set the run to `qc_passed`. Advance to `parsed`, then to `chunking`.
+4. **Chunk.**
+   1. Call `chunk(...)` with the document body's `short_name`, `Path(source_filename).stem`, `declared_version` and `effective_from`. Use `chunk_set_id = uuid4()`, and generate chunk ids client-side.
+   2. Insert the parents in one request, then the children in a second, each row with:
+      - `document_version_id`, `parse_run_id`, `chunk_set_id`, `chunk_version: CHUNK_VERSION`, `parent_chunk_id` (from `parent_key`);
+      - `ordinal`, `section_path`, `page_start`, `page_end`, `location {"page_start","page_end"}`;
+      - `text`, `text_for_embedding`, `content_sha256`, `character_start`, `character_end`, `token_count`;
+      - `language: "en"`, `content_type: "text"`, `parse_element_ids` (the ids of `element_ordinals`), `is_table: false`.
+   3. Run `qc_chunks`; a failure gives `QC_CHUNK_INVARIANT`.
+   4. Advance to `chunked`.
+5. **Activate,** in this order:
+   1. Set `superseded` on every other `approved` run of this version.
+   2. Set this run `approved` (`approved_at` now, `approved_by` null).
+   3. Patch the version `{active_parse_run_id, active_chunk_set_id, processing_status:"indexed"}`.
+   4. Call `rag_complete_processing_job`.
+
+   A crash between these writes leaves the old chunk set active, and the next attempt repeats steps 1 to 5.
+
+**On any failure:**
+- Call `rag_fail_processing_job(job, worker_id, code, detail, retriable)`. `detail` is the exception class name only, never file text.
+- When it returns a terminal status, set the version's `processing_status` to that status.
+- When the fail call itself fails, log `{"code":"fail_unrecorded","job_id":…}` to stderr and leave the job for lease expiry.
+
+`document_versions.processing_status` is advisory; the job row is the record. Only the worker writes it, at the points named above.
+
+**Tests.**
+- **`test_documents_api.py`** (TestClient, mocked PostgREST, no network) covers:
+  - each route's success path and every error code above;
+  - 403 for `body_admin`;
+  - the default idempotency key;
+  - a `55000` delivered with HTTP 500 mapping to 409 `JOB_STATE`.
+- **`test_worker_ingest.py`** (mocked) covers:
+  - the step order;
+  - the error-code mapping, including `55000` → `lost` and `INTERNAL_ERROR`;
+  - cancel at each checkpoint;
+  - `cleanup_candidates` sparing the active run.
+- **`test_ingest_integration.py`** runs on the local stack with prefix `B9S3C`:
+  - It monkeypatches `settings.RAG_STORE_DIR` to `tmp_path`, runs the worker in-process with `ingest.main(["--once","--version",id])`, and uses a 3-page PDF with headings, clauses and list items built with `reportlab`.
+  - Each test registers its own version (`declared_version` `v1` to `v4`) and asserts that each claim returns the expected job id.
+
+  The tests:
+  1. **Happy path.** Register v1, approve it, enqueue it. `--once` brings the job to `indexed`, the chunks exist, and the version points at the new chunk set.
+  2. **Idempotency.** Enqueue v1 again with the default key: the same job id comes back. Retry it: 409 `JOB_STATE`.
+  3. **Cancel.** Register v2, approve it, enqueue it. Claim it with `p_worker_id='B9S3C-test'`. Insert a `candidate` parse run for this job, with one element and one chunk. Request cancel, run `cleanup_candidates`, then call `rag_finish_cancelled_job(job,'B9S3C-test')`. The job is `cancelled` and the run is `rejected`, with no element or chunk.
+  4. **Recovery.** Register v3, approve it, enqueue it. Claim it with `p_worker_id='B9S3C-dead'` and `p_lease_seconds=10`, insert a candidate run with one element and one chunk, then wait 11 s. `--once` requeues and completes the job:
+     - the job reads `indexed` with `attempt_count = 2`;
+     - the candidate run is `rejected` and has no rows;
+     - every chunk of v3 that remains carries the active `chunk_set_id`.
+  5. **Concurrent claims.** Register v4, approve it, enqueue it. Two threads call the claim with `p_document_version_id` = v4 at once. Exactly one gets the job.
+  6. **Unapproved version.** Enqueue on an unapproved version: 409 `NOT_APPROVED`.
+
+**Done when:**
+- `uv run pytest -q` passes, including the integration test on the local stack;
+- the R2.3 item 8 gates pass.
+
+#### B9-S3-D — `POST /retrieve`, retriever and gate (`python`)
+
+**Create:**
+- `src/rag_api/routers/retrieve.py`.
+- `src/rag_api/retrievers/__init__.py` and `src/rag_api/retrievers/fts.py`.
+- `src/rag_api/gate.py` and `src/rag_api/redact.py`.
+- `scripts/rag/query.sh` (repo root).
+- `tests/test_gate.py`, `tests/test_redact.py`, `tests/test_retrieve_api.py` and `tests/test_retrieve_integration.py`.
+- `docs/plans/rag/B9-S3-D.md`.
+
+**Edit:** `main.py` (include the router).
+
+Boundary: `retrieve.py`, `retrievers/` and `gate.py` never import `rag_api.privileged`, directly or through another module. They may import `rag_api.api`, `rag_api.auth`, `rag_api.user_scoped`, `rag_api.versions`, `rag_api.settings`, `rag_api.retrievers`, `rag_api.gate` and `rag_api.redact`, none of which imports `privileged`. They use only `user_client(caller.token)`. `tests/test_import_boundary.py` must still pass.
+
+**Request** (pydantic, `extra="forbid"`; validation errors give 400 `INVALID_REQUEST`, R4.2):
+- `query`: str, 1 to 500 characters after strip.
+- `use_case`: one of the four in `authorise.py`.
+- `document_families`: a non-empty list, unique, of `body_rule_source` or `accreditation_letter`.
+- `client_context`: `{rule_pack_version_id: UUID | None = None, relevant_date: date | None = None}`, default empty.
+- `response_mode`: `"production"` or `"evaluation"`, default `"production"`. Evaluation needs `eventar_staff`; otherwise 403 `NOT_AUTHORISED`.
+
+**Reason codes Stage 3 can emit (13):**
+- HTTP errors, raised by `current_caller` and the router: `AUTH_FAILED` (401) and `NOT_AUTHORISED` (403). They come with no trace.
+- Gate codes, raised by `gate.py` with HTTP 200: `SCOPE_UNRESOLVED`, `NO_ACTIVE_INDEX`, `CROSS_ORG_CANDIDATE`, `NO_ELIGIBLE_SOURCE`, `SUPERSEDED_ONLY`, `MISSING_SOURCE_LOCATION`, `EVIDENCE_REQUIREMENT_UNMET`, `LOW_CONFIDENCE`, `UNAPPROVED_SOURCE`, `OCR_REQUIRED` and `EVIDENCE_TEXT_MISMATCH`.
+
+`MIXED_INDEXES` cannot occur in Stage 3 and is not checked.
+
+**Gate** (`gate.py`). Every step is a pure function of data the router fetched, unit-tested alone. Steps run in §10.1 order and stop at the first failure.
+1. **Token.** The token is valid. Otherwise 401 `AUTH_FAILED`.
+2. **Staff and use case.** The caller is active staff and `authorise(role, use_case)` holds. Otherwise 403 `NOT_AUTHORISED`.
+3. **Scope.** `staff.organisation_id` is set; otherwise `SCOPE_UNRESOLVED`. The column is NOT NULL, so this is unit-tested only.
+4. **Active index.** `GET /rest/v1/document_versions?select=id,documents!inner(family)&active_chunk_set_id=not.is.null&documents.family=in.(<families>)&limit=1` returns a row. Otherwise `NO_ACTIVE_INDEX`.
+5. **Candidates.** `fts.search(client, query, families)` calls `rag_lexical_search(query, families, 100)`.
+   1. Any candidate with `scope_type = 'organisation_private'` and `owner_organisation_id ≠ staff.organisation_id` gives `CROSS_ORG_CANDIDATE`.
+   2. Drop the ineligible candidates (R4.2).
+   3. Zero candidates in total gives `NO_ELIGIBLE_SOURCE`.
+   4. Candidates but none eligible: `SUPERSEDED_ONLY` when every dropped candidate is approved and superseded, otherwise `NO_ELIGIBLE_SOURCE`.
+6. **Results and source location.**
+   - Take the top 5 eligible candidates by rank, then by chunk id; take 20 in evaluation mode.
+   - Fetch them with `GET /rest/v1/chunks?id=in.(…)&select=id,text,content_sha256,character_start,character_end,page_start,page_end,section_path,document_version_id,document_versions(declared_version,effective_from,effective_to,review_status,lifecycle_status,ocr_status,documents(source_filename,family,source_sha256))`.
+   - `source_location = {"page_start","page_end","section_path"}`. A result whose `page_start` is null gives `MISSING_SOURCE_LOCATION`.
+7. **Evidence requirement.** Every query is `requirement`. Every result's version must have a non-blank `declared_version`; otherwise `EVIDENCE_REQUIREMENT_UNMET`. §10.2's "effective date resolved" is deferred to the Stage 6 gate calibration, because the corpus carries no `effective_from`.
+8. **Confidence.** At least one eligible candidate has `rank > 0`. Otherwise `LOW_CONFIDENCE`.
+9. **Hard fails,** in this order:
+   1. Any result whose fetched version fails the eligibility test gives `UNAPPROVED_SOURCE`; it re-checks step 5 against the second read.
+   2. Any result with `ocr_status` in (`suspected`, `required`) gives `OCR_REQUIRED`.
+   3. **Verbatim check.** For each result, the hex `sha256(text)` must equal the stripped `content_sha256`, and `len(text)` must equal `character_end - character_start`. Any mismatch gives `EVIDENCE_TEXT_MISMATCH`.
+
+Live tests cannot reach `SCOPE_UNRESOLVED`, `SUPERSEDED_ONLY` (nothing sets `superseded` in Stage 3), `MISSING_SOURCE_LOCATION`, `EVIDENCE_REQUIREMENT_UNMET`, `LOW_CONFIDENCE`, `OCR_REQUIRED` or `EVIDENCE_TEXT_MISMATCH`. Each is covered by `test_gate.py` only.
+
+**Response (HTTP 200 for steps 3 to 9)** follows the §11.2 shape:
+- `resolved_scope.temporal_basis = "current"`.
+- `source_title = Path(source_filename).stem`; `source_type` = family.
+- Every sha is hex (R4.2).
+- `pipeline_versions = {parser_policy, chunker, embedding_index: null, retriever, reranker: null, gate}`.
+- On `fail`, `results` is `[]`.
+- Evaluation mode adds:
+  - `source_sha256` on each result;
+  - a top-level `stored_text_matches`: the per-result verbatim booleans on `pass`, and `[]` on `fail`;
+  - a top-level `lexical_ranks`: `{chunk_id: 1-based position}` over every candidate.
+
+**Trace.** After steps 3 to 9, call `rag_record_retrieval_trace` through `user_client(caller.token)` with:
+- `p_query_id = uuid4()` (returned as `query_id`);
+- `p_redacted_query = redact.redact(query)`;
+- `p_use_case` from the request;
+- `p_candidate_chunk_ids` = every candidate that `rag_lexical_search` returned, and `p_lexical_ranks` (computed in both modes);
+- the status and reasons;
+- `pipeline_versions`;
+- `p_latency_by_stage = {"retrieve_ms":…, "gate_ms":…}`.
+
+A trace failure gives 503 `TRACE_UNAVAILABLE`: a retrieval with no trace is never returned.
+
+**`redact.redact(q)`** replaces, in this order:
+1. `[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+` with `[email]`;
+2. `[A-Z]{1,2}\d{6}\(?[0-9A]\)?` with `[hkid]`;
+3. `\d{6,}` with `[number]`.
+
+**`scripts/rag/query.sh "<query>" [use_case]`.** It POSTs to `${RAG_API_URL:-http://127.0.0.1:8100}/retrieve` with `Authorization: Bearer $RAG_STAFF_JWT`, `document_families: ["body_rule_source"]` and use case default `rule_lookup`, then prints the JSON. It exits 1 when `RAG_STAFF_JWT` is unset.
+
+**Tests.**
+- **`test_gate.py`:** one test per gate code, the step order, a one-character text change giving `EVIDENCE_TEXT_MISMATCH`, and zero candidates giving `NO_ELIGIBLE_SOURCE` (never `SUPERSEDED_ONLY`).
+- **`test_redact.py`:** each pattern.
+- **`test_retrieve_api.py`** (mocked): request validation as 400, evaluation refused for `body_admin`, the 503 on trace failure, and `stored_text_matches == []` on fail.
+- **`test_retrieve_integration.py`** (local stack, prefix `B9S3D`). Documents are registered, approved and ingested through the B9-S3-C routes and `ingest.main(["--once","--version",id])`, with `settings.RAG_STORE_DIR` monkeypatched to `tmp_path`. Cases:
+  1. **Pass.** The staff user's query returns the expected chunk, and a trace row reads `gate_status = 'pass'`.
+  2. **Two organisations.**
+     - Insert an `organisation_private` document owned by organisation B, plus its version, through `privileged_client()` (the route registers global documents only). Write its bytes with `store.put` and set `storage_path = 'local:<sha>'`. Approve it through the route and ingest it.
+     - Its text holds the term `zebrafinch`, which no other fixture holds. The query `zebrafinch` gives `pass` for an `eventar_staff` user of organisation B, and `CROSS_ORG_CANDIDATE` for an `eventar_staff` user of organisation A.
+     - Organisation C holds one fixture body with no document, and a `body_admin` staff row in C. The global fixture document's body lives in organisation A, because `rag_can_read_document` scopes a `body_admin` by the body's organisation. The `body_admin` gets `NO_ACTIVE_INDEX`.
+  3. **Unapproved.** A registered, ingested but unapproved version: its only term gives `NO_ELIGIBLE_SOURCE`. It is ingested through a direct enqueue with `privileged_client()`, because the route refuses an unapproved version.
+  4. **Fail shape.** Each fail writes a trace, and the response's `results` is empty.
+
+**Done when:**
+- `uv run pytest -q` passes, including the integration test;
+- the boundary test passes;
+- the R2.3 item 8 gates pass.
+
+#### B9-S3-E — corpus ingestion, live evaluation, case loader (`python`)
+
+**Create:**
+- `evaluation/tools/ingest_corpus.py` and `evaluation/tools/load_cases.py`.
+- `tests/test_live_pipeline.py`.
+- `docs/plans/rag/B9-S3-E.md`.
+
+**Edit:**
+- `evaluation/pipelines.py`: add `LivePipeline`.
+- `evaluation/runner.py`: `--pipeline` choices `["stub","live"]`; `--traces` is required only for `stub`; add `run_live`, which skips `rejected` cases as `run_stub` does.
+- `evaluation/schema.py`: add `gate_reason_codes: list[str] = []` to `CaseOutcome`, and `per_stratum: dict[str, float | None] = {}` (passage recall at k = 5 per stratum) to `Report`.
+
+**Pre-check** (in `ingest_corpus` and `run_live`): count the active `organisation_private` `body_rule_source` versions readable by the token. Above 0, print them and exit 1: an `eventar_staff` token would turn their matches into `CROSS_ORG_CANDIDATE`.
+
+**`ingest_corpus.py`.** Run it with `PYTHONPATH=src uv run python -m evaluation.tools.ingest_corpus`.
+- It uses `RAG_STAFF_JWT` and `RAG_API_URL` (default `http://127.0.0.1:8100`).
+- It reads `<repo root>/scratch-demo/rag-corpus/` and `evaluation/corpus_manifest.json`. For each `pdf` entry whose file exists and whose `metadata_review` is `approved`:
+  1. `POST /documents?filename=…&body_short_name=…&family=…&declared_version=…`. A null version is sent as `"unversioned"`.
+  2. `POST /document_versions/{id}/approve` with basis `"B9-S2-B manifest, approved by Ivan 2026-12-08"`.
+  3. Enqueue.
+- Then, per version, it runs `ingest.main(["--once","--version",id])` in-process until the job is terminal. It waits 70 s between rounds while a job is `queued` with a future `next_attempt_at`, for at most 5 rounds.
+- It prints one line per file: `<filename> <job status> <child chunk count>`. The count is the number of child chunks in the active set, read through `user_client(RAG_STAFF_JWT)`.
+- For a DOCX it prints `<filename> skipped (DOCX until Stage 5)`.
+- It exits 1 when any job ends in a status other than `indexed`.
+
+**`LivePipeline(base_url, token)`.**
+- The runner builds it from `RAG_API_URL` and `RAG_STAFF_JWT`; with `--pipeline live` and no token, it prints an error and exits 1.
+- It posts `{query: case.question, use_case: case.use_case, document_families: ["body_rule_source"], response_mode: "evaluation"}`.
+- It maps the response to `Trace`:
+  - `case_id` is the case's;
+  - `gate_status` comes from `status`;
+  - `gate_reason_codes` comes from `gate_reason_codes`;
+  - `results` are reduced to `{chunk_id, source_sha256, text, source_location, content_sha256}`;
+  - `stored_text_matches` comes from the response.
+- `run_live` copies `gate_reason_codes` into `CaseOutcome`. It writes `Report.pipeline_versions = {"pipeline": "live", **{k: v for k, v in response.pipeline_versions.items() if v is not None}}`, taken from the first response.
+
+**`load_cases.py`.** Run it with `PYTHONPATH=src uv run python -m evaluation.tools.load_cases --partition development`. Through `privileged_client()`, it upserts `evaluation_cases` on `(dataset_version, case_id)` (`Prefer: resolution=merge-duplicates`). Column map:
+- Copied from the `Case` field of the same name: `case_id`, `question`, `use_case`, `expected_query_class`, `answerability`, `dataset_partition`, `dataset_version`, `reviewer`, `review_status`.
+- `organisation_scope`: null.
+- `expected_source_version_ids`: the versions with `active_chunk_set_id` not null that pass the eligibility test and whose document has an expected sha.
+- `expected_passages`: a JSON array of `{source_sha256, quote, chunk_ids}`. `chunk_ids` are the child chunks (`parent_chunk_id` not null) of the version's active set whose whitespace-normalised `text` contains the whitespace-normalised quote.
+- `strata`, `unanswerable_basis` and `expected_sources` stay in the JSON files; the table has no column for them.
+
+A quote that resolves to no chunk prints `unresolved <case_id>` and keeps `chunk_ids: []`. The tool exits 0 and prints the counts. The runner does not read this table in Stage 3; the table serves F4 and later stages.
+
+**Run and report.**
+1. Start the API: `PYTHONPATH=src uv run uvicorn rag_api.main:app --port 8100`.
+2. Run `ingest_corpus`, then `load_cases`.
+3. Run `PYTHONPATH=src uv run python -m evaluation.runner --partition development --pipeline live`.
+
+The hand-back gives:
+- every metric at k = 5, 10 and 20;
+- `false_pass_rate`;
+- `per_stratum`;
+- each failing case id with its `gate_reason_codes`;
+- the `unresolved` lines;
+- the count of answerable cases whose expected chunk the lexical query does not match. This number is measured evidence for any later R2.6 change.
+
+dev-0012 is expected to fail (DOCX).
+
+The staff token comes from a local password grant for a `B9S3E` fixture user. After the run, delete the run's `retrieval_traces` (scoped to the `B9S3E` organisation), then the staff row, the organisation and the auth user, in the R4.2 teardown order (`eventar-fixture-leak-cleanup`). The ingested corpus documents stay as the local Stage 3 baseline, and the hand-back lists them.
+
+**Tests:** `test_live_pipeline.py` (mocked HTTP) covers:
+- the full response-to-`Trace` mapping;
+- a `fail` response with no results and `stored_text_matches == []`;
+- `--pipeline live` without a token exiting 1;
+- the `pipeline_versions` filter.
+
+**Done when:**
+- the runner exits 0;
+- `source_location_present` and `citation_exact_match` are 1.0, or `null` because no case passed (report which);
+- `uv run pytest -q` passes;
+- the R2.3 item 8 gates pass.
+
+The S3-E hand-back also writes card F4 (R3.6), or states what blocks it.
 
 ---
 
