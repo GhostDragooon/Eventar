@@ -11,8 +11,8 @@
   "expected_passages": [],
   "dataset_partition": "development",
   "dataset_version": "2026-12-v1",
-  "reviewer": null,
-  "review_status": "pending",
+  "reviewer": "Ivan",
+  "review_status": "approved",
   "unanswerable_basis": [
     "nurse",
     "Nursing Council",

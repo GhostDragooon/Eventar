@@ -1,6 +1,6 @@
 # RAG evaluation development cases: seed table (B9-S2-B)
 
-24 development cases, `dataset_version` `2026-12-v1`, all `review_status: "pending"`, `reviewer: null`. They stay pending until Ivan (or a reviewer he names) checks each quote against the source and sets `review_status: "approved"` (guideline §12.7). The case files are `services/rag_api/evaluation/cases/development/dev-0001.json` to `dev-0024.json`.
+24 development cases, `dataset_version` `2026-12-v1`. Ivan approved all 24 on 2026-12-08 (`review_status: "approved"`, `reviewer: "Ivan"`, guideline §12.7). Corpus metadata in `corpus_manifest.json` is still `metadata_review: "pending"`. The case files are `services/rag_api/evaluation/cases/development/dev-0001.json` to `dev-0024.json`.
 
 How to review one case:
 1. Open the case file and the source file on the page this table gives. Check that the quote is there and that it answers the question in full.
