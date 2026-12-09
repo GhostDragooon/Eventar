@@ -88,7 +88,7 @@ def test_pass_shape_and_trace(as_role, fake):
     assert trace["p_redacted_query"] == "journal reading"  # stripped
     assert trace["p_candidate_chunk_ids"] == [C1] and trace["p_lexical_ranks"] == {C1: 1}
     assert set(trace["p_latency_by_stage"]) == {"retrieve_ms", "gate_ms"}
-    assert f.bodies(SEARCH) == [{"p_query": "journal reading", "p_families": ["body_rule_source"], "p_limit": 100}]
+    assert f.bodies(SEARCH) == [{"p_query": "journal or reading", "p_families": ["body_rule_source"], "p_limit": 100}]
 
 
 def test_trace_query_is_redacted(as_role, fake):

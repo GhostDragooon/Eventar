@@ -104,12 +104,12 @@ Then ask. The script calls port 8100 by default; the Run command above uses 8000
 
 The script always sends `document_families: ["body_rule_source"]` and production mode (call the route directly for `accreditation_letter` or evaluation mode). It prints the JSON. Exit 1: `RAG_STAFF_JWT` or the query is missing, or the API cannot be reached. An HTTP error (including an expired token) still exits 0 and prints `{"error":…}`.
 
-**Ask with keywords, not sentences.** The search needs every word in one passage, and it does not correct spelling. `journal reading points` finds the passage; `How many points does journal reading earn?` finds nothing, because "many" and "earn" are not in it. A misspelt word gives the same `fail` as a missing document.
+**Any word may match.** The search joins your words with OR and ranks passages that hold more of them higher, so a sentence works: `How many points does journal reading earn?` finds the journal passage. Quotes and minus signs in the query are ignored, and common words in a sentence can pull in other passages: keep it short and read the results. The search does not correct spelling: a misspelt word is skipped, and a query made only of misspelt words gives `fail` like a missing document.
 
 `pass` means the words matched an approved, current passage and its text matches its stored hash. It does not mean the passage answers your question: read it. `pipeline_versions.gate` reads `gate-v0-uncalibrated`: the gate's thresholds are not tuned yet.
 
 Request (JSON; unknown fields are refused with 400 `INVALID_REQUEST`):
-- `query`: 1 to 500 characters after trimming. Every word must appear in one passage, so use keywords (see above).
+- `query`: 1 to 500 characters after trimming, no NUL character. Any word may match (see above).
 - `use_case`: `rule_lookup`, `source_location`, `version_comparison` or `pack_authoring_support`.
 - `document_families`: a non-empty list without repeats of `body_rule_source` and `accreditation_letter`.
 - `client_context`: optional `{"rule_pack_version_id": uuid, "relevant_date": "YYYY-MM-DD"}`. Accepted but not used yet: Stage 3 always answers for the current versions.
@@ -120,9 +120,9 @@ Response (HTTP 200): `query_id`, `status` (`pass` or `fail`), `gate_reason_codes
 | `gate_reason_codes` | Meaning | Action |
 |---|---|---|
 | `NO_ACTIVE_INDEX` | No indexed document of these families is visible to you. | Ingest one (section above), or check your role and organisation with `/whoami`. |
-| `NO_ELIGIBLE_SOURCE` | No passage matched every word (also for a misspelling), or only unapproved or withdrawn versions matched. | Check the spelling; use fewer, plainer words; check that the version is approved. |
+| `NO_ELIGIBLE_SOURCE` | No passage matched any word (also for a misspelling), or only unapproved or withdrawn versions matched. | Check the spelling; try other words; check that the version is approved. |
 | `SUPERSEDED_ONLY` | Only superseded versions matched. | Register and ingest the current version. |
-| `CROSS_ORG_CANDIDATE` | A matching passage belongs to another organisation's private document. Nothing is returned. | Tell Ivan with the `query_id`. |
+| `CROSS_ORG_CANDIDATE` | Any matching passage, even a weak one, belongs to another organisation's private document. Nothing is returned. Common words make this more likely. | Use rarer words; tell Ivan with the `query_id` if it keeps happening. |
 | `LOW_CONFIDENCE` | Matches had no rank above 0. | Rephrase. |
 | `MISSING_SOURCE_LOCATION`, `EVIDENCE_REQUIREMENT_UNMET` | A matched passage has no page, or its version has no label. | A data problem: tell Ivan with the `query_id`. |
 | `UNAPPROVED_SOURCE` | A version changed state between the search and the read. | Retry once. |

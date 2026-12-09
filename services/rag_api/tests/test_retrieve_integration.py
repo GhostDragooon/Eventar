@@ -169,6 +169,13 @@ def test_pass_returns_the_chunk_and_writes_a_pass_trace(ctx, global_doc):
     assert top["declared_version"] == "v1" and len(top["content_sha256"]) == 64
     assert trace(out["query_id"]) == "pass||wombatquill"
 
+    # Any word may match (OR): a question-style query still finds the passage, and the trace keeps the words as typed.
+    # This runs before test_two_organisations: organisation B's private file there shares these words.
+    out = ask(ctx, "A", "How many points for wombatquill?")
+    assert out["status"] == "pass", out
+    assert any("wombatquill" in r["text"] for r in out["results"])
+    assert trace(out["query_id"]) == "pass||How many points for wombatquill?"
+
 
 def test_two_organisations(ctx, global_doc):
     data = pdf("zebrafinch")
