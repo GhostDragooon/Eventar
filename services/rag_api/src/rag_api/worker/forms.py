@@ -2,11 +2,11 @@
 
     PYTHONPATH=src uv run python -m rag_api.worker.forms <command> [options]
 
-Commands: extract, register, approve-document, withdraw-document, show, cite, review, unlink, retire, approve. `extract` needs no environment.
+Commands: extract, register, approve-document, withdraw-document, show, suggest, cite, review, unlink, retire, approve. `extract` needs no environment.
 Every other command reads the staff token from RAG_STAFF_JWT and the database settings from the environment
 (see README.md, section "Forms").
 
-Exit 0 ok; 1 invalid input; 2 not authorised; 3 database or function error; 4 auth service unavailable.
+Exit 0 ok; 1 invalid input; 2 not authorised; 3 database, function or API error; 4 auth service unavailable.
 Never prints a token or an email.
 """
 
@@ -15,9 +15,11 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import sys
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 from pydantic import ValidationError
@@ -310,8 +312,14 @@ def cmd_cite(args, db: Db) -> None:
         raise Exit(1, "--quote must not be blank")
     if len(args.quote) > 240:
         raise Exit(1, f"--quote is {len(args.quote)} characters; the limit is 240. Quote the shortest sentence that states the rule.")
-    citation_id = db.rpc("rag_add_form_field_citation", {
-        "p_field_id": args.field_id, "p_chunk_id": args.chunk_id, "p_quote": args.quote, "p_proposed_by_kind": "staff"})
+    trace = {"p_retrieval_query_id": args.retrieval_query_id} if args.retrieval_query_id else {}
+    try:
+        citation_id = db.rpc("rag_add_form_field_citation", {
+            "p_field_id": args.field_id, "p_chunk_id": args.chunk_id, "p_quote": args.quote, "p_proposed_by_kind": "staff", **trace})
+    except Exit as stop:
+        if trace and "retrieval_query_id" in stop.message:
+            raise Exit(3, "--retrieval-query-id is not a recorded search: copy the first line suggest printed, or leave the flag out") from None
+        raise
     if not isinstance(citation_id, str):
         raise Exit(3, "unexpected response from the database")
     print(citation_id)
@@ -348,6 +356,103 @@ def cmd_show(args, db: Db) -> None:
         "declared_version": version.get("declared_version"),
         "effective_from": version.get("effective_from"), "effective_to": version.get("effective_to"),
         "approved_template_ids": approved, "links": links, "fields": fields}, indent=2))
+
+
+STOP = {"a", "an", "and", "are", "as", "at", "be", "by", "do", "does", "for", "from", "how", "in", "is", "it", "many", "much",
+        "of", "on", "or", "per", "the", "to", "what", "when", "which", "with"}
+SUGGEST_NOTE = ("These are search results, not answers. Read the passage. "
+                "The database refuses a passage from another body or an unapproved version.")
+LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+def check_query(text: str, what: str) -> str:
+    text = text.strip()
+    if not text:
+        raise Exit(1, "the search words are blank: pass --query" if what == "the field label" else "--query is blank")
+    if len(text) > 500 or "\x00" in text:
+        raise Exit(1, f"{what} must be 1 to 500 characters with no NUL; pass other words with --query")
+    return text
+
+
+def api_base() -> str:
+    base = os.environ.get("RAG_API_URL", "http://127.0.0.1:8100").rstrip("/")
+    try:
+        parts = urlsplit(base)
+        ok = parts.scheme in ("http", "https") and parts.hostname
+    except ValueError:
+        ok = False
+    if not ok:
+        raise Exit(1, "RAG_API_URL is not an http or https address")
+    if parts.scheme == "http" and parts.hostname not in LOCAL_HOSTS:
+        raise Exit(1, "RAG_API_URL: the staff token must not go over plain http to another host; use https")
+    return base
+
+
+def clean(value) -> str:
+    """Printable text for the terminal: a PDF can hold control characters, and an escape code must not reach the screen."""
+    return re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "\ufffd", str(value))
+
+
+def sh_quote(text: str) -> str:
+    return "'" + text.replace("'", "'\\''") + "'"
+
+
+@with_db
+def cmd_suggest(args, db: Db) -> None:
+    if args.query is not None:
+        query = check_query(args.query, "--query")
+    rows = db.get("form_fields", id=f"eq.{args.field_id}", select="label_text")
+    if not rows:
+        raise Exit(1, "field not found")
+    if args.query is None:
+        query = check_query(rows[0]["label_text"] or "", "the field label")
+    words = set(re.findall(r"\w+", query.lower())) - STOP
+    base = api_base()
+    shown = re.sub(r"//[^/@]*@", "//", base)  # no user:password in a message
+    try:
+        res = httpx.post(f"{base}/retrieve", timeout=30, headers={"Authorization": f"Bearer {os.environ['RAG_STAFF_JWT']}"},
+                         json={"query": query, "use_case": "rule_lookup", "document_families": ["body_rule_source"]})
+    except httpx.HTTPError:
+        raise Exit(3, f"cannot reach the API at {shown}: start it on that port, or check RAG_API_URL") from None
+    if res.status_code != 200:
+        try:
+            code = res.json().get("error")
+        except (ValueError, AttributeError):
+            code = None
+        code = code if isinstance(code, str) else ""
+        line = f"HTTP {res.status_code} {code}".strip()
+        if res.status_code == 401:
+            raise Exit(2, f"not authorised ({line}): the token is invalid or expired. Sign in again.")
+        if res.status_code == 403:
+            raise Exit(2, f"not authorised ({line}): this account may not search. Ask an admin.")
+        if code == "AUTH_UNAVAILABLE":
+            raise Exit(4, f"auth service unavailable ({line}): check the Supabase stack and try again")
+        raise Exit(3, f"retrieve failed: {line}")
+    try:
+        data = res.json()
+        lines = [str(uuid.UUID(data["query_id"]))]
+        if data["status"] == "pass" and data["results"]:
+            for n, r in enumerate(data["results"][:5], 1):
+                where = r["source_location"]
+                text_lines = [ln.strip() for ln in r["text"].splitlines() if ln.strip()]
+                # the line with the most search words (whole words), not the chunk's first line: a chunk holds many lines
+                hits = [len(words & set(re.findall(r"\w+", ln.lower()))) for ln in text_lines]
+                best = max(range(len(text_lines)), key=lambda i: hits[i], default=None)
+                matched = best is not None and hits[best] > 0
+                first = text_lines[best if matched else 0][:240] if text_lines else ""
+                lines += [f"{n}. {uuid.UUID(r['chunk_id'])}",
+                          f"   {clean(r['source_title'])} | version {clean(r['declared_version'])} | page {clean(where['page_start'] or '?')} | "
+                          f"{clean(' > '.join(where['section_path'] or []))}",
+                          f"   {'quote' if matched else 'first line (no line holds your words)'}: {sh_quote(clean(first))}"]
+            note = True
+        else:
+            lines.append("no passage: " + (", ".join(data["gate_reason_codes"]) or "no results"))
+            note = False
+    except (ValueError, KeyError, TypeError, AttributeError):
+        raise Exit(3, "unexpected answer from the API") from None
+    print("\n".join(lines))
+    if note:
+        print(SUGGEST_NOTE, file=sys.stderr)
 
 
 @with_db
@@ -435,6 +540,11 @@ def build_parser() -> Parser:
     p.add_argument("--field-id", type=uuid_arg, required=True)
     p.add_argument("--chunk-id", type=uuid_arg, required=True)
     p.add_argument("--quote", required=True, help="exact text from the chunk, 1 to 240 characters")
+    p.add_argument("--retrieval-query-id", type=uuid_arg, help="the first line that suggest printed; records which search found the passage")
+
+    p = add("suggest", cmd_suggest, "search the rule documents for passages that state a field's requirement; prints a search id and up to 5 candidates")
+    p.add_argument("--field-id", type=uuid_arg, required=True)
+    p.add_argument("--query", help="search words; default is the field's label")
 
     p = add("review", cmd_review, "approve or reject one field or citation")
     p.add_argument("--item", choices=["field", "citation"], required=True)

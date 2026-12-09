@@ -3,6 +3,7 @@ import io
 import json
 import subprocess
 import sys
+import types
 from pathlib import Path
 
 import httpx
@@ -922,3 +923,269 @@ def test_register_effective_from_lost_race_exits_3_and_creates_no_template(env, 
     env(db)
     code, _, err = run([*argv, "--effective-from", "2026-03-01"], capsys)
     assert code == 3 and "run the same command again" in err and "POST rpc/rag_create_form_template" not in db.names()
+
+
+# ---------------------------------------------------------------- suggest, cite --retrieval-query-id (B9-F4-A)
+
+Q1 = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+
+
+def passage(n, text=None, **over):
+    return {"document_version_id": VER, "source_title": f"Guide {n}", "source_type": "body_rule_source",
+            "declared_version": "2026-28", "effective_from": None, "effective_to": None,
+            "chunk_id": f"{n:08d}-0000-4000-8000-000000000000", "content_sha256": "d" * 64,
+            "source_location": {"page_start": n + 1, "page_end": n + 1, "section_path": ["6", "6.1"]},
+            "text": text if text is not None else f"Rule {n} says something.\nIt continues on a second line.", **over}
+
+
+def answer(results=(), status="pass", reasons=()):
+    return {"query_id": Q1, "status": status, "gate_reason_codes": list(reasons), "resolved_scope": {},
+            "results": list(results), "pipeline_versions": {}}
+
+
+@pytest.fixture
+def api(monkeypatch):
+    """Replaces httpx.post for /retrieve. api.reply is an httpx.Response or an exception to raise."""
+    class Api:
+        reply = httpx.Response(200, json=answer([passage(n) for n in range(1, 8)]))
+        calls = []
+
+    def post(url, **kwargs):
+        Api.calls.append((url, kwargs))
+        if isinstance(Api.reply, Exception):
+            raise Api.reply
+        return Api.reply
+
+    Api.calls = []
+    monkeypatch.setattr("rag_api.worker.forms.httpx", types.SimpleNamespace(post=post, HTTPError=httpx.HTTPError))
+    monkeypatch.delenv("RAG_API_URL", raising=False)
+    return Api
+
+
+def field_db(label="Cycle length"):
+    return Db(**{"GET form_fields": (200, [{"label_text": label}] if label is not None else [])})
+
+
+def test_suggest_prints_the_trace_id_then_five_passages_and_posts_the_label(env, api, capsys):
+    db = field_db()
+    env(db)
+    code, out, err = run(["suggest", "--field-id", R1], capsys)
+    lines = out.splitlines()
+    assert code == 0 and lines[0] == Q1
+    assert len([ln for ln in lines if ln[:2] in {"1.", "2.", "3.", "4.", "5.", "6."}]) == 5
+    assert "00000001-0000-4000-8000-000000000000" in out and "Guide 1" in out and "2026-28" in out and "page 2" in out and "6 > 6.1" in out
+    assert "00000006" not in out
+    assert "search results, not answers" in err and TOKEN not in out + err
+    assert db.call("GET form_fields")[2]["id"] == f"eq.{R1}"
+    url, kwargs = api.calls[0]
+    assert url == "http://127.0.0.1:8100/retrieve"
+    assert kwargs["json"] == {"query": "Cycle length", "use_case": "rule_lookup", "document_families": ["body_rule_source"]}
+    assert kwargs["headers"] == {"Authorization": f"Bearer {TOKEN}"}
+
+
+def test_suggest_a_matching_line_over_240_characters_is_cut_and_a_fallback_line_too(env, api, capsys):
+    api.reply = httpx.Response(200, json=answer([passage(1, text="cycle " + "x" * 300 + "\nsecond"), passage(2, text="y" * 300 + "\nsecond")]))
+    env(field_db())
+    out = run(["suggest", "--field-id", R1], capsys)[1]
+    assert f"quote: 'cycle {'x' * 234}'" in out and "x" * 235 not in out
+    assert f"first line (no line holds your words): '{'y' * 240}'" in out and "y" * 241 not in out
+
+
+def test_suggest_candidate_quote_is_the_line_holding_most_search_words(env, api, capsys):
+    api.reply = httpx.Response(200, json=answer([
+        passage(1, text="Intro line.\nThe cycle is three years.\nThe cycle length is fixed."),
+        passage(2, text="Only a first line here.\nNothing else."),
+        passage(3, text="A profession of many parts.\nCycle: 3 years."),
+        passage(4, text="Heading\n(a) 90 points per cycle?")]))
+    env(field_db("Cycle length?"))
+    out = run(["suggest", "--field-id", R1], capsys)[1]
+    assert "quote: 'The cycle length is fixed.'" in out  # two words beat one
+    assert "first line (no line holds your words): 'Only a first line here.'" in out
+    assert "quote: 'Cycle: 3 years.'" in out  # whole words: "of" is not in "profession"; punctuation is ignored
+    assert "quote: '(a) 90 points per cycle?'" in out
+
+
+def test_suggest_common_words_do_not_choose_the_quote(env, api, capsys):
+    api.reply = httpx.Response(200, json=answer([passage(1, text="The first line.\nPoints are awarded.")]))
+    env(field_db("The points"))
+    assert "quote: 'Points are awarded.'" in run(["suggest", "--field-id", R1], capsys)[1]
+
+
+def test_suggest_prints_the_quote_ready_to_paste_after_quote_flag(env, api, capsys):
+    api.reply = httpx.Response(200, json=answer([passage(1, text="A member's \"cycle\" lasts 3 years.")]))
+    env(field_db())
+    out = run(["suggest", "--field-id", R1], capsys)[1]
+    assert "quote: 'A member'\\''s \"cycle\" lasts 3 years.'" in out  # shell single quotes; an inner ' written as '\''
+
+
+def test_suggest_control_characters_from_the_pdf_never_reach_the_terminal(env, api, capsys):
+    api.reply = httpx.Response(200, json=answer([passage(1, text="cycle \x1b[31mred\x00 text", source_title="T\x1bitle")]))
+    env(field_db())
+    out = run(["suggest", "--field-id", R1], capsys)[1]
+    assert "\x1b" not in out and "\x00" not in out and "T\ufffditle" in out
+
+
+def test_suggest_query_replaces_the_label_and_api_url_is_read(env, api, capsys, monkeypatch):
+    monkeypatch.setenv("RAG_API_URL", "http://127.0.0.1:8000/")
+    env(field_db())
+    assert run(["suggest", "--field-id", R1, "--query", "  minimum points  "], capsys)[0] == 0
+    assert api.calls[0][0] == "http://127.0.0.1:8000/retrieve" and api.calls[0][1]["json"]["query"] == "minimum points"
+
+
+def test_suggest_a_failed_gate_is_a_normal_answer(env, api, capsys):
+    api.reply = httpx.Response(200, json=answer(status="fail", reasons=["NO_ELIGIBLE_SOURCE"]))
+    env(field_db())
+    code, out, err = run(["suggest", "--field-id", R1], capsys)
+    assert (code, out) == (0, f"{Q1}\nno passage: NO_ELIGIBLE_SOURCE\n") and "not answers" not in err
+
+
+def test_suggest_never_lists_passages_of_a_failed_gate(env, api, capsys):
+    api.reply = httpx.Response(200, json=answer([passage(1)], status="fail", reasons=["CROSS_ORG_CANDIDATE"]))
+    env(field_db())
+    code, out, _ = run(["suggest", "--field-id", R1], capsys)
+    assert code == 0 and out == f"{Q1}\nno passage: CROSS_ORG_CANDIDATE\n"
+
+
+@pytest.mark.parametrize("query", ["", "   ", "x" * 501, "a\x00b"])
+def test_suggest_bad_query_exits_1_before_any_call(env, api, capsys, query):
+    db = field_db()
+    env(db)
+    assert run(["suggest", "--field-id", R1, "--query", query], capsys)[0] == 1
+    assert db.calls == [] and api.calls == []
+
+
+def test_suggest_unknown_field_exits_1_without_calling_the_api(env, api, capsys):
+    env(field_db(label=None))
+    code, out, err = run(["suggest", "--field-id", R1], capsys)
+    assert (code, out) == (1, "") and "field not found" in err and api.calls == []
+
+
+def test_suggest_a_label_over_500_characters_asks_for_a_query(env, api, capsys):
+    env(field_db(label="x" * 501))
+    code, _, err = run(["suggest", "--field-id", R1], capsys)
+    assert code == 1 and "--query" in err and api.calls == []
+
+
+def test_suggest_bad_field_id_makes_no_call(env, api, capsys):
+    db = field_db()
+    env(db)
+    assert run(["suggest", "--field-id", "nope"], capsys)[0] == 1 and db.calls == [] and api.calls == []
+
+
+@pytest.mark.parametrize("status, error, code, needle", [
+    (401, "AUTH_FAILED", 2, "Sign in again"), (403, "NOT_AUTHORISED", 2, "Ask an admin"),
+    (503, "AUTH_UNAVAILABLE", 4, "auth service unavailable"), (503, "TRACE_UNAVAILABLE", 3, "TRACE_UNAVAILABLE"),
+    (500, None, 3, "HTTP 500")])
+def test_suggest_api_errors_use_the_documented_exit_codes(env, api, capsys, status, error, code, needle):
+    api.reply = httpx.Response(status, json={"error": error} if error else {})
+    env(field_db())
+    got, out, err = run(["suggest", "--field-id", R1], capsys)
+    assert (got, out) == (code, "") and needle in err and f"HTTP {status}" in err
+
+
+def test_suggest_api_down_exits_3_and_names_the_url(env, api, capsys):
+    api.reply = httpx.ConnectError("refused")
+    env(field_db())
+    code, out, err = run(["suggest", "--field-id", R1], capsys)
+    assert (code, out) == (3, "") and "http://127.0.0.1:8100" in err and "RAG_API_URL" in err
+
+
+@pytest.mark.parametrize("reply", [httpx.Response(200, text="not json"), httpx.Response(200, json={"status": "pass"}),
+                                   httpx.Response(200, json=answer([{"chunk_id": "c"}]))])
+def test_suggest_a_malformed_answer_exits_3_and_prints_nothing(env, api, capsys, reply):
+    api.reply = reply
+    env(field_db())
+    code, out, err = run(["suggest", "--field-id", R1], capsys)
+    assert (code, out) == (3, "") and "unexpected answer" in err
+
+
+def test_suggest_without_a_token_exits_2_and_calls_nothing(env, api, capsys, monkeypatch):
+    db = field_db()
+    env(db)
+    monkeypatch.delenv("RAG_STAFF_JWT")
+    assert run(["suggest", "--field-id", R1], capsys)[0] == 2 and db.calls == [] and api.calls == []
+
+
+def test_cite_passes_the_trace_id_when_given_and_only_then(env, capsys):
+    db = Db(**{"POST rpc/rag_add_form_field_citation": (200, R2)})
+    env(db)
+    argv = ["cite", "--field-id", R1, "--chunk-id", V1, "--quote", "q"]
+    assert run([*argv, "--retrieval-query-id", Q1], capsys)[0] == 0
+    assert db.call("POST rpc/rag_add_form_field_citation")[3]["p_retrieval_query_id"] == Q1
+    db.calls.clear()
+    assert run(argv, capsys)[0] == 0
+    assert "p_retrieval_query_id" not in db.call("POST rpc/rag_add_form_field_citation")[3]
+
+
+def test_cite_bad_trace_id_makes_no_call(env, capsys):
+    db = Db()
+    env(db)
+    assert run(["cite", "--field-id", R1, "--chunk-id", V1, "--quote", "q", "--retrieval-query-id", "nope"], capsys)[0] == 1
+    assert db.calls == []
+
+
+def test_cite_a_search_id_the_database_does_not_know_says_what_to_copy(env, capsys):
+    db = Db(**{"POST rpc/rag_add_form_field_citation": (409, {
+        "message": 'insert or update on table "form_field_citations" violates foreign key constraint "form_field_citations_retrieval_query_id_fkey"'})})
+    env(db)
+    code, out, err = run(["cite", "--field-id", R1, "--chunk-id", V1, "--quote", "q", "--retrieval-query-id", Q1], capsys)
+    assert (code, out) == (3, "") and "first line suggest printed" in err
+
+
+def test_cite_other_database_errors_with_a_search_id_keep_their_message(env, capsys):
+    db = Db(**{"POST rpc/rag_add_form_field_citation": (400, {"message": "quote is not verbatim in the chunk"})})
+    env(db)
+    code, _, err = run(["cite", "--field-id", R1, "--chunk-id", V1, "--quote", "q", "--retrieval-query-id", Q1], capsys)
+    assert code == 3 and "not verbatim" in err and "suggest printed" not in err
+
+
+def test_suggest_pass_with_no_results_prints_no_passage(env, api, capsys):
+    api.reply = httpx.Response(200, json=answer([], status="pass"))
+    env(field_db())
+    assert run(["suggest", "--field-id", R1], capsys)[:2] == (0, f"{Q1}\nno passage: no results\n")
+
+
+def test_suggest_an_error_page_that_is_not_json_still_exits_3(env, api, capsys):
+    api.reply = httpx.Response(502, text="<html>bad gateway</html>")
+    env(field_db())
+    code, out, err = run(["suggest", "--field-id", R1], capsys)
+    assert (code, out) == (3, "") and "HTTP 502" in err and "<html>" not in err
+
+
+@pytest.mark.parametrize("reply", [httpx.Response(401, json={"error": "AUTH_FAILED"}), httpx.ConnectError("refused"),
+                                   httpx.Response(200, json={"status": "pass"})])
+def test_suggest_failures_never_print_the_token(env, api, capsys, reply):
+    api.reply = reply
+    env(field_db())
+    _, out, err = run(["suggest", "--field-id", R1], capsys)
+    assert TOKEN not in out + err
+
+
+@pytest.mark.parametrize("url", ["localhost:8100", "ftp://host", "http://[bad", "http://api.example.test:8100"])
+def test_suggest_refuses_an_unsafe_or_invalid_api_address_before_sending_the_token(env, api, capsys, monkeypatch, url):
+    monkeypatch.setenv("RAG_API_URL", url)
+    env(field_db())
+    code, out, err = run(["suggest", "--field-id", R1], capsys)
+    assert (code, out) == (1, "") and "RAG_API_URL" in err and api.calls == []
+
+
+def test_suggest_https_to_another_host_is_allowed_and_a_password_in_the_address_is_never_printed(env, api, capsys, monkeypatch):
+    monkeypatch.setenv("RAG_API_URL", "https://api.example.test")
+    env(field_db())
+    assert run(["suggest", "--field-id", R1], capsys)[0] == 0 and api.calls[0][0] == "https://api.example.test/retrieve"
+    monkeypatch.setenv("RAG_API_URL", "http://user:secretpw@127.0.0.1:8100")
+    api.reply = httpx.ConnectError("refused")
+    err = run(["suggest", "--field-id", R1], capsys)[2]
+    assert "secretpw" not in err and "http://127.0.0.1:8100" in err
+
+
+def test_suggest_a_blank_field_label_asks_for_a_query(env, api, capsys):
+    env(field_db(label="  "))
+    code, _, err = run(["suggest", "--field-id", R1], capsys)
+    assert code == 1 and "pass --query" in err and api.calls == []
+
+
+def test_suggest_a_chunk_id_that_is_not_a_uuid_is_a_malformed_answer(env, api, capsys):
+    api.reply = httpx.Response(200, json=answer([passage(1, chunk_id="not-a-uuid")]))
+    env(field_db())
+    assert run(["suggest", "--field-id", R1], capsys)[0] == 3

@@ -903,7 +903,7 @@ Worked example: gold has 4 fields, all `needs_citation` except one. The predicti
 | F2 | Template extraction and staff command line | B9-F1-A and B9-S2-C DONE | **B9-F2-A** |
 | F3 | Value resolvers and fill engine | B9-F1-A DONE (parallel with F2) | **B9-F3-A** |
 | 3, 4 | Lexical then hybrid retrieval (R2.6) | Ivan's go (E4 unchanged) | Stage 3: **B9-S3-A to B9-S3-E (R4)**, go given 2026-12-08. Stage 4: written at the S3-E hand-back |
-| F4 | Staff link rule passages to fields | Stage 3 DONE | **B9-F4-A**, written 2026-12-09: [`rag/B9-F4-A-card.md`](rag/B9-F4-A-card.md) |
+| F4 | Staff link rule passages to fields | Stage 3 DONE | **B9-F4-A DONE 2026-12-09:** [`rag/B9-F4-A-card.md`](rag/B9-F4-A-card.md), hand-back [`rag/B9-F4-A.md`](rag/B9-F4-A.md) |
 | 5, 7, 6 | Formats, reranker, calibration (R2.6) | as R2 | as R2 |
 | F5 | Local model proposes field guidance (verbatim-checked) | Stage 6 DONE and a model chosen | not written |
 | F6 | Attendee review and approval screen, submissions | Ivan's explicit go, frontend pipeline | not written |

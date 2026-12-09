@@ -1,6 +1,6 @@
 # B9-F4-A staff link rule passages to form fields (card, written 2026-12-09 at the S3-E hand-back)
 
-STATUS: NOT STARTED. May start now: Stage 3 is DONE (S3-A to S3-E). Needs Ivan's go. Python only, `services/rag_api/`. No migration, no TypeScript.
+STATUS: DONE (2026-12-09), see `rag/B9-F4-A.md`. Python only, `services/rag_api/`. No migration, no TypeScript.
 
 ## What it does
 
