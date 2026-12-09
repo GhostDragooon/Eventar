@@ -671,6 +671,7 @@ A case whose pipeline returned nothing counts as zero in every formula. It is ne
 - `--out` default: `<repo root>/scratch-demo/rag-eval/<partition>-<UTC as YYYYMMDDTHHMMSSZ>.json`, where repo root is `Path(__file__).resolve().parents[3]`. That folder is gitignored.
 - Steps: load and validate every case (an invalid case is an error, not a skip); run the pipeline; validate every trace; compute; write the report.
 - Exit code `0` normally; `1` when a case or trace is invalid or a blocking metric is below 1.0. A blocking metric that is `None` (no eligible case) is not a failure.
+- R4 (B9-S3-E) added to the report: `per_stratum` (passage recall at k = 5 per stratum) and, in each `per_case` entry, `gate_reason_codes`; the key list below predates both, and `rejected_case_count` also exists. `--pipeline` also accepts `live`.
 - `Report` JSON, exactly these keys: `dataset_version`; `partition`; `pipeline_versions` (for the stub: `{"pipeline": "stub"}`); `case_count`; `cases_per_stratum` (object, stratum → count); `metrics` (object, metric name → `{"5": x, "10": y, "20": z}`, except `false_pass_rate`, `source_location_present`, `citation_exact_match`, `abstention_sensitivity`, `abstention_specificity`, which map to one number); `blocking_failures` (list of metric names); `per_case` (list of `{case_id, gate_status, passage_recall_at_10, reciprocal_rank_at_10}`, sorted by `passage_recall_at_10` ascending with `null` last, then `case_id`; both values are `null` for an unanswerable case).
 
 **Tests.** `test_metrics.py`: one hand-built set of 4 cases and 4 traces with the expected value of every metric worked out in a comment; include a zero-result case and an unanswerable case that wrongly passes. `test_case_schema.py`: a missing field, an unknown stratum and an `unanswerable` case with passages each fail validation. `test_runner.py`: end to end with `StubPipeline` on a temp directory; assert exit codes `0` and `1`.
@@ -902,7 +903,7 @@ Worked example: gold has 4 fields, all `needs_citation` except one. The predicti
 | F2 | Template extraction and staff command line | B9-F1-A and B9-S2-C DONE | **B9-F2-A** |
 | F3 | Value resolvers and fill engine | B9-F1-A DONE (parallel with F2) | **B9-F3-A** |
 | 3, 4 | Lexical then hybrid retrieval (R2.6) | Ivan's go (E4 unchanged) | Stage 3: **B9-S3-A to B9-S3-E (R4)**, go given 2026-12-08. Stage 4: written at the S3-E hand-back |
-| F4 | Staff link rule passages to fields | Stage 3 DONE | written at Stage 3 hand-back |
+| F4 | Staff link rule passages to fields | Stage 3 DONE | **B9-F4-A**, written 2026-12-09: [`rag/B9-F4-A-card.md`](rag/B9-F4-A-card.md) |
 | 5, 7, 6 | Formats, reranker, calibration (R2.6) | as R2 | as R2 |
 | F5 | Local model proposes field guidance (verbatim-checked) | Stage 6 DONE and a model chosen | not written |
 | F6 | Attendee review and approval screen, submissions | Ivan's explicit go, frontend pipeline | not written |

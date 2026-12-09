@@ -169,12 +169,12 @@ def test_pass_returns_the_chunk_and_writes_a_pass_trace(ctx, global_doc):
     assert top["declared_version"] == "v1" and len(top["content_sha256"]) == 64
     assert trace(out["query_id"]) == "pass||wombatquill"
 
-    # Any word may match (OR): a question-style query still finds the passage, and the trace keeps the words as typed.
-    # This runs before test_two_organisations: organisation B's private file there shares these words.
-    out = ask(ctx, "A", "How many points for wombatquill?")
+    # Any word may match (OR): a word no document holds does not hide the passage, and the trace keeps the words as typed.
+    # The unmatched word is a made-up one: common words ("points") also match the real corpus ingested by B9-S3-E.
+    out = ask(ctx, "A", "wombatquill qzxvbnmkl?")
     assert out["status"] == "pass", out
-    assert any("wombatquill" in r["text"] for r in out["results"])
-    assert trace(out["query_id"]) == "pass||How many points for wombatquill?"
+    assert "wombatquill" in out["results"][0]["text"]
+    assert trace(out["query_id"]) == "pass||wombatquill qzxvbnmkl?"
 
 
 def test_two_organisations(ctx, global_doc):
@@ -195,6 +195,12 @@ def test_two_organisations(ctx, global_doc):
     other = ask(ctx, "A", "zebrafinch")
     assert other["gate_reason_codes"] == ["CROSS_ORG_CANDIDATE"] and other["results"] == []
     assert trace(other["query_id"]) == "fail|CROSS_ORG_CANDIDATE|zebrafinch"
+
+    # B9-S3-E pre-check: an eventar_staff token sees every organisation's private file; a body_admin token does not.
+    from evaluation.pipelines import private_versions
+    bearer = lambda who: ctx["auth"][who]["Authorization"].removeprefix("Bearer ")  # noqa: E731
+    assert "b9s3d-private.pdf p1" in private_versions(bearer("A"))
+    assert "b9s3d-private.pdf p1" not in private_versions(bearer("C"))
 
     # Organisation C has a body but no document; the global fixture's body sits in organisation A.
     none = ask(ctx, "C", "wombatquill")

@@ -1,6 +1,8 @@
 """Run from services/rag_api/:
 
     uv run python -m evaluation.runner --partition development --pipeline stub --traces <file> [--out <file>]
+    RAG_STAFF_JWT=<eventar_staff token> [RAG_API_URL=http://127.0.0.1:8100] \
+      PYTHONPATH=src uv run python -m evaluation.runner --partition development --pipeline live [--out <file>]
     uv run python -m evaluation.runner --partition development --validate-only
 
 Case files are evaluation/cases/<partition>/<case_id>.json. Their format and the trace format are in card
@@ -8,10 +10,15 @@ B9-S2-A of docs/plans/2026-08-29-rag-execution-plan.md.
 
 Cases with review_status "rejected" are loaded and validated but not scored; the report counts them (rejected_case_count) and stderr says "<n> rejected case(s) not scored".
 
-Exit 0, or 1 for bad arguments, an invalid case or trace, or a blocking metric below 1.0.
+The live pipeline posts every case to a running rag_api (evaluation mode). It refuses to run when the token can read an
+indexed organisation_private body_rule_source version (it would turn matches into CROSS_ORG_CANDIDATE). The token must belong to an
+eventar_staff user; a wrong role fails the first case with HTTP 403. Each case writes one retrieval_traces row.
+
+Exit 0, or 1 for bad arguments, an invalid case or trace, a failed live call, or a blocking metric below 1.0.
 """
 
 import argparse
+import os
 import sys
 from collections import Counter
 from datetime import datetime, timezone
@@ -19,7 +26,7 @@ from pathlib import Path
 from typing import get_args
 
 from evaluation.metrics.registry import REGISTRY, passage_recall_at_k, reciprocal_rank
-from evaluation.pipelines import StubPipeline
+from evaluation.pipelines import LivePipeline, StubPipeline, private_versions
 from evaluation.schema import Case, CaseOutcome, Partition, Report
 
 CASES_ROOT = Path(__file__).resolve().parent / "cases"
@@ -70,7 +77,33 @@ def run_stub(cases: list[Case], traces_path: Path) -> list:
         raise Invalid(f"{traces_path.name}: {error}") from error
 
 
-def build_report(partition: str, pairs: list, rejected: int = 0) -> Report:
+def run_live(cases: list[Case]) -> tuple[list, dict[str, str]]:
+    """Asks the running API for every case that is not rejected. Returns (case, trace) pairs and the pipeline versions."""
+    token = os.environ.get("RAG_STAFF_JWT")
+    if not token:
+        raise Invalid("RAG_STAFF_JWT is not set: sign in as an eventar_staff user (README, Retrieval) and export it")
+    base_url = os.environ.get("RAG_API_URL", "http://127.0.0.1:8100")
+    try:
+        private = private_versions(token)
+    except Exception as error:  # noqa: BLE001 - missing variables, expired token or database error: all stop the run
+        raise Invalid(f"cannot check for private documents: {type(error).__name__}: {error}. Run from services/rag_api with PYTHONPATH=src and the three Supabase variables; PGRST301 or PGRST303 means the token is invalid or expired: sign in again") from error
+    if private:
+        raise Invalid("indexed organisation_private documents are readable by this token: " + "; ".join(private))
+    pipeline = LivePipeline(base_url, token)
+    try:
+        pairs = [(case, pipeline.run(case)) for case in cases if case.review_status != "rejected"]
+    except ValueError as error:
+        raise Invalid(str(error)) from error
+    # The pre-check ran before the first case. A private file that appears during the run (a peer session's fixture)
+    # makes the gate answer CROSS_ORG_CANDIDATE; scoring those as ordinary failures would hide it.
+    hit = [c.case_id for c, t in pairs if "CROSS_ORG_CANDIDATE" in t.gate_reason_codes]
+    if hit:
+        raise Invalid("an organisation_private document appeared during the run (CROSS_ORG_CANDIDATE for "
+                      + ", ".join(hit) + "): run again when no other session is writing documents")
+    return pairs, {"pipeline": "live", **(pipeline.pipeline_versions or {})}
+
+
+def build_report(partition: str, pairs: list, rejected: int = 0, pipeline_versions: dict | None = None) -> Report:
     metrics, blocking_failures = {}, []
     for name, metric in REGISTRY.items():
         if metric.by_k:
@@ -79,12 +112,14 @@ def build_report(partition: str, pairs: list, rejected: int = 0) -> Report:
         metrics[name] = value = metric.fn(pairs)
         if metric.blocking and value is not None and value < 1.0:
             blocking_failures.append(name)
+    strata = {s for case, _ in pairs for s in case.strata}
     outcomes = [
         CaseOutcome(
             case_id=case.case_id,
             gate_status=trace.gate_status,
             passage_recall_at_10=passage_recall_at_k([(case, trace)], 10),
             reciprocal_rank_at_10=reciprocal_rank([(case, trace)], 10),
+            gate_reason_codes=trace.gate_reason_codes,
         )
         for case, trace in pairs
     ]
@@ -92,12 +127,13 @@ def build_report(partition: str, pairs: list, rejected: int = 0) -> Report:
     return Report(
         dataset_version=pairs[0][0].dataset_version,
         partition=partition,
-        pipeline_versions={"pipeline": "stub"},
+        pipeline_versions=pipeline_versions or {"pipeline": "stub"},
         case_count=len(pairs),
         rejected_case_count=rejected,
         cases_per_stratum=Counter(s for case, _ in pairs for s in set(case.strata)),
         metrics=metrics,
         blocking_failures=blocking_failures,
+        per_stratum={s: passage_recall_at_k([p for p in pairs if s in p[0].strata], 5) for s in sorted(strata)},
         per_case=outcomes,
     )
 
@@ -118,14 +154,14 @@ def default_out(partition: str) -> Path:
 def main(argv: list[str] | None = None, cases_root: Path = CASES_ROOT) -> int:
     parser = Parser(prog="evaluation.runner", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--partition", required=True, choices=get_args(Partition))
-    parser.add_argument("--pipeline", choices=["stub"], default=None)
+    parser.add_argument("--pipeline", choices=["stub", "live"], default=None)
     parser.add_argument("--traces", type=Path)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--validate-only", action="store_true")
     try:
         args = parser.parse_args(argv)
-        if not args.validate_only and (args.pipeline is None or args.traces is None):
-            raise Invalid("--pipeline stub and --traces are required unless --validate-only is given")
+        if not args.validate_only and (args.pipeline is None or (args.pipeline == "stub" and args.traces is None)):
+            raise Invalid("--pipeline stub|live is required unless --validate-only is given, and --traces with stub")
         cases = load_cases(cases_root, args.partition)
         if args.validate_only:
             print(len(cases))
@@ -133,8 +169,14 @@ def main(argv: list[str] | None = None, cases_root: Path = CASES_ROOT) -> int:
         rejected = sum(c.review_status == "rejected" for c in cases)
         if rejected == len(cases):
             raise Invalid(f"every case in {args.partition} is rejected: nothing to score")
-        pairs = run_stub(cases, args.traces)
-        report = build_report(args.partition, pairs, rejected)
+        versions = None
+        if args.pipeline == "live" and args.traces:
+            raise Invalid("--traces is only for --pipeline stub")
+        if args.pipeline == "live":
+            pairs, versions = run_live(cases)
+        else:
+            pairs = run_stub(cases, args.traces)
+        report = build_report(args.partition, pairs, rejected, versions)
         if rejected:
             print(f"{rejected} rejected case{'s' if rejected > 1 else ''} not scored", file=sys.stderr)
         out = args.out or default_out(args.partition)

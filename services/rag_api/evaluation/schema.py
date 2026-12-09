@@ -100,6 +100,7 @@ class CaseOutcome(_Model):
     gate_status: GateStatus
     passage_recall_at_10: float | None
     reciprocal_rank_at_10: float | None
+    gate_reason_codes: list[str] = []
 
 
 class Report(_Model):
@@ -111,4 +112,5 @@ class Report(_Model):
     cases_per_stratum: dict[str, int]
     metrics: dict[str, float | None | dict[str, float | None]]
     blocking_failures: list[str]
+    per_stratum: dict[str, float | None] = {}
     per_case: list[CaseOutcome]

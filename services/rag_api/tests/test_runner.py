@@ -86,7 +86,7 @@ def test_report_and_exit_zero(tmp_path):
     report = json.loads(out.read_text())
     assert list(report) == [
         "dataset_version", "partition", "pipeline_versions", "case_count", "rejected_case_count",
-        "cases_per_stratum", "metrics", "blocking_failures", "per_case",
+        "cases_per_stratum", "metrics", "blocking_failures", "per_stratum", "per_case",
     ]
     assert report["dataset_version"] == "2026-11-v1"
     assert report["partition"] == "development"
@@ -97,10 +97,14 @@ def test_report_and_exit_zero(tmp_path):
     assert report["metrics"]["passage_recall_at_k"] == {"5": 0.5, "10": 0.5, "20": 0.5}
     assert report["metrics"]["false_pass_rate"] == 0.0
     assert report["blocking_failures"] == []
+    assert report["per_stratum"] == {"narrative": 0.5, "unanswerable": None}
     assert report["per_case"] == [
-        {"case_id": "dev-0003", "gate_status": "fail", "passage_recall_at_10": 0.0, "reciprocal_rank_at_10": 0.0},
-        {"case_id": "dev-0001", "gate_status": "pass", "passage_recall_at_10": 1.0, "reciprocal_rank_at_10": 1.0},
-        {"case_id": "dev-0002", "gate_status": "fail", "passage_recall_at_10": None, "reciprocal_rank_at_10": None},
+        {"case_id": "dev-0003", "gate_status": "fail", "passage_recall_at_10": 0.0, "reciprocal_rank_at_10": 0.0,
+         "gate_reason_codes": ["no_evidence"]},
+        {"case_id": "dev-0001", "gate_status": "pass", "passage_recall_at_10": 1.0, "reciprocal_rank_at_10": 1.0,
+         "gate_reason_codes": []},
+        {"case_id": "dev-0002", "gate_status": "fail", "passage_recall_at_10": None, "reciprocal_rank_at_10": None,
+         "gate_reason_codes": ["no_evidence"]},
     ]
 
 
