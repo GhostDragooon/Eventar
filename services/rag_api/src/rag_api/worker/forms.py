@@ -3,7 +3,7 @@
     PYTHONPATH=src uv run python -m rag_api.worker.forms <command> [options]
 
 Commands: extract, register, approve-document, withdraw-document, show, suggest, cite, review, unlink, retire, approve. `extract` needs no environment.
-Every other command reads the staff token from RAG_STAFF_JWT and the database settings from the environment
+Every other command reads the staff token from RAG_STAFF_JWT, or from the session `login` saved (rag_api.worker.login), and the database settings from the environment
 (see README.md, section "Forms").
 
 Exit 0 ok; 1 invalid input; 2 not authorised; 3 database, function or API error; 4 auth service unavailable.
@@ -74,8 +74,8 @@ def describe(error: ValidationError) -> str:
 class Db:
     """PostgREST over the privileged client. Every failure becomes Exit(3) with the response `message` only."""
 
-    def __init__(self, client: httpx.Client, actor: str):
-        self.client, self.actor = client, actor
+    def __init__(self, client: httpx.Client, actor: str, token: str = ""):
+        self.client, self.actor, self.token = client, actor, token
 
     def _send(self, method: str, path: str, **kwargs):
         try:
@@ -154,13 +154,16 @@ def document_links(db: Db, document_id: str) -> list[dict]:
 def session():
     """Order (a) and (b): import the environment-bound modules, then authorise. Returns (actor id, client factory)."""
     try:
-        from rag_api.auth import membership, tokens
+        from rag_api.auth import membership, staff_session, tokens
         from rag_api.privileged import client
     except RuntimeError as error:  # settings names the missing variable
         raise Exit(1, str(error)) from None
-    token = os.environ.get("RAG_STAFF_JWT")
+    try:
+        token = staff_session.token()
+    except staff_session.SessionError as error:
+        raise Exit(error.code, str(error)) from None
     if not token:
-        raise Exit(2, "RAG_STAFF_JWT is not set")
+        raise Exit(2, "not signed in: run `PYTHONPATH=src uv run python -m rag_api.worker.login login --email <you>` (README, Forms). Scripts may set RAG_STAFF_JWT instead.")
     try:
         claims = tokens.verify_token(token)
         staff = membership.resolve_staff(token, claims)
@@ -171,14 +174,14 @@ def session():
         raise Exit(4, "auth service unavailable") from None
     if staff.role != ROLE:
         raise Exit(2, f"not authorised: this command needs the {ROLE} role")
-    return claims["sub"], client.privileged_client
+    return claims["sub"], client.privileged_client, token
 
 
 def with_db(fn):
     def run(args):
-        actor, factory = session()
+        actor, factory, token = session()
         with factory() as client:
-            fn(args, Db(client, actor))
+            fn(args, Db(client, actor, token))
 
     return run
 
@@ -410,7 +413,7 @@ def cmd_suggest(args, db: Db) -> None:
     base = api_base()
     shown = re.sub(r"//[^/@]*@", "//", base)  # no user:password in a message
     try:
-        res = httpx.post(f"{base}/retrieve", timeout=30, headers={"Authorization": f"Bearer {os.environ['RAG_STAFF_JWT']}"},
+        res = httpx.post(f"{base}/retrieve", timeout=30, headers={"Authorization": f"Bearer {db.token}"},
                          json={"query": query, "use_case": "rule_lookup", "document_families": ["body_rule_source"]})
     except httpx.HTTPError:
         raise Exit(3, f"cannot reach the API at {shown}: start it on that port, or check RAG_API_URL") from None

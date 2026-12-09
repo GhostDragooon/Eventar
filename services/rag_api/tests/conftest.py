@@ -15,3 +15,9 @@ def es256_key():
 
 def mock_client(handler) -> httpx.Client:
     return httpx.Client(base_url="http://127.0.0.1:54321", transport=httpx.MockTransport(handler))
+
+
+@pytest.fixture(autouse=True)
+def _no_real_staff_session(tmp_path, monkeypatch):
+    """A test must never read or write the developer's own saved sign-in."""
+    monkeypatch.setenv("EVENTAR_STAFF_SESSION_FILE", str(tmp_path / "staff-session.json"))

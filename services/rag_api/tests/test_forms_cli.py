@@ -1189,3 +1189,58 @@ def test_suggest_a_chunk_id_that_is_not_a_uuid_is_a_malformed_answer(env, api, c
     api.reply = httpx.Response(200, json=answer([passage(1, chunk_id="not-a-uuid")]))
     env(field_db())
     assert run(["suggest", "--field-id", R1], capsys)[0] == 3
+
+
+# ---------------------------------------------------------------- saved sign-in (B9-F4-B)
+
+SAVED = "saved.access.signature"
+
+
+def saved_session(monkeypatch, expires_in=3000, refresh_status=None):
+    import time
+
+    from rag_api.auth import staff_session
+
+    monkeypatch.delenv("RAG_STAFF_JWT")
+    staff_session.save({"access_token": SAVED, "refresh_token": "r", "expires_at": int(time.time()) + expires_in})
+    if refresh_status:
+        monkeypatch.setattr(staff_session, "httpx", types.SimpleNamespace(
+            post=lambda url, **kw: httpx.Response(refresh_status, json={}), HTTPError=httpx.HTTPError))
+
+
+def test_the_saved_sign_in_is_used_when_the_environment_has_no_token(env, api, capsys, monkeypatch):
+    seen = []
+    db = field_db()
+    env(db)
+    monkeypatch.setattr("rag_api.auth.tokens.verify_token", lambda t: seen.append(t) or {"sub": ACTOR, "email": "s@example.test"})
+    saved_session(monkeypatch)
+    assert run(["suggest", "--field-id", R1], capsys)[0] == 0
+    assert seen == [SAVED] and api.calls[0][1]["headers"] == {"Authorization": f"Bearer {SAVED}"}
+
+
+def test_the_environment_token_wins_over_a_saved_sign_in(env, api, capsys, monkeypatch):
+    seen = []
+    env(field_db())
+    monkeypatch.setattr("rag_api.auth.tokens.verify_token", lambda t: seen.append(t) or {"sub": ACTOR, "email": "s@example.test"})
+    from rag_api.auth import staff_session
+
+    staff_session.save({"access_token": SAVED, "refresh_token": "r", "expires_at": 9999999999})
+    assert run(["suggest", "--field-id", R1], capsys)[0] == 0
+    assert seen == [TOKEN] and api.calls[0][1]["headers"] == {"Authorization": f"Bearer {TOKEN}"}
+
+
+def test_not_signed_in_says_how_to_sign_in(env, capsys, monkeypatch):
+    db = Db()
+    env(db)
+    monkeypatch.delenv("RAG_STAFF_JWT")
+    code, _, err = run(["show", "--template-id", T_OLD], capsys)
+    assert code == 2 and "login" in err and "RAG_STAFF_JWT" in err and db.calls == []
+
+
+@pytest.mark.parametrize("status, code, needle", [(401, 2, "sign in again"), (503, 4, "unavailable")])
+def test_a_saved_sign_in_that_cannot_be_renewed_stops_before_any_database_call(env, capsys, monkeypatch, status, code, needle):
+    db = Db()
+    env(db)
+    saved_session(monkeypatch, expires_in=10, refresh_status=status)
+    got, out, err = run(["show", "--template-id", T_OLD], capsys)
+    assert got == code and needle in err and db.calls == []
