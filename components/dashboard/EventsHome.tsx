@@ -272,7 +272,7 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
         kind, ids, tone: 'danger', blocked: true,
         confirmLabel: kind === 'archive' ? `Delete ${n} event${n === 1 ? '' : 's'}` : `Cancel ${n} event${n === 1 ? '' : 's'}`,
         title: kind === 'archive' ? (n === 1 ? `Delete “${titleOf(ids[0])}”?` : `Delete ${n} events?`) : (n === 1 ? `Cancel “${titleOf(ids[0])}”?` : `Cancel ${n} events?`),
-        body: `You can’t ${verb} ${notMine.join(', ')}. ${NOT_EVENT_WRITER} Unselect ${notMine.length === 1 ? 'it' : 'them'}, or ask an organizer admin.`,
+        body: `You cannot ${verb} ${notMine.join(', ')}. ${NOT_EVENT_WRITER} Unselect ${notMine.length === 1 ? 'it' : 'them'}, or ask an organizer admin.`,
       });
       return;
     }
@@ -281,12 +281,12 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
         ? {
             kind, ids, tone: 'danger', confirmLabel: `Delete ${n} event${n === 1 ? '' : 's'}`,
             title: n === 1 ? `Delete “${titleOf(ids[0])}”?` : `Delete ${n} events?`,
-            body: 'They move to the Deleted bucket and can be restored at any time.',
+            body: `${n === 1 ? 'It moves' : 'They move'} to the Deleted bucket and can be restored at any time.`,
           }
         : {
             kind, ids, tone: 'danger', confirmLabel: `Cancel ${n} event${n === 1 ? '' : 's'}`,
             title: n === 1 ? `Cancel “${titleOf(ids[0])}”?` : `Cancel ${n} events?`,
-            body: 'Registrants keep their records and nobody is emailed. The events move to the Cancelled tab.',
+            body: `Registrants keep their records and nobody is emailed. ${n === 1 ? 'The event moves' : 'The events move'} to the Cancelled tab.`,
           },
     );
   }
@@ -461,7 +461,7 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
         title={confirm?.title ?? ''}
         body={confirm?.body ?? ''}
         confirmLabel={confirm?.confirmLabel ?? ''}
-        cancelLabel={confirm?.kind === 'cancel' ? 'Keep events' : undefined}
+        cancelLabel={confirm ? (confirm.ids.length === 1 ? 'Keep event' : 'Keep events') : undefined}
         tone={confirm?.tone ?? 'primary'}
         pending={pending}
         confirmDisabled={confirm?.blocked === true}

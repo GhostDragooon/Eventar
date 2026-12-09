@@ -23,6 +23,7 @@ export function DatePicker({
   disabled = false,
   ariaLabel,
   inline = false,
+  min,
 }: {
   value: string;
   onChange: (iso: string) => void;
@@ -31,6 +32,8 @@ export function DatePicker({
   disabled?: boolean;
   ariaLabel?: string;
   inline?: boolean;
+  /** Earliest pickable day, YYYY-MM-DD. Earlier days are disabled and the grid cannot go to earlier months. */
+  min?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [viewMonth, setViewMonth] = useState<Date>(() => {
@@ -72,6 +75,9 @@ export function DatePicker({
 
   const today = stripTime(new Date());
   const selected = value ? parseIso(value) : null;
+  const minDay = min ? parseIso(min) : null;
+  const tooEarly = (d: Date) => minDay !== null && stripTime(d) < minDay;
+  const atMin = minDay !== null && viewMonth.getFullYear() * 12 + viewMonth.getMonth() <= minDay.getFullYear() * 12 + minDay.getMonth();
 
   const monthLabel = viewMonth.toLocaleDateString('en-GB', {
     month: 'long',
@@ -92,6 +98,7 @@ export function DatePicker({
     requestAnimationFrame(() => gridRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus());
   }
   function moveFocus(next: Date) {
+    if (minDay && tooEarly(next)) next = minDay;
     setFocusDay(next);
     if (next.getMonth() !== viewMonth.getMonth() || next.getFullYear() !== viewMonth.getFullYear()) {
       setViewMonth(new Date(next.getFullYear(), next.getMonth(), 1));
@@ -133,7 +140,7 @@ export function DatePicker({
           disabled={disabled}
           aria-haspopup="dialog"
           aria-expanded={open}
-          aria-label={ariaLabel}
+          aria-label={ariaLabel && selected ? `${ariaLabel}, ${formatDateLong(selected)}` : ariaLabel}
           data-invalid={invalid || undefined}
           onClick={() => !disabled && (open ? setOpen(false) : openPicker())}
           className={
@@ -158,8 +165,8 @@ export function DatePicker({
           aria-label={inline ? (ariaLabel ?? 'Choose date') : 'Choose date'}
           className={
             inline
-              ? 'w-full max-w-[22.5rem] bg-surface-container-lowest border border-outline-variant rounded-2xl p-md max-sm:p-2'
-              : 'mt-xs w-full max-w-[22.5rem] bg-surface-container-lowest border border-outline-variant rounded-2xl p-md max-sm:p-2'
+              ? 'w-full max-w-[24.5rem] bg-surface-container-lowest border border-outline-variant rounded-2xl p-md max-sm:p-2'
+              : 'mt-xs w-full max-w-[24.5rem] bg-surface-container-lowest border border-outline-variant rounded-2xl p-md max-sm:p-2'
           }
         >
           <div className="flex items-center justify-between mb-md">
@@ -168,8 +175,9 @@ export function DatePicker({
               <button
                 type="button"
                 onClick={goPrev}
+                disabled={atMin}
                 aria-label="Previous month"
-                className="w-11 h-11 rounded-full hover:bg-surface-container-high transition-colors flex items-center justify-center text-on-surface-variant"
+                className="w-11 h-11 rounded-full hover:bg-surface-container-high transition-colors flex items-center justify-center text-on-surface-variant disabled:text-disabled-ink disabled:cursor-not-allowed disabled:hover:bg-transparent"
               >
                 <Icon name="chevron_left" className="text-[calc(1.25rem*var(--text-scale))]" />
               </button>
@@ -184,32 +192,36 @@ export function DatePicker({
             </div>
           </div>
 
-          <div className="grid grid-cols-7 gap-xs mb-xs max-sm:gap-0" aria-hidden>
+          <div className="grid grid-cols-7 gap-sm mb-xs max-sm:gap-0" aria-hidden>
             {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
               <div key={d} className="font-label-md text-label-md text-on-surface-variant text-center">
                 {d}
               </div>
             ))}
           </div>
-          <div ref={gridRef} role="group" aria-label={monthLabel} className="grid grid-cols-7 gap-xs max-sm:gap-0">
+          <div ref={gridRef} role="group" aria-label={monthLabel} className="grid grid-cols-7 gap-sm max-sm:gap-0">
             {cells.map((cell, i) => {
               const isOtherMonth = cell.getMonth() !== viewMonth.getMonth();
               const isSelected = selected && sameDay(cell, selected);
               const isToday = sameDay(cell, today);
-              const anchor = focusDay ?? selected ?? today;
-              const tabStop = anchor.getMonth() === viewMonth.getMonth() && anchor.getFullYear() === viewMonth.getFullYear() ? sameDay(cell, anchor) : (!isOtherMonth && cell.getDate() === 1);
+              const raw = focusDay ?? selected ?? today;
+              const anchor = minDay && tooEarly(raw) ? minDay : raw;
+              const tabStop = anchor.getMonth() === viewMonth.getMonth() && anchor.getFullYear() === viewMonth.getFullYear() ? sameDay(cell, anchor) : (!isOtherMonth && (minDay && sameMonth(minDay, viewMonth) ? sameDay(cell, minDay) : cell.getDate() === 1));
               return (
                 <button
                   key={i}
                   type="button"
                   onClick={() => pick(cell)}
                   tabIndex={tabStop ? 0 : -1}
+                  disabled={tooEarly(cell)}
                   onKeyDown={(e) => onGridKey(e, cell)}
                   onFocus={() => { if (!sameDay(cell, focusDay ?? new Date(0))) setFocusDay(cell); }}
                   className={
                     'w-full max-w-11 h-11 mx-auto rounded-full flex items-center justify-center font-body-lg text-body-lg transition-colors ' +
                     (isSelected
                       ? 'bg-primary text-on-primary font-semibold'
+                      : tooEarly(cell)
+                      ? 'text-disabled-ink cursor-not-allowed'
                       : isToday
                       ? 'ring-1 ring-primary text-on-surface hover:bg-surface-container-high'
                       : isOtherMonth
@@ -258,6 +270,10 @@ function toIso(d: Date): string {
 
 function stripTime(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0);
+}
+
+function sameMonth(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
 }
 
 function sameDay(a: Date, b: Date): boolean {

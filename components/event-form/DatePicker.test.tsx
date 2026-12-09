@@ -30,7 +30,7 @@ describe('DatePicker keyboard and labels', () => {
   it('opening the popover focuses the selected day; picking returns focus to the trigger', async () => {
     const onChange = vi.fn();
     render(<DatePicker value="2026-12-02" onChange={onChange} ariaLabel="Event date" />);
-    const trigger = screen.getByRole('button', { name: 'Event date' });
+    const trigger = screen.getByRole('button', { name: /^Event date/ });
     fireEvent.click(trigger);
     const day = screen.getByRole('button', { name: 'Wednesday 2 December 2026' });
     await vi.waitFor(() => expect(day).toHaveFocus());
@@ -47,7 +47,7 @@ describe('DatePicker keyboard and labels', () => {
 
   it('Escape closes the popover and returns focus to the trigger', async () => {
     render(<DatePicker value="2026-12-02" onChange={() => {}} ariaLabel="Event date" />);
-    const trigger = screen.getByRole('button', { name: 'Event date' });
+    const trigger = screen.getByRole('button', { name: /^Event date/ });
     fireEvent.click(trigger);
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Wednesday 2 December 2026' })).toHaveFocus());
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -73,5 +73,58 @@ describe('DatePicker keyboard and labels', () => {
     const stops = dayButtons().filter((b) => b.tabIndex === 0);
     expect(stops).toHaveLength(1);
     expect(stops[0]).toHaveAccessibleName('Sunday 20 December 2026');
+  });
+});
+
+describe('DatePicker accessible name', () => {
+  it('says the chosen date after the label', () => {
+    render(<DatePicker value="2026-12-12" onChange={() => {}} ariaLabel="Registration opens — date" />);
+    expect(screen.getByRole('button', { name: /^Registration opens — date, .*12 Dec 2026$/ })).toBeInTheDocument();
+  });
+
+  it('is the label alone while nothing is chosen', () => {
+    render(<DatePicker value="" onChange={() => {}} ariaLabel="Registration opens — date" />);
+    expect(screen.getByRole('button', { name: 'Registration opens — date' })).toBeInTheDocument();
+  });
+});
+
+// Organiser walk finding 7 (Ivan's pick a, 2026-12-09): days before `min` cannot be picked.
+describe('DatePicker min', () => {
+  const day = (name: string) => screen.getByRole('button', { name });
+
+  it('disables days before min and the way back to earlier months', () => {
+    const onChange = vi.fn();
+    render(<DatePicker value="2026-12-10" min="2026-12-09" onChange={onChange} inline />);
+    expect(day('Tuesday 8 December 2026')).toBeDisabled();
+    expect(day('Wednesday 9 December 2026')).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next month' })).toBeEnabled();
+    fireEvent.click(day('Tuesday 8 December 2026'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('arrow keys stop at min', async () => {
+    render(<DatePicker value="2026-12-09" min="2026-12-09" onChange={() => {}} inline />);
+    const start = day('Wednesday 9 December 2026');
+    start.focus();
+    fireEvent.keyDown(start, { key: 'ArrowLeft' });
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    expect(day('Wednesday 9 December 2026')).toHaveFocus();
+    expect(day('Wednesday 9 December 2026').tabIndex).toBe(0);
+  });
+
+  it('keeps one enabled tab stop when the view goes back to the month holding min', () => {
+    render(<DatePicker value="2027-01-15" min="2026-12-09" onChange={() => {}} inline />);
+    fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));
+    const stops = dayButtons().filter((b) => b.tabIndex === 0);
+    expect(stops).toHaveLength(1);
+    expect(stops[0]).toHaveAccessibleName('Wednesday 9 December 2026');
+    expect(stops[0]).toBeEnabled();
+  });
+
+  it('leaves every day open without min', () => {
+    render(<DatePicker value="2026-12-10" onChange={() => {}} inline />);
+    expect(day('Tuesday 8 December 2026')).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Previous month' })).toBeEnabled();
   });
 });

@@ -56,7 +56,7 @@ describe('EventDateTimeRangePicker', () => {
     const onChange = vi.fn();
     render(<EventDateTimeRangePicker value={inverting} onChange={onChange} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start date' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Start date/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Tuesday 25 August 2026' }));
 
     expect(onChange).toHaveBeenCalledWith({
@@ -76,6 +76,6 @@ describe('EventDateTimeRangePicker', () => {
     );
 
     expect(screen.getByRole('alert')).toHaveTextContent('End date must be on or after the start date.');
-    expect(screen.getByRole('button', { name: 'End date' })).toHaveAttribute('data-invalid', 'true');
+    expect(screen.getByRole('button', { name: /^End date/ })).toHaveAttribute('data-invalid', 'true');
   });
 });

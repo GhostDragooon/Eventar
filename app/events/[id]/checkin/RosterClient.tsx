@@ -42,7 +42,7 @@ async function sessionEnded(): Promise<boolean> {
 }
 const doorSignIn = (eventId: string) =>
   `/login?next=${encodeURIComponent(`/events/${eventId}/checkin`)}`;
-const isSignedOutMessage = (m: string) => m.startsWith("You’ve been signed out");
+const isSignedOutMessage = (m: string) => m.startsWith("You have been signed out");
 
 // What each eligibility value means AT THE DOOR. Only the exceptions appear —
 // 'eligible' and 'not_cpd' render nothing, because a marker on every row of a
@@ -220,8 +220,8 @@ export default function RosterClient({
       // end. A retry is safe: a repeat comes back as "already attended".
       const ended = await sessionEnded();
       const message = ended
-        ? "You’ve been signed out. This check-in was not saved."
-        : "Could not confirm this check-in. Try the code again; a repeat won’t check them in twice.";
+        ? "You have been signed out. This check-in was not saved."
+        : "Could not confirm this check-in. Try the code again; a repeat will not check them in twice.";
       setToast({ kind: 'err', message, signInHref: ended ? doorSignIn(eventId) : undefined });
       return { error: message };
     }
@@ -485,7 +485,7 @@ function WalkInDialog({
       // The insert may have landed before the response was lost, so never
       // claim "nothing was saved"; a retry of a saved walk-in says so.
       const ended = await sessionEnded();
-      setError(ended ? "You’ve been signed out. This walk-in was not saved." : 'Could not confirm this walk-in. Check the roster before trying again.');
+      setError(ended ? "You have been signed out. This walk-in was not saved." : 'Could not confirm this walk-in. Check the roster before trying again.');
       setSignInHref(ended ? doorSignIn(eventId) : null);
       return;
     } finally {

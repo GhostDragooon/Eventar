@@ -29,6 +29,7 @@ export function TimePicker15({
   invalid = false,
   disabled = false,
   ariaLabel,
+  disabledReason,
 }: {
   value: number | null;
   onChange: (minutes: number) => void;
@@ -36,6 +37,8 @@ export function TimePicker15({
   invalid?: boolean;
   disabled?: boolean;
   ariaLabel?: string;
+  /** Why the picker is disabled: read after its name while it is, so the name stays the label. */
+  disabledReason?: string;
 }) {
   const [open, setOpen] = useState(false);
   // Highlight (keyboard focus) — distinct from `value` (committed selection).
@@ -182,7 +185,9 @@ export function TimePicker15({
         disabled={disabled}
         aria-haspopup={mobile ? 'dialog' : 'listbox'}
         aria-expanded={open}
-        aria-label={ariaLabel}
+        // aria-label replaces the visible text, so the chosen time is added to it.
+        aria-label={ariaLabel && value !== null ? `${ariaLabel}, ${formatMinutes12h(value)}` : ariaLabel}
+        aria-describedby={disabled && disabledReason ? `${uid}-why` : undefined}
         data-invalid={invalid || undefined}
         onClick={() => !disabled && (open ? setOpen(false) : openPicker())}
         onKeyDown={onTriggerKey}
@@ -200,6 +205,7 @@ export function TimePicker15({
         </span>
         <Icon name="schedule" className="text-[calc(1.125rem*var(--text-scale))] text-on-surface-variant" />
       </button>
+      {disabled && disabledReason && <span id={`${uid}-why`} className="sr-only">{disabledReason}</span>}
 
       {open && !mobile && (
         <div className="mt-xs bg-surface-container-lowest border border-outline-variant rounded-2xl overflow-hidden">

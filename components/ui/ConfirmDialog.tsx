@@ -63,7 +63,7 @@ export function ConfirmDialog({
           <Dialog.Popup
             // Focus on open only: a caller that re-renders while open (a ticking countdown label) must not pull
             // focus back off the button the user is on.
-            initialFocus={confirmDisabled ? cancelRef : confirmRef}
+            initialFocus={confirmDisabled || tone === 'danger' ? cancelRef : confirmRef}
             className="relative w-full max-w-[26.25rem] origin-center rounded-card border border-outline-variant bg-popover p-lg shadow-xl transition-[opacity,scale] duration-200 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 motion-reduce:transition-none"
           >
             <Dialog.Title className="mb-xs text-title-lg font-semibold tracking-[-0.01em] text-on-surface">

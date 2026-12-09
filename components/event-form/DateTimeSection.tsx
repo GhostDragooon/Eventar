@@ -37,8 +37,15 @@ type Props = {
   venueTz?: string | null;
 };
 
+// Today as YYYY-MM-DD on a zone's clock (en-CA prints it in that order); no zone means the browser's own.
+const todayIn = (timeZone?: string) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
 export default function DateTimeSection({ value, onChange, venueTz }: Props) {
   const dur = durationOrNull(value.startMinutes, value.endMinutes);
+  // First pickable day: the earlier of the browser's today and the venue's, so neither clock locks out a real today.
+  // The server is the final check: it reads the picked instant's day on the venue's clock, so near midnight with two
+  // zones a day offered here can still be refused there, with a plain message. Offering both todays refuses fewest real days.
+  const minDate = venueTz && todayIn(venueTz) < todayIn() ? todayIn(venueTz) : todayIn();
 
   // Duration bar scale: a workshop is realistically 1–12h. Clamp to 12h so
   // a normal-length event uses most of the bar width without saturating.
@@ -60,6 +67,7 @@ export default function DateTimeSection({ value, onChange, venueTz }: Props) {
           value={value.date}
           onChange={(iso) => onChange({ date: iso })}
           ariaLabel="Event date (required)"
+          min={minDate}
           inline
         />
       </div>
@@ -84,7 +92,8 @@ export default function DateTimeSection({ value, onChange, venueTz }: Props) {
                 value.endMinutes <= value.startMinutes
               }
               disabled={value.startMinutes === null}
-              ariaLabel="Event end time (required) — pick a start time first if disabled"
+              ariaLabel="Event end time (required)"
+              disabledReason="Pick a start time first."
             />
           </Labelled>
         </div>

@@ -9,13 +9,14 @@ import { z } from 'zod';
 import { canCreateEvents, canPublishEvents, canSetAccreditation, requireStaff } from '@/lib/auth';
 import { CREATE_REFUSED } from '@/lib/lifecycle/eventLifecycle';
 import { supabaseServer } from '@/lib/supabase/server';
-import { tzFromCoords } from '@/lib/tz';
+import { tzFromCoords, ymdInTz } from '@/lib/tz';
 import { startOrder } from '@/lib/agenda';
 import {
   blockInputSchema,
   blockZodErrors,
   eventInputSchema,
   type BlockInput,
+  EVENT_DATE_PAST,
 } from './schema';
 
 // Hoisted so it's not re-allocated on every Server Action call.
@@ -127,6 +128,8 @@ export async function createEvent(input: {
   }
 
   const timezone = tzFromCoords(eventParse.data.latitude, eventParse.data.longitude);
+  // "Today" is the venue's day, not the organiser's: a Hong Kong organiser may still book today in New York.
+  if (ymdInTz(eventParse.data.start_time, timezone) < ymdInTz(new Date(), timezone)) return { error: EVENT_DATE_PAST };
 
   // Saved in start-time order. create_event_with_blocks stores the display_order it is sent, so write the sorted
   // position over whatever the client supplied (update_event_with_blocks uses the array position itself).

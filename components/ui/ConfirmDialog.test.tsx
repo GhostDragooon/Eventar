@@ -34,6 +34,12 @@ describe('ConfirmDialog', () => {
     await vi.waitFor(() => expect(getByRole('button', { name: 'Delete 3 events' })).toHaveFocus());
   });
 
+  // Organiser walk finding 2 (Ivan's pick, 2026-12-09): one Enter on open must not delete or cancel.
+  it('starts focus on Cancel in a danger dialog', async () => {
+    const { getByRole } = render(<ConfirmDialog {...baseProps} tone="danger" />);
+    await vi.waitFor(() => expect(getByRole('button', { name: 'Cancel' })).toHaveFocus());
+  });
+
   it('starts focus on Cancel when the confirm cannot go ahead', async () => {
     const { getByRole } = render(<ConfirmDialog {...baseProps} confirmDisabled />);
     await vi.waitFor(() => expect(getByRole('button', { name: 'Cancel' })).toHaveFocus());

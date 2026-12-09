@@ -17,12 +17,13 @@ import { canWriteEvent, requireStaff } from '@/lib/auth';
 import { eventWriteRefusal } from '@/lib/lifecycle/eventLifecycle';
 import { supabaseServer } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { tzFromCoords } from '@/lib/tz';
+import { tzFromCoords, ymdInTz } from '@/lib/tz';
 import { startOrder } from '@/lib/agenda';
 import {
   blockInputSchema,
   blockZodErrors,
   eventInputSchema,
+  EVENT_DATE_PAST,
   type BlockInput,
 } from '../../new/schema';
 
@@ -105,10 +106,11 @@ export async function updateEvent(
   // refuses an operator from another organisation (no UPDATE policy lets them write; a clean 42501). The RPC's own
   // check covers JWT sessions but is skipped for the service-role executor (review mode / session-less
   // contexts), so this check is the authorization there — admin-after-auth pattern, same as 67d13fd.
+  let savedStart: string | null = null;
   {
     const { data: row, error: rowErr } = await supabaseAdmin()
       .from('events')
-      .select('organisation_id, created_by, status, deleted_at')
+      .select('organisation_id, created_by, status, deleted_at, start_time')
       .eq('id', idParse.data)
       .maybeSingle();
     if (rowErr) return { error: 'Could not verify ownership of this event. Please try again.' };
@@ -126,6 +128,7 @@ export async function updateEvent(
     if (row.status !== 'draft') {
       return { error: NOT_A_DRAFT };
     }
+    savedStart = row.start_time;
   }
 
   const eventParse = eventInputSchema.safeParse(input.event);
@@ -152,6 +155,11 @@ export async function updateEvent(
   }
 
   const timezone = tzFromCoords(eventParse.data.latitude, eventParse.data.longitude);
+  // A past day is refused only when this save moves the event onto it: a draft already dated in the past stays editable.
+  const newDay = ymdInTz(eventParse.data.start_time, timezone);
+  if (newDay < ymdInTz(new Date(), timezone) && (savedStart === null || newDay !== ymdInTz(savedStart, timezone))) {
+    return { error: EVENT_DATE_PAST };
+  }
 
   // Saved in start-time order: display_order is the position in the array sent to the RPC. `order[k]` is the payload
   // index of the block saved k-th; the RPC returns the saved ids in that same order (20261114130000).

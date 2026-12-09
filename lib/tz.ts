@@ -4,6 +4,11 @@ export function tzFromCoords(latitude: number, longitude: number): string {
   return tzlookup(latitude, longitude);
 }
 
+// The calendar day ("YYYY-MM-DD") of an instant on the wall clock of a zone. en-CA prints it in that order.
+export function ymdInTz(at: string | Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(at));
+}
+
 export function formatInTz(iso: string, timeZone: string): string {
   const parts = new Intl.DateTimeFormat('en-GB', {
     day: '2-digit', month: 'short', year: 'numeric',

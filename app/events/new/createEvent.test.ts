@@ -28,7 +28,7 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('@/lib/supabase/server', () => ({ supabaseServer: async () => ({ rpc }) }));
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createEvent } from './actions';
 import { CREATE_REFUSED } from '@/lib/lifecycle/eventLifecycle';
 
@@ -48,7 +48,12 @@ const event = {
 
 const publishRefusal = /can’t publish events\. Nothing was saved\. Save a draft, then ask an organizer admin to publish it/i;
 
+// The event is on 15 June 2026 at a Menlo Park venue. Only Date is faked, so promises still settle.
+const at = (iso: string) => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(iso)); };
+afterEach(() => vi.useRealTimers());
+
 beforeEach(() => {
+  at('2026-06-01T00:00:00Z');
   mockRole = 'organiser_member';
   rpc.mockReset().mockResolvedValue({ data: 'event-123', error: null });
   redirectMock.mockClear();
@@ -290,3 +295,23 @@ describe('createEvent: agenda saved in start-time order', () => {
   });
 });
 
+// Organiser walk finding 7 (Ivan's pick a, 2026-12-09): a past event date was accepted and saved.
+describe('createEvent — past dates', () => {
+  it('refuses an event dated before today at the venue and sends nothing', async () => {
+    at('2026-06-16T20:00:00Z');
+    const res = await createEvent({ event, blocks: [] });
+    expect(res).toEqual({ error: expect.stringMatching(/in the past/i) });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('accepts today at the venue even when an earlier time has passed', async () => {
+    at('2026-06-15T22:00:00Z');
+    await expect(createEvent({ event, blocks: [] })).rejects.toThrow('NEXT_REDIRECT');
+    expect(rpc).toHaveBeenCalled();
+  });
+
+  it('counts the day at the venue, not in Hong Kong: 16 June 10:00 in Hong Kong is still 15 June in Menlo Park', async () => {
+    at('2026-06-16T02:00:00Z');
+    await expect(createEvent({ event, blocks: [] })).rejects.toThrow('NEXT_REDIRECT');
+  });
+});

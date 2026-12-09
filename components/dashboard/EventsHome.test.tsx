@@ -253,10 +253,21 @@ describe('EventsHome', () => {
       expect(softDeleteMock).not.toHaveBeenCalled();
     });
 
+    // Organiser walk findings 4 and 6 (Ivan's pick, 2026-12-09): no "Cancel" next to the toolbar Cancel, and the
+    // text agrees with the count.
+    it('for 1 event the dialog is singular and its dismiss button is not "Cancel"', () => {
+      renderManage([event({ id: 'e-1', title: 'Sample Event' })]);
+      tickAndDelete();
+      const dialog = screen.getByRole('dialog');
+      expect(dialog).toHaveTextContent('It moves to the Deleted bucket');
+      expect(within(dialog).queryByRole('button', { name: 'Cancel' })).toBeNull();
+      expect(within(dialog).getByRole('button', { name: 'Keep event' })).toBeInTheDocument();
+    });
+
     it('cancelling the dialog runs nothing', () => {
       renderManage([event({})]);
       tickAndDelete('Sample Event');
-      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Keep event' }));
       expect(screen.queryByRole('dialog')).toBeNull();
       expect(softDeleteMock).not.toHaveBeenCalled();
     });
@@ -334,7 +345,7 @@ describe('EventsHome', () => {
       fireEvent.click(screen.getByLabelText('Select Colleague talk'));
       fireEvent.click(screen.getByRole('button', { name: button }));
       const dialog = screen.getByRole('dialog');
-      expect(dialog).toHaveTextContent(`You can’t ${verb} “Colleague talk”.`);
+      expect(dialog).toHaveTextContent(`You cannot ${verb} “Colleague talk”.`);
       expect(dialog).toHaveTextContent('Unselect it, or ask an organizer admin.');
       const go = within(dialog).getByRole('button', { name: verb === 'cancel' ? 'Cancel 2 events' : 'Delete 2 events' });
       expect(go).toBeDisabled();
@@ -476,11 +487,11 @@ describe('EventsHome', () => {
       for (let i = 0; i < seconds; i++) act(() => { vi.advanceTimersByTime(1000); });
     }
 
-    it('the first dialog offers "Keep events", not an ambiguous "Cancel"', () => {
+    it('the first dialog offers "Keep event", not an ambiguous "Cancel"', () => {
       renderManage([event({ id: 'c-1', title: 'Cancel Me' })]);
       fireEvent.click(screen.getByLabelText('Select Cancel Me'));
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-      expect(screen.getByRole('button', { name: 'Keep events' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Keep event' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Cancel 1 event' })).toBeInTheDocument();
     });
 

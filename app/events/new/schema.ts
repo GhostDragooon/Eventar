@@ -29,6 +29,8 @@ export const KINDS = [
 // (some partners just have a name). Empty string normalises to undefined so
 // the DB sees null rather than ''. Hard cap at 8 partners per side to keep
 // the PE strip layout readable.
+export const EVENT_DATE_PAST = 'The event date is in the past. Choose today or a later date. Nothing was saved.';
+
 export const PARTNER_LINK_MESSAGE = 'Enter a full web address that starts with https:// or http://.';
 const PARTNER_LINK_LONG_MESSAGE = 'Use a web address of 500 characters or fewer.';
 const partnerSchema = z.object({

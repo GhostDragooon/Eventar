@@ -391,7 +391,7 @@ function MoreKindsMenu({ onPick }: { onPick: (kind: BlockKind) => void }) {
               <Menu.Item
                 key={k}
                 onClick={() => onPick(k)}
-                className="w-full text-left px-sm py-sm rounded-lg font-body-md text-body-md text-on-surface cursor-default hover:bg-surface-container-high data-[highlighted]:bg-surface-container-high transition-colors outline-none"
+                className="w-full min-h-11 flex items-center text-left px-sm py-sm rounded-lg font-body-md text-body-md text-on-surface cursor-default hover:bg-surface-container-high data-[highlighted]:bg-surface-container-high transition-colors outline-none"
               >
                 {labelForKind(k)}
               </Menu.Item>
@@ -464,7 +464,8 @@ function TimeFields({
             onChange={(m) => { onChange({ end: hhmmFromMinutes(m) }); onTouch(); }}
             invalid={showEndErr}
             disabled={startMin === null}
-            ariaLabel="Block end time (required) — pick a start time first if disabled"
+            ariaLabel="Block end time (required)"
+            disabledReason="Pick a start time first."
           />
         </Labelled>
       </div>

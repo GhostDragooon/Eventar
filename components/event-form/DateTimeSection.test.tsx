@@ -107,3 +107,38 @@ describe('DateTimeSection: what attendees will see', () => {
     expect(line()).toHaveTextContent('will see 07:00');
   });
 });
+
+// Organiser walk finding 1: the end time's name used to end "pick a start time first if disabled", even when enabled.
+describe('DateTimeSection end time name', () => {
+  it('has no instruction in its name and gives the reason as a description while disabled', () => {
+    show({ tz: 'Asia/Hong_Kong', venueTz: null, date: '2026-12-01', start: null });
+    const end = screen.getByRole('button', { name: 'Event end time (required)' });
+    expect(end).toBeDisabled();
+    expect(end).toHaveAccessibleDescription('Pick a start time first.');
+  });
+
+  it('names the chosen end time once a start time is chosen', () => {
+    show({ tz: 'Asia/Hong_Kong', venueTz: null, date: '2026-12-01', start: 9 * 60 });
+    expect(screen.getByRole('button', { name: 'Event end time (required), 10:00 AM' })).toBeEnabled();
+  });
+});
+
+// Organiser walk finding 7: the picker's first pickable day is the earlier of the browser's today and the venue's.
+describe('DateTimeSection earliest day', () => {
+  afterEach(() => vi.useRealTimers());
+  const at = (iso: string) => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(iso)); };
+
+  it('is today at a venue in the same zone', () => {
+    at('2026-12-09T04:00:00Z');
+    show({ tz: 'Asia/Hong_Kong', venueTz: 'Asia/Hong_Kong', date: '2026-12-10', start: null });
+    expect(screen.getByRole('button', { name: 'Tuesday 8 December 2026' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Wednesday 9 December 2026' })).toBeEnabled();
+  });
+
+  it('is the venue\'s day when the venue is still a day behind', () => {
+    at('2026-12-09T04:00:00Z');
+    show({ tz: 'Asia/Hong_Kong', venueTz: 'America/Los_Angeles', date: '2026-12-10', start: null });
+    expect(screen.getByRole('button', { name: 'Tuesday 8 December 2026' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Monday 7 December 2026' })).toBeDisabled();
+  });
+});

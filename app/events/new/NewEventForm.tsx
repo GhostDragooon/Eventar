@@ -718,7 +718,7 @@ export default function NewEventForm(props: Props) {
                 <DatePicker
                   value={regOpen.date}
                   onChange={(iso) => setRegOpen({ ...regOpen, date: iso })}
-                  placeholder="Open date"
+                  placeholder="Select date"
                   ariaLabel="Registration opens — date"
                 />
                 <TimePicker15
@@ -734,7 +734,7 @@ export default function NewEventForm(props: Props) {
                 <DatePicker
                   value={regClose.date}
                   onChange={(iso) => setRegClose({ ...regClose, date: iso })}
-                  placeholder="Close date"
+                  placeholder="Select date"
                   ariaLabel="Registration closes — date"
                 />
                 <TimePicker15

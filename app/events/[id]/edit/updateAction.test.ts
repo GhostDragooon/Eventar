@@ -42,7 +42,7 @@ vi.mock('@/lib/supabase/server', () => ({
 // The in-code gate reads events.organisation_id and status via admin before the RPC
 // (service-role contexts skip the RPC's own JWT-based check). Default: a draft in the
 // mocked staff's organisation; tests flip mockEvent (null = no such event).
-let mockEvent: { organisation_id: string; status: string; deleted_at: string | null; created_by?: string } | null = { organisation_id: 'org-1', status: 'draft', deleted_at: null, created_by: 's-1' };
+let mockEvent: { organisation_id: string; status: string; deleted_at: string | null; created_by?: string; start_time?: string } | null = { organisation_id: 'org-1', status: 'draft', deleted_at: null, created_by: 's-1', start_time: '2026-06-15T09:00:00.000Z' };
 vi.mock('@/lib/supabase/admin', () => ({
   supabaseAdmin: vi.fn(() => ({
     from: (_table: string) => ({
@@ -62,7 +62,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   })),
 }));
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { updateEvent } from './updateAction';
 
 const eventId = '11111111-2222-4333-8444-555555555555';
@@ -101,8 +101,12 @@ const validBlock = {
   ],
 };
 
+const at = (iso: string) => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(iso)); };
+afterEach(() => vi.useRealTimers());
+
 beforeEach(() => {
-  mockEvent = { organisation_id: 'org-1', status: 'draft', deleted_at: null, created_by: 's-1' };
+  at('2026-06-01T00:00:00Z');
+  mockEvent = { organisation_id: 'org-1', status: 'draft', deleted_at: null, created_by: 's-1', start_time: '2026-06-15T09:00:00.000Z' };
   requireStaffMock.mockClear();
   revalidatePathMock.mockClear();
   rpcCalls = [];
@@ -113,7 +117,7 @@ describe('updateEvent', () => {
   // Ivan's ruling 2026-10-23: the screens already say "Details cannot be edited after publishing yet", but the
   // server accepted an update to a published event from any colleague (and wrote no audit row). Gate it until P9b.
   it.each(['published', 'cancelled', 'completed'])('refuses an event whose status is %s without calling the RPC', async (status) => {
-    mockEvent = { organisation_id: 'org-1', status, deleted_at: null, created_by: 's-1' };
+    mockEvent = { organisation_id: 'org-1', status, deleted_at: null, created_by: 's-1', start_time: '2026-06-15T09:00:00.000Z' };
     const result = await updateEvent(eventId, { event: validEvent, blocks: [validBlock] });
     expect(result).toEqual({ error: expect.stringMatching(/no longer a draft/i) });
     expect(rpcCalls).toHaveLength(0);
@@ -121,7 +125,7 @@ describe('updateEvent', () => {
   });
 
   it('refuses every role on a published event, the platform operator included', async () => {
-    mockEvent = { organisation_id: 'org-1', status: 'published', deleted_at: null, created_by: 's-1' };
+    mockEvent = { organisation_id: 'org-1', status: 'published', deleted_at: null, created_by: 's-1', start_time: '2026-06-15T09:00:00.000Z' };
     requireStaffMock.mockResolvedValueOnce({ id: 's-9', email: 'op@x.com', role: 'eventar_staff', organisation_id: 'org-other' });
     const result = await updateEvent(eventId, { event: validEvent, blocks: [validBlock] });
     expect(result).toEqual({ error: expect.stringMatching(/no longer a draft/i) });
@@ -129,7 +133,7 @@ describe('updateEvent', () => {
   });
 
   it("refuses another organisation’s event before saying anything about its status", async () => {
-    mockEvent = { organisation_id: 'org-2', status: 'published', deleted_at: null, created_by: 's-1' };
+    mockEvent = { organisation_id: 'org-2', status: 'published', deleted_at: null, created_by: 's-1', start_time: '2026-06-15T09:00:00.000Z' };
     const result = await updateEvent(eventId, { event: validEvent, blocks: [validBlock] });
     expect(result).toEqual({ error: 'You do not have access to this event.' });
     expect(rpcCalls).toHaveLength(0);
@@ -139,7 +143,7 @@ describe('updateEvent', () => {
   // with a clean 42501 (proved in tests/rls/event_agenda_integrity.rls.test.ts). This test pins the action's own
   // gate only: the RPC is mocked.
   it("lets the platform operator past the action’s own gate on another organisation’s draft", async () => {
-    mockEvent = { organisation_id: 'org-2', status: 'draft', deleted_at: null, created_by: 's-1' };
+    mockEvent = { organisation_id: 'org-2', status: 'draft', deleted_at: null, created_by: 's-1', start_time: '2026-06-15T09:00:00.000Z' };
     requireStaffMock.mockResolvedValueOnce({ id: 's-9', email: 'op@x.com', role: 'eventar_staff', organisation_id: 'org-other' });
     const result = await updateEvent(eventId, { event: validEvent, blocks: [validBlock] });
     expect(result).toEqual({ ok: true, blockIds: ['new-0'] });
@@ -147,7 +151,7 @@ describe('updateEvent', () => {
   });
 
   it('treats a soft-deleted draft as not found (the backtest saved one)', async () => {
-    mockEvent = { organisation_id: 'org-1', status: 'draft', deleted_at: '2026-10-01T00:00:00.000Z', created_by: 's-1' };
+    mockEvent = { organisation_id: 'org-1', status: 'draft', deleted_at: '2026-10-01T00:00:00.000Z', created_by: 's-1', start_time: '2026-06-15T09:00:00.000Z' };
     const result = await updateEvent(eventId, { event: validEvent, blocks: [validBlock] });
     expect(result).toEqual({ error: 'Event not found.' });
     expect(rpcCalls).toHaveLength(0);
@@ -479,3 +483,24 @@ describe('updateEvent — Q51 event-writer rule', () => {
   });
 });
 
+// Organiser walk finding 7: moving a draft to a past day is refused; saving a draft whose day is already past is not.
+describe('updateEvent — past dates', () => {
+  it('refuses moving the event to a day before today at the venue', async () => {
+    at('2026-06-20T20:00:00Z');
+    const res = await updateEvent(eventId, { event: { ...validEvent, start_time: '2026-06-18T09:00:00.000Z', end_time: '2026-06-18T16:00:00.000Z' }, blocks: [] });
+    expect(res).toEqual({ error: expect.stringMatching(/in the past/i) });
+    expect(rpcCalls).toHaveLength(0);
+  });
+
+  it('still saves a draft whose day was already past when the date is not changed', async () => {
+    at('2026-06-20T20:00:00Z');
+    const res = await updateEvent(eventId, { event: validEvent, blocks: [] });
+    expect(res).toMatchObject({ ok: true });
+  });
+
+  it('allows moving the event to a later day', async () => {
+    at('2026-06-20T20:00:00Z');
+    const res = await updateEvent(eventId, { event: { ...validEvent, start_time: '2026-06-25T09:00:00.000Z', end_time: '2026-06-25T16:00:00.000Z' }, blocks: [] });
+    expect(res).toMatchObject({ ok: true });
+  });
+});

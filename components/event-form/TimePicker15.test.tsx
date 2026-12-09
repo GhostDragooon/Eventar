@@ -10,7 +10,7 @@ afterEach(cleanup);
 function setup(value: number | null = 9 * 60) {
   const onChange = vi.fn();
   render(<TimePicker15 value={value} onChange={onChange} ariaLabel="Start time" />);
-  const trigger = screen.getByRole('button', { name: 'Start time' });
+  const trigger = screen.getByRole('button', { name: /^Start time/ });
   return { onChange, trigger };
 }
 
@@ -60,5 +60,26 @@ describe('TimePicker15 keyboard', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('listbox')).toBeNull();
     expect(trigger).toHaveFocus();
+  });
+});
+
+// Organiser walk finding 1 (Ivan's pick a, 2026-12-09): aria-label replaced the visible time, so a screen reader
+// never heard the chosen value, and the end time kept "pick a start time first" after it became usable.
+describe('TimePicker15 accessible name', () => {
+  it('says the chosen time after the label', () => {
+    setup(9 * 60);
+    expect(screen.getByRole('button', { name: 'Start time, 09:00 AM' })).toBeInTheDocument();
+  });
+
+  it('is the label alone while nothing is chosen', () => {
+    setup(null);
+    expect(screen.getByRole('button', { name: 'Start time' })).toBeInTheDocument();
+  });
+
+  it('describes why a disabled picker is disabled, and only then', () => {
+    const { rerender } = render(<TimePicker15 value={null} onChange={() => {}} ariaLabel="End time" disabled disabledReason="Pick a start time first." />);
+    expect(screen.getByRole('button', { name: 'End time' })).toHaveAccessibleDescription('Pick a start time first.');
+    rerender(<TimePicker15 value={null} onChange={() => {}} ariaLabel="End time" disabledReason="Pick a start time first." />);
+    expect(screen.getByRole('button', { name: 'End time' })).not.toHaveAccessibleDescription();
   });
 });

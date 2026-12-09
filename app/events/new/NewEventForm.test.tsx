@@ -350,6 +350,13 @@ describe('NewEventForm — create mode (regression: existing behavior preserved)
     expect(screen.getByRole('button', { name: /save draft/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /publish event/i })).toBeInTheDocument();
   });
+
+  // Organiser walk finding 8 (Ivan's pick, 2026-12-09): "Open date" read as a command; its sibling says "Select time".
+  it('the registration date fields say "Select date" until a date is picked', () => {
+    render(<NewEventForm mode="create" submit={vi.fn(async () => ({ ok: true as const }))} cpdBodies={[]} cpdBodiesUnavailable={false} />);
+    expect(screen.getByRole('button', { name: 'Registration opens — date' })).toHaveTextContent('Select date');
+    expect(screen.getByRole('button', { name: 'Registration closes — date' })).toHaveTextContent('Select date');
+  });
 });
 
 /* ====================================================================

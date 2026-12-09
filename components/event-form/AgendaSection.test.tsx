@@ -24,7 +24,7 @@ const order = (container: HTMLElement) =>
   Array.from(container.querySelectorAll('[data-block-id]')).map((el) => el.getAttribute('data-block-id'));
 
 function pickStart(cardIndex: number, optionName: string) {
-  fireEvent.click(screen.getAllByLabelText('Block start time (required)')[cardIndex]!);
+  fireEvent.click(screen.getAllByLabelText(/^Block start time \(required\)/)[cardIndex]!);
   fireEvent.click(screen.getByRole('option', { name: optionName }));
 }
 
