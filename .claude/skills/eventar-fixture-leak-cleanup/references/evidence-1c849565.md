@@ -1,0 +1,4 @@
+psql:/private/tmp/claude-501/-Users-ivan--claude-spares-spare-0x5nfv/2c326231-19e4-4354-ad6c-3b98398195ed/scratchpad/rt-clean.sql:4: ERROR:  update or delete on table "registrations" violates foreign key constraint "participation_evidence_registration_id_fkey" on table "participation_evidence"
+DETAIL:  Key (id)=(c645e2d4-cd78-44f9-ae59-95a6145c32ec) is still referenced from table "participation_evidence".
+Test data: check-ins wrote permanent audit rows, so those fixtures stay. Hiding them and counting.
+BEGIN / UPDATE 2 / events|ZZ-RT desk|published|t / events|ZZ-RT draft|draft|t / registrations|3 / evidence|2 / ledger|0 / audit_by_org|6 / users|3 / COMMIT

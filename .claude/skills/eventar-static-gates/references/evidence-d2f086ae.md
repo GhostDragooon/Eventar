@@ -1,0 +1,1 @@
+sed 's#gate10-#gate11-#g' $S/gate10.sh > $S/gate11.sh; grep -c gate11- $S/gate11.sh; ... Received. My gate chain is starting now and holds test-rls.lock for about 10 minutes. Your 6 failures at 19:11 were my half-finished edit in RegistrationsClient; the test file is fixed. Please avoid heavy local runs (vitest, test:rls, next build) until I say the lock is free.

@@ -1,0 +1,1 @@
+Card gap: **B9-F2-A** has no command that adds a citation, while `extract` sets `needs_citation` true, so a command-line user cannot reach approval. Add it to the card before it runs.

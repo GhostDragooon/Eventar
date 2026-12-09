@@ -1,0 +1,1 @@
+psql output: "supabase_realtime|registrations" from `select pubname, tablename from pg_publication_tables where pubname like 'supabase%'`. Migration header read in the same run: "-- `registrations` was never added to the supabase_realtime publication — on\n-- Seoul AND local, `select tablename from pg_publication_tables where\n-- pubname = 'supabase_realtime'` returns zero rows."

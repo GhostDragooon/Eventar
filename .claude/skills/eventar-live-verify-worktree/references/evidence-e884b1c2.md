@@ -1,0 +1,3 @@
+- `/login` is magic-link only. To walk staff pages as a disposable `organiser_admin`, mint a session with `@supabase/ssr` `createServerClient` and `signInWithPassword`, using the local API URL and anon key from `supabase status -o env`.
+const j = await (await fetch(`${API_URL}/auth/v1/admin/generate_link`, { method: 'POST', headers: h, body: JSON.stringify({ type: 'magiclink', email }) })).json();
+cookie written 1

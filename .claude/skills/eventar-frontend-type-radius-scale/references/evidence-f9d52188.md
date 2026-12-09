@@ -1,0 +1,1 @@
+`app/globals.css:183` (`--text-headline-sm`). Compiled CSS verified: it resolves to `--text-headline-lg-step`, so 28 / 34 / 39px. It was 25px.

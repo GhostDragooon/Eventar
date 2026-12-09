@@ -1,0 +1,2 @@
+wrap_up input: {"recap":"Dev review found no blocker and 3 majors: the venue sign-in limit is now 120 per minute, and two audit rows and one runbook line now state the real risk. User review is still running; ...","ask":"Apply the recommended answer for all 11 frontend changes?","actions":[{"label":"Apply recommended"},{"label":"I'll pick"}]}
+Closing message: "Open the approval page and pick an answer for each change: [Eventar Frontend Approval](https://claude.ai/artifact/Q3ExzfMjq64yMiUgojwmgd). About 10 minutes. \"Copy answers\" gives you a list to paste he..."

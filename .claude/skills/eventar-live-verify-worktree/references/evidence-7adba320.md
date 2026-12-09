@@ -1,0 +1,1 @@
+Role replies queue one at a time: before setting the role back to organiser_admin, wait until every held request has had its reply.

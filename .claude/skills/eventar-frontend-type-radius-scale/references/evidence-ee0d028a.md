@@ -1,0 +1,4 @@
+  - S1 met. Boxed buttons and fields: 44px (179, 185, 185) and 56px (2). Exceptions are textareas only: profile bio 138px, event description 64px (new and edit).
+- S4 met. Columns at 1440: 28rem (log in, sign up, event page), 42rem (reading, account, settings), workspace at most 75rem. Poster excluded.
+- S6 met. Three banned classes added to a page: exit 1 with 3 hits. Removed: exit 0.
+- Open, for Ivan: section headings of 24px and more render at page-title size, as the approved preview did.

@@ -1,0 +1,2 @@
+Round 10 user-lens brief: "To force a real role refusal: hold the POST to **/registrations with page.route, then run psql ... -c \"update staff set role='auditor' where id='f8ee5015-...'\" release the request, then ALWAYS set role='organiser_admin' again (try/finally). Only ZZ RT Person 3 and Person 4 can change roles. Leave both with no role when you finish. Change nothing else in the database."
+Restore step: update events set deleted_at = null where id in ('b8394091-ec5f-46da-b1d5-bd9854c61f8b','f962acac-ab0d-4bf8-877a-f31d36303a0d')

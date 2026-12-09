@@ -1,0 +1,1 @@
+Tool result: "components/shell/StaffShell.tsx: 3 px (baseline 1). Use rem, %, dvh/vw or a token." and "components/shell/SiteNav.tsx: 5 px (baseline 2)." Tool result: "Hand-rolled action buttons found (4)." Edit command: "sed -i '' -e 's|// Phone bottom bar: icon over a 12px label, 48px tall.|// Phone bottom bar: icon over a small label, 3rem tall.|'".

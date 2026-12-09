@@ -1,0 +1,1 @@
+docs/plans/mvp/GATES-mvp-ready.md (grep output): "197:## Test-flag rule (2026-11-30)" and "204:## Round 9: picks on the five phone fixes (2026-11-30, Ivan: \"1b 2a 3b 4a 5a\")" and "- R9-7 CHECK: tsc, eslint, UI checks, unflagged vitest, test:rls, next build. EXPECT: exit 0, or no new hit where the check failed before."

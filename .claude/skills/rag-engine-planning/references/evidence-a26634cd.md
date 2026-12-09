@@ -1,0 +1,1 @@
+The planned command line tool is card "B9-F2-A" in docs/plans/2026-08-29-rag-execution-plan.md (about line 1055), which does not yet mention linking.

@@ -1,0 +1,1 @@
+{"type":"last-prompt","lastPrompt":"1 apply the fix, but all the pill are of different height, you need a hierarchy and apply that through out the system and not make them up one page at a time. same thing with font, spacing and the who…","leafUuid":"18443845-44df-43e1-ba62-9b201c8d8c31","sessionId":"2c326231-19e4-4354-ad6c-3b98398195ed"}

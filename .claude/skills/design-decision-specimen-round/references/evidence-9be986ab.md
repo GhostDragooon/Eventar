@@ -1,0 +1,1 @@
+"Frontend (Ivan, 2026-11-25): every frontend change (copy and behaviour too) goes in an artifact and waits for approval before the edit." — from docs/plans/mvp/GATES-mvp-ready.md, read in the episode alongside "G10 frontend approval. CHECK: each frontend diff has an approved artifact row EXPECT: 0 unapproved frontend edits"

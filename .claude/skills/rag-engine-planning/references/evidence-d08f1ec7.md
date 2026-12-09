@@ -1,0 +1,1 @@
+Both blockers were one defect: my cards told agents to run a test command that writes permanent ledger rows.

@@ -1,0 +1,1 @@
+{"action": "create", "reason": "The 2026-11-30 production-mode run found a real fault (staff pages crash on a malformed id) and a probe-path mistake (CSP report posted to a wrong path). The procedure, the probe script and the evidence shape should be one skill so the next run reproduces the same checks.", "evidence": "references/evidence-d6a94763.md"}

@@ -1,0 +1,1 @@
+- MAJOR: row email cut at 375 and 320 even for 20-char test emails (status prefix shares the line), no title. Full email only in Edit window.

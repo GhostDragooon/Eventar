@@ -1,0 +1,1 @@
+Waiting for the RAG session to confirm its files are consistent (it changed a migration after my last gate run). Meanwhile I am checking which earlier cards still need hand-backs.

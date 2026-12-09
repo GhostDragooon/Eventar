@@ -1,0 +1,1 @@
+assistant: Database tests, round 1: 11 of 694 failed, mostly timeouts, with the machine busy. I will rerun on a quiet machine. It does not count as passed until two clean rounds. Tool result: "exit test-rls-r1 1 ... Tests  11 failed | 683 passed (694)" and "load averages: 11.51 10.43 8.27"

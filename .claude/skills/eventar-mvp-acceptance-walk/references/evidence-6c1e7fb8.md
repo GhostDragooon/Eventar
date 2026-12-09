@@ -1,0 +1,1 @@
+Lenses ran as real headless Chrome clicks (Playwright), one cookie file per persona, some in parallel on separate events (a change from the skill's one-at-a-time browser pane).
