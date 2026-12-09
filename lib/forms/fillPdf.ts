@@ -273,9 +273,11 @@ export async function fillForm(
           });
         }
       } else {
-        let size = Math.min(10, r.h * 0.7);
+        // A box at least AUTO_SIZE tall prints at AUTO_SIZE or more: a real form row is often 7 to 9pt, and h * 0.7 alone
+        // would put every value in it below the floor and refuse it.
+        let size = Math.max(AUTO_SIZE, Math.min(10, r.h * 0.7));
         while (font.widthOfTextAtSize(text, size) > r.w - 2 && size - 0.5 >= AUTO_SIZE) size -= 0.5;
-        if (size < AUTO_SIZE || font.widthOfTextAtSize(text, size) > r.w - 2) {
+        if (r.h < AUTO_SIZE || font.widthOfTextAtSize(text, size) > r.w - 2) {
           skip('too_long');
           continue;
         }

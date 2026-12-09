@@ -563,19 +563,20 @@ describe('fillForm: overlay', () => {
     expect(items.some((i) => i.s === 'Ada')).toBe(true);
   });
 
-  it('shrinks the text down to 6pt before giving up: too_long when 6pt is still too wide or the box is too short', async () => {
+  it('shrinks the text down to 6pt before giving up: too_long when 6pt is still too wide or the box is under 6pt tall', async () => {
     const tpl = await overlayTemplate();
     const map = mapFor(tpl, 'overlay', [
       { key: 'fits_small', rect: R(20, 500, 100, 20) },
       { key: 'too_wide', rect: R(20, 460, 100, 20) },
-      { key: 'too_short', rect: R(20, 420, 200, 8) }, // 0.7 * 8 = 5.6pt < 6
+      { key: 'too_short', rect: R(20, 420, 200, 5) }, // under 6pt tall: 6pt text cannot sit in it
+      { key: 'short_row', rect: R(20, 340, 200, 8) }, // 0.7 * 8 = 5.6pt < 6, but a real form row: prints at 6pt
       // 24 'x' are 72pt wide at exactly 6pt and 78pt at 6.5pt; the box leaves 74pt: it fits only at 6.0
       { key: 'edge', rect: R(20, 380, 76, 20) },
     ]);
     const { unfilled, pdf } = await fillForm(
       tpl,
       map,
-      { fits_small: 'x'.repeat(24), too_wide: 'x'.repeat(60), too_short: 'ok', edge: 'x'.repeat(24) },
+      { fits_small: 'x'.repeat(24), too_wide: 'x'.repeat(60), too_short: 'ok', short_row: 'Education Committee', edge: 'x'.repeat(24) },
       { draft: false },
     );
     expect(unfilled).toEqual([
@@ -583,6 +584,7 @@ describe('fillForm: overlay', () => {
       { field_key: 'too_short', reason: 'too_long' },
     ]);
     expect(await pageText(pdf)).toContain('x'.repeat(24));
+    expect(await pageText(pdf)).toContain('Education Committee');
   });
 
   it('a field with no value, a condition not met, a Chinese name, or an invalid checkbox value is reported, in the first matching reason', async () => {
