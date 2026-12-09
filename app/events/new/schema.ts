@@ -30,6 +30,7 @@ export const KINDS = [
 // the DB sees null rather than ''. Hard cap at 8 partners per side to keep
 // the PE strip layout readable.
 export const EVENT_DATE_PAST = 'The event date is in the past. Choose today or a later date. Nothing was saved.';
+export const EVENT_DATE_PAST_PUBLISH = 'The event date is in the past. Change the date to today or later, then publish. Nothing was published.';
 
 export const PARTNER_LINK_MESSAGE = 'Enter a full web address that starts with https:// or http://.';
 const PARTNER_LINK_LONG_MESSAGE = 'Use a web address of 500 characters or fewer.';

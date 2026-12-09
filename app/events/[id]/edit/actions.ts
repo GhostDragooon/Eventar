@@ -7,7 +7,8 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { buildEventQrPng } from '@/lib/qr';
 import { getRequestOrigin } from '@/lib/origin';
 import { buildCsv } from '@/lib/csv';
-import { isoInTz, resolveViewerTz } from '@/lib/tz';
+import { isoInTz, resolveViewerTz, ymdInTz } from '@/lib/tz';
+import { EVENT_DATE_PAST_PUBLISH } from '@/app/events/new/schema';
 import { headers } from 'next/headers';
 import { slugifyTitle } from '@/lib/slugify';
 
@@ -25,6 +26,12 @@ export async function publishEvent(id: string): Promise<PublishResult> {
   // Said before the database is asked, in the same words the form uses.
   if (!canPublishEvents(staff.role)) return { error: PUBLISH_ROLE_REFUSED };
   const supabase = await supabaseServer();
+  // A draft may keep a past date while it is edited (updateEvent), but it cannot go live on one. Read through the
+  // caller's own RLS: a row they cannot see comes back null and the RPC below gives its usual refusal, so this
+  // check never tells a stranger anything about another organisation's event.
+  const { data: row, error: rowErr } = await supabase.from('events').select('start_time, timezone').eq('id', id).maybeSingle();
+  if (rowErr) throw rowErr;
+  if (row && ymdInTz(row.start_time, row.timezone) < ymdInTz(new Date(), row.timezone)) return { error: EVENT_DATE_PAST_PUBLISH };
   // Atomic + audited via publish_event() (SECURITY DEFINER): owner-exclusive
   // check happens in-function now. With the role already vetted above, a 42501
   // here means "event not found or not in your organisation".

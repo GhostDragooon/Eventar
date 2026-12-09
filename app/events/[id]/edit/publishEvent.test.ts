@@ -18,8 +18,9 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
   })),
 }));
 
-const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
-vi.mock('@/lib/supabase/server', () => ({ supabaseServer: async () => ({ rpc }) }));
+const { rpc, maybeSingle } = vi.hoisted(() => ({ rpc: vi.fn(), maybeSingle: vi.fn() }));
+const eventRow = { select: () => ({ eq: () => ({ maybeSingle }) }) };
+vi.mock('@/lib/supabase/server', () => ({ supabaseServer: async () => ({ rpc, from: () => eventRow }) }));
 // The rest of actions.ts (QR, CSV export) is not under test here.
 vi.mock('@/lib/supabase/admin', () => ({ supabaseAdmin: vi.fn() }));
 vi.mock('@/lib/qr', () => ({ buildEventQrPng: vi.fn() }));
@@ -27,12 +28,17 @@ vi.mock('@/lib/origin', () => ({ getRequestOrigin: vi.fn() }));
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { publishEvent } from './actions';
+import { EVENT_DATE_PAST_PUBLISH } from '@/app/events/new/schema';
 
 const EVENT_ID = '11111111-2222-4333-8444-555555555555';
 
 beforeEach(() => {
   mockRole = 'organiser_member';
   rpc.mockReset().mockResolvedValue({ data: null, error: null });
+  // Fixed clock: 9 Dec 2026 noon UTC. Default row is a future draft, so the date check passes.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-09T12:00:00Z'));
+  maybeSingle.mockReset().mockResolvedValue({ data: { start_time: '2026-12-20T02:00:00Z', timezone: 'Asia/Hong_Kong' }, error: null });
   revalidatePath.mockClear();
 });
 
@@ -78,6 +84,25 @@ describe('publishEvent', () => {
     await expect(publishEvent(EVENT_ID)).rejects.toMatchObject({ code: '57014' });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
+
+  describe('past dates', () => {
+    it('refuses a draft whose day is before today at the venue, and never calls the RPC', async () => {
+      maybeSingle.mockResolvedValue({ data: { start_time: '2026-12-08T02:00:00Z', timezone: 'Asia/Hong_Kong' }, error: null });
+      await expect(publishEvent(EVENT_ID)).resolves.toEqual({ error: EVENT_DATE_PAST_PUBLISH });
+      expect(rpc).not.toHaveBeenCalled();
+      expect(revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it('allows a draft that starts earlier today at the venue', async () => {
+      // 9 Dec 00:30 HKT is 8 Dec 16:30Z: past by the clock, same venue day.
+      maybeSingle.mockResolvedValue({ data: { start_time: '2026-12-08T16:30:00Z', timezone: 'Asia/Hong_Kong' }, error: null });
+      await expect(publishEvent(EVENT_ID)).resolves.toEqual({ ok: true });
+    });
+
+    it('leaves the refusal to the RPC when the row is not visible to the caller', async () => {
+      maybeSingle.mockResolvedValue({ data: null, error: null });
+      await publishEvent(EVENT_ID);
+      expect(rpc).toHaveBeenCalledOnce();
+    });
+  });
 });
-
-
