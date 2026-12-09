@@ -109,7 +109,7 @@ export function LandingHero({
             is unchanged, not part of this instruction. */}
         <div className="mb-[2.9375rem] flex flex-col items-center gap-[1.0625rem]">
           <span className="text-label-md font-semibold text-on-surface-variant">
-            I’m a&hellip;
+            I am a&hellip;
           </span>
           <div
             role="tablist"

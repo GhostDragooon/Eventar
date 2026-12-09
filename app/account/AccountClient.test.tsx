@@ -279,14 +279,14 @@ describe('AccountClient — verify-email section', () => {
     );
     // Pre-click: the invitation line is the "didn't receive the link" prompt
     // and the CTA reads "Resend verification email".
-    expect(screen.getByText(/didn’t receive the link/i)).toBeInTheDocument();
+    expect(screen.getByText(/did not receive the link/i)).toBeInTheDocument();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /resend verification email/i }));
     });
     // Post-success: the invitation line acknowledges the send, the button
     // relabels to "Link sent" and is disabled — prevents the "user resends
     // twice in a second" duplicate-click hazard.
-    expect(screen.queryByText(/didn’t receive the link/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/did not receive the link/i)).not.toBeInTheDocument();
     expect(screen.getByText(/a fresh link was just sent/i)).toBeInTheDocument();
     const button = screen.getByRole('button', { name: /resend verification email/i }) as HTMLButtonElement;
     expect(button.textContent).toMatch(/link sent/i);

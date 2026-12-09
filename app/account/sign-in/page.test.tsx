@@ -54,7 +54,7 @@ describe('AttendeeSignInPage — trouble-signing-in help', () => {
   it('carries one heading and one short sentence, with no eyebrow, guest paragraph, expiry line or helper copy', async () => {
     render(<AttendeeSignInPage />);
     await waitFor(() => expect(screen.getByRole('heading', { name: /^log in$/i })).toBeInTheDocument());
-    expect(screen.getByText('We’ll email a one-time link, no password.')).toBeInTheDocument();
+    expect(screen.getByText('We will email a one-time link, no password.')).toBeInTheDocument();
     expect(screen.queryByText(/attendee/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/guest registration/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/does not reveal/i)).not.toBeInTheDocument();

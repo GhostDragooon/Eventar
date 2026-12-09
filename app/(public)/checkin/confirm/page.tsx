@@ -166,7 +166,7 @@ export default async function SelfCheckinPage({
     return (
       <Empty
         title="Something went wrong"
-        body="We couldn’t look up your pass just now. Your registration is unaffected — please try again in a moment, or show this page to a member of staff."
+        body="We could not look up your pass just now. Your registration is unaffected — please try again in a moment, or show this page to a member of staff."
         signedIn={signedIn}
         isStaff={isStaff}
         accountComplete={accountComplete}
@@ -209,8 +209,8 @@ export default async function SelfCheckinPage({
   if (event.status !== 'published') {
     return (
       <Empty
-        title="This event isn’t open yet"
-        body="Your registration is valid — the organizer hasn’t published this event yet. Your pass will appear here once they do."
+        title="This event is not open yet"
+        body="Your registration is valid — the organizer has not published this event yet. Your pass will appear here once they do."
         signedIn={signedIn}
         isStaff={isStaff}
         accountComplete={accountComplete}
@@ -227,7 +227,7 @@ export default async function SelfCheckinPage({
     return (
       <Empty
         title="This registration was cancelled"
-        body="If you think that’s wrong, please speak to the event organizer — they can re-register you."
+        body="If you think that is wrong, please speak to the event organizer — they can re-register you."
         signedIn={signedIn}
         isStaff={isStaff}
         accountComplete={accountComplete}
@@ -528,7 +528,7 @@ function CheckedInView({
         >
           <Icon name="check" className="text-[calc(2.5rem*var(--text-scale))]" />
         </span>
-        <h1 className="font-headline-lg text-headline-lg text-on-surface m-0">You’re checked in.</h1>
+        <h1 className="font-headline-lg text-headline-lg text-on-surface m-0">You are checked in.</h1>
         {(checkInAt || via) && (
           <span className="inline-flex items-center gap-xs px-md h-8 rounded-full bg-surface-container-high font-label-md text-label-md text-on-surface-variant normal-case tracking-normal">
             {checkInAt ? `at ${formatInTz(checkInAt, event.timezone)}` : ''}
@@ -537,7 +537,7 @@ function CheckedInView({
           </span>
         )}
         <p className="font-body-md text-body-md text-on-surface-variant m-0">
-          Enjoy the sessions — we’ll email a short survey after it wraps.
+          Enjoy the sessions — we will email a short survey after it wraps.
         </p>
       </div>
 

@@ -31,7 +31,7 @@ export function humanizeCameraError(e: unknown): string {
     case 'NotReadableError':
       return `The camera is in use by another app. Close other camera apps and try again.${suffix}`;
     case 'SecurityError':
-      return `The browser blocked camera access — this usually means the page isn’t served over HTTPS.${suffix}`;
+      return `The browser blocked camera access — this usually means the page is not served over HTTPS.${suffix}`;
     default:
       return `Camera unavailable: ${e.message}.${suffix}`;
   }

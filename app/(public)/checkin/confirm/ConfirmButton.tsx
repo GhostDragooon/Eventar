@@ -57,7 +57,7 @@ export default function ConfirmButton({
           // kept, not lost, by moving onto the primitive.
           className="w-full px-md py-md font-label-md text-body-md font-semibold active:scale-[0.99]"
         >
-          {state.kind === 'loading' ? 'Checking in…' : "Confirm I’m here"}
+          {state.kind === 'loading' ? 'Checking in…' : "Confirm I am here"}
         </Button>
       )}
       {state.kind === 'error' && (

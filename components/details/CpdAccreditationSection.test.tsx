@@ -37,7 +37,7 @@ describe('CpdAccreditationSection — multi-body coexistence', () => {
     expect(screen.getByRole('button', { name: /save/i })).toBeDisabled();
     expect(screen.queryByText(/stays empty on purpose/i)).toBeNull();
     expect(screen.getByText(/locked/i)).toBeTruthy();
-    expect(screen.getByText(/not what.s actually in effect/i)).toBeTruthy();
+    expect(screen.getByText(/not what is actually in effect/i)).toBeTruthy();
   });
 
   it('leaves the legacy field enabled when no multi-body config exists', () => {
@@ -239,7 +239,7 @@ describe('CpdAccreditationSection — a role that cannot set accreditation', () 
     expect(screen.getByLabelText(/cpd hours/i)).toBeDisabled();
     expect((screen.getByLabelText(/cpd hours/i) as HTMLInputElement).value).toBe('');
     expect(screen.getByRole('button', { name: /save/i })).toBeDisabled();
-    expect(screen.getByText(/your role can.t set accreditation\. an organizer admin can add or change it from this page/i)).toBeTruthy();
+    expect(screen.getByText(/your role cannot set accreditation\. an organizer admin can add or change it from this page/i)).toBeTruthy();
     // UX-R6: each disabled control points at that sentence.
     for (const el of [screen.getByLabelText(/accrediting body/i), screen.getByLabelText(/cpd hours/i), screen.getByRole('button', { name: /save/i })]) {
       expect(el).toHaveAttribute('aria-describedby', 'cpd-role-why');
@@ -249,7 +249,7 @@ describe('CpdAccreditationSection — a role that cannot set accreditation', () 
   it('is unchanged when the role may set it (default and explicit true)', () => {
     const { unmount } = render(<CpdAccreditationSection {...props} />);
     expect(screen.getByLabelText(/accrediting body/i)).toBeEnabled();
-    expect(screen.queryByText(/your role can.t set accreditation/i)).toBeNull();
+    expect(screen.queryByText(/your role cannot set accreditation/i)).toBeNull();
     unmount();
     render(<CpdAccreditationSection {...props} canSetAccreditation />);
     expect(screen.getByLabelText(/accrediting body/i)).toBeEnabled();

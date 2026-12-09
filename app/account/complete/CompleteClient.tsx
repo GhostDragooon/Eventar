@@ -256,9 +256,9 @@ export function CompleteClient({
             isSignedOutError(result.error)
               ? signedOutCopy(result.error)
               : result.error === 'already_declared'
-              ? "You’ve already declared this licence number at that body."
+              ? "You have already declared this licence number at that body."
               : result.error === 'body_inactive'
-                ? "That body isn’t accepting new licences right now."
+                ? "That body is not accepting new licences right now."
                 : result.error === 'rate_limited'
                   ? 'Too many attempts in a short window. Please wait a moment.'
                   : result.error === 'invalid_input'

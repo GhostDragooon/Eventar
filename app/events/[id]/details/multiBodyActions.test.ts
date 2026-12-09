@@ -40,7 +40,7 @@ const ACCREDITATION_ACTIONS: [string, () => Promise<unknown>][] = [
   ['unlinkAccreditationOccurrence', () => unlinkAccreditationOccurrence({ accreditationId: ID, occurrenceId: ID2, eventId: ID })],
 ];
 
-const ROLE_REFUSAL = 'Your role can’t set accreditation. Ask an organizer admin to add or change it.';
+const ROLE_REFUSAL = 'Your role cannot set accreditation. Ask an organizer admin to add or change it.';
 
 beforeEach(() => {
   requireStaffMock.mockReset();

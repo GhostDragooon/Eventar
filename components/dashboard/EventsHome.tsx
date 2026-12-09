@@ -329,7 +329,7 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
               <Icon name="add" className="text-[calc(0.875rem*var(--text-scale))]" />New event
             </Button>
             <p id="new-event-why" className="m-0 max-w-[20rem] text-body-sm text-on-surface-variant sm:text-right">
-              Your role can’t create events. Ask an organizer admin or member.
+              Your role cannot create events. Ask an organizer admin or member.
             </p>
           </div>
         )}
@@ -408,7 +408,7 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
           </div>
           {readOnly && !inBin && (
             <p id="bulk-why" className="m-0 basis-full font-body-md text-body-md text-on-surface-variant">
-              Your role can’t delete or cancel events. Ask an organizer admin or member.
+              Your role cannot delete or cancel events. Ask an organizer admin or member.
             </p>
           )}
         </div>
@@ -417,7 +417,7 @@ export function EventsHome({ events, nowMs, initialTab = 'active', canCreate = t
       {readOnly && inBin && (
         // The row Restore buttons are on screen before anything is ticked, so the reason sits above the list, not in the bar.
         <p id="bulk-why" className="mb-md font-body-md text-body-md text-on-surface-variant">
-          Your role can’t restore events. Ask an organizer admin or member.
+          Your role cannot restore events. Ask an organizer admin or member.
         </p>
       )}
 

@@ -181,7 +181,7 @@ export function ProfileClient({
             isSignedOutError(result.error)
               ? signedOutCopy(result.error)
               : result.error === 'already_declared'
-              ? "You’ve already added this society."
+              ? "You have already added this society."
               : result.error === 'rate_limited'
                 ? 'Too many attempts in a short window. Please wait a moment.'
                 : 'Select a society to add.',
@@ -249,9 +249,9 @@ export function ProfileClient({
             isSignedOutError(result.error)
               ? signedOutCopy(result.error)
               : result.error === 'already_declared'
-              ? "You’ve already declared this licence number at that body."
+              ? "You have already declared this licence number at that body."
               : result.error === 'body_inactive'
-                ? "That body isn’t accepting new licences right now."
+                ? "That body is not accepting new licences right now."
                 : result.error === 'body_not_found'
                   // Unreachable via the picker (which lists only active
                   // bodies), so fold into the generic "refresh and retry"

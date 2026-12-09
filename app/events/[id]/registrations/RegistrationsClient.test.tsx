@@ -113,7 +113,7 @@ describe('Edit dialog', () => {
     expect(within(dialog).queryByLabelText('Email')).toBeNull();
     expect(within(dialog).getByText('sam@example.invalid').className).toContain('[overflow-wrap:anywhere]');
     expect((within(dialog).getByLabelText('Full name') as HTMLInputElement).disabled).toBe(false);
-    expect(within(dialog).getByText(/Email can.t change after check-in\./)).toBeTruthy();
+    expect(within(dialog).getByText(/Email cannot change after check-in\./)).toBeTruthy();
     expect(within(dialog).queryByText(/belongs to an Eventar account/)).toBeNull();
   });
 

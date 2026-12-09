@@ -14,23 +14,23 @@ describe('ConfirmButton', () => {
   it('shows the arrival hint while the button can still work', () => {
     render(<ConfirmButton code="WK-AAAAAA" />);
     expect(screen.getByText(/Tap when you arrive/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Confirm I’m here/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Confirm I am here/ })).toBeEnabled();
   });
 
   it('after a final refusal, removes the button and drops the arrival hint', async () => {
     selfCheckInMock.mockResolvedValue({ error: 'Check-in for this event has closed. Please see a member of staff.', final: true });
     render(<ConfirmButton code="WK-AAAAAA" />);
-    fireEvent.click(screen.getByRole('button', { name: /Confirm I’m here/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Confirm I am here/ }));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('has closed'));
-    expect(screen.queryByRole('button', { name: /Confirm I’m here/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Confirm I am here/ })).toBeNull();
     expect(screen.queryByText(/Tap when you arrive/)).toBeNull();
   });
 
   it('after a retryable error, keeps the button enabled', async () => {
     selfCheckInMock.mockResolvedValue({ error: 'Too many attempts. Please try again in a moment.' });
     render(<ConfirmButton code="WK-AAAAAA" />);
-    fireEvent.click(screen.getByRole('button', { name: /Confirm I’m here/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Confirm I am here/ }));
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
-    expect(screen.getByRole('button', { name: /Confirm I’m here/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Confirm I am here/ })).toBeEnabled();
   });
 });

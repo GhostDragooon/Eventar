@@ -787,7 +787,7 @@ export default function NewEventForm(props: Props) {
                 what appears, what stays unchanged, and the one non-obvious
                 effect an organiser would not guess. */}
             <span className="block font-body-md text-body-md text-on-surface-variant mt-xs">
-              Adds a &ldquo;Confirm I’m here&rdquo; button to the pass page. Off: the pass tells them to
+              Adds a &ldquo;Confirm I am here&rdquo; button to the pass page. Off: the pass tells them to
               see reception. Staff scanning works either way.
             </span>
             <span className="mt-sm flex items-start gap-sm rounded-lg bg-warning-container px-md py-sm font-body-md text-body-md text-on-warning-container">
@@ -810,16 +810,16 @@ export default function NewEventForm(props: Props) {
         <FormSection ref={cpdRef} number="7" title="CPD accreditation" optional error={fieldErr?.section === 'cpd' ? fieldErr.message : null}>
           {!canAccredit ? (
             <p className="rounded-lg bg-surface-container-low px-md py-sm font-body-md text-body-md text-on-surface-variant max-w-prose">
-              Your role can’t set accreditation. You can still create the event without it and ask an organizer admin to add it later.
+              Your role cannot set accreditation. You can still create the event without it and ask an organizer admin to add it later.
             </p>
           ) : props.cpdBodiesUnavailable ? (
             <p className="rounded-lg bg-error-container px-md py-sm font-body-md text-body-md text-on-error-container max-w-prose">
-              The list of accrediting bodies couldn’t be loaded. Save the event and set its accreditation from
+              The list of accrediting bodies could not be loaded. Save the event and set its accreditation from
               the event page.
             </p>
           ) : props.cpdBodies.length === 0 ? (
             <p className="rounded-lg bg-warning-container px-md py-sm font-body-md text-body-md text-on-warning-container max-w-prose">
-              Your organisation isn’t authorised by any accrediting body yet, so events can’t be marked
+              Your organisation is not authorised by any accrediting body yet, so events cannot be marked
               CPD-accredited. This is arranged with the body directly.
             </p>
           ) : (
@@ -931,7 +931,7 @@ export default function NewEventForm(props: Props) {
 
       {!isEdit && !canPublish && (
         <p className="font-body-md text-body-md text-on-surface-variant">
-          Your role can’t publish events. Save a draft and ask an organizer admin to publish it.
+          Your role cannot publish events. Save a draft and ask an organizer admin to publish it.
         </p>
       )}
       {!isEdit && canPublish && confirmFacts && (

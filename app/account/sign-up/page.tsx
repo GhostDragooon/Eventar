@@ -92,7 +92,7 @@ function AttendeeSignUpForm() {
         Sign up
       </h1>
       <p className="font-body-md text-body-md text-on-surface-variant m-0">
-        Enter your email. We’ll send a one-time link, no password.
+        Enter your email. We will send a one-time link, no password.
       </p>
       {next === '/account/claim' && (
         <p className="font-body-md text-body-md text-on-surface m-0">

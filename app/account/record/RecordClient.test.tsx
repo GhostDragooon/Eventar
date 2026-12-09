@@ -94,7 +94,7 @@ describe('RecordClient — attendance section', () => {
 
   it('renders "Couldn\'t check" (not a confident "Not yet on record") when the ledger read failed', () => {
     render(<RecordClient attendance={[attendanceRow({ has_credit: null })]} credits={[]} />);
-    expect(screen.getByRole('status', { name: /points: couldn.t check right now/i })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: /points: could not check right now/i })).toBeInTheDocument();
     expect(screen.queryByRole('status', { name: /points: not on record yet/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('status', { name: /points: on record/i })).not.toBeInTheDocument();
   });

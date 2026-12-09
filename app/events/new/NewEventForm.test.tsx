@@ -816,14 +816,14 @@ describe('NewEventForm — create mode, publishing role and the saved-event link
   it('offers Publish event by default', () => {
     render(<NewEventForm {...createProps} submit={vi.fn(async () => ({ ok: true as const }))} />);
     expect(screen.getByRole('button', { name: /publish event/i })).toBeInTheDocument();
-    expect(screen.queryByText(/your role can’t publish events/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/your role cannot publish events/i)).not.toBeInTheDocument();
   });
 
   it('hides Publish event for a role that cannot publish, says why, and keeps Save draft', () => {
     render(<NewEventForm {...createProps} canPublish={false} submit={vi.fn(async () => ({ ok: true as const }))} />);
     expect(screen.queryByRole('button', { name: /publish event/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /save draft/i })).toBeInTheDocument();
-    expect(screen.getByText(/your role can’t publish events\. save a draft and ask an organizer admin to publish it\./i)).toBeInTheDocument();
+    expect(screen.getByText(/your role cannot publish events\. save a draft and ask an organizer admin to publish it\./i)).toBeInTheDocument();
   });
 
   // One primary action per card (D16). With Publish hidden, Save draft is the only
@@ -856,7 +856,7 @@ describe('NewEventForm — create mode, publishing role and the saved-event link
         submit={vi.fn(async () => ({ ok: true as const }))}
       />,
     );
-    expect(screen.getByText(/your role can’t set accreditation\. you can still create the event without it/i)).toBeInTheDocument();
+    expect(screen.getByText(/your role cannot set accreditation\. you can still create the event without it/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/accrediting body/i)).not.toBeInTheDocument();
   });
 
@@ -870,7 +870,7 @@ describe('NewEventForm — create mode, publishing role and the saved-event link
         submit={vi.fn(async () => ({ ok: true as const }))}
       />,
     );
-    expect(screen.queryByText(/your role can’t publish events/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/your role cannot publish events/i)).not.toBeInTheDocument();
   });
 
   // Create mode is the only real path: createEvent returns {error, eventId} on a partial

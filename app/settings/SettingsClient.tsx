@@ -131,7 +131,7 @@ function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
         setNewEmail('');
         setStatus({
           kind: 'success',
-          message: `Confirmation sent to ${result.data.new_email}. Click the link there to complete the change — your email won’t update until you do.`,
+          message: `Confirmation sent to ${result.data.new_email}. Click the link there to complete the change — your email will not update until you do.`,
         });
       } else {
         setStatus({
@@ -142,7 +142,7 @@ function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
               : result.error === 'invalid_email'
               ? 'Please enter a valid email address.'
               : result.error === 'same_email'
-                ? 'That’s already your email.'
+                ? 'That is already your email.'
                 : result.error === 'email_exists'
                   ? 'Another account already uses that email.'
                   : result.error === 'rate_limited'

@@ -16,17 +16,17 @@ export function translateCpdRpcError(error: CpdRpcError): string {
       return 'This person has already checked in, so their credit is posted and a role change now would not change it. Reload the page to see the current state.';
     }
     if (error.details === 'cross_event_occurrence') {
-      return 'That day belongs to a different event and can’t be linked here.';
+      return 'That day belongs to a different event and cannot be linked here.';
     }
     if (error.details === 'ambiguous_schedule') {
-      return 'Two schedule rows cover the exact same days — there’s no way to choose between them. Change one row’s days, or remove one of them.';
+      return 'Two schedule rows cover the exact same days — there is no way to choose between them. Change one row’s days, or remove one of them.';
     }
     return 'Credits have already been issued for this event, so its accreditation can no longer be changed. Raise a correction instead.';
   }
 
   if (error.code === '42501') {
     if (error.details === 'not_authorised_for_body') {
-      return 'Your organisation isn’t authorised by that accrediting body, so its events can’t be marked as accredited by them. This is arranged with the body directly.';
+      return 'Your organisation is not authorised by that accrediting body, so its events cannot be marked as accredited by them. This is arranged with the body directly.';
     }
     if (error.details === 'multi_body_configured') {
       return 'This event has a multiple-body accreditation set up below — use that section to change accreditation, not this field.';
@@ -34,7 +34,7 @@ export function translateCpdRpcError(error: CpdRpcError): string {
     // Q51: raised for anyone the event-writer rule excludes (a member on a colleague's event, an admin of another
     // organisation). Said as the rule.
     if (error.details === 'not_owner' || error.details === 'not_event_writer') return NOT_EVENT_WRITER;
-    return 'This account can’t make this change. Ask an organizer admin.';
+    return 'This account cannot make this change. Ask an organizer admin.';
   }
 
   return 'Could not save the change. Try again.';

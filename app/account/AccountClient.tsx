@@ -113,7 +113,7 @@ export function AccountClient({
         setEmailNew('');
         setEmailChangeStatus({
           kind: 'success',
-          message: `Confirmation sent to ${result.data.new_email}. Click the link there to complete the change — your email won’t update until you do.`,
+          message: `Confirmation sent to ${result.data.new_email}. Click the link there to complete the change — your email will not update until you do.`,
         });
       } else {
         setEmailChangeStatus({
@@ -124,7 +124,7 @@ export function AccountClient({
               : result.error === 'invalid_email'
               ? 'Please enter a valid email address.'
               : result.error === 'same_email'
-                ? 'That’s already your email.'
+                ? 'That is already your email.'
                 : result.error === 'email_exists'
                   ? 'Another account already uses that email.'
                   : result.error === 'rate_limited'
@@ -263,7 +263,7 @@ export function AccountClient({
                 ? 'Profile & licence complete'
                 : 'Finish your profile & licence'
             }
-            unknownLabel="Couldn’t check profile & licence right now — refresh"
+            unknownLabel="Could not check profile & licence right now — refresh"
             href="/account/profile"
           />
           <ReadinessRow
@@ -507,7 +507,7 @@ export function AccountClient({
                   the success toast says the opposite (user-lens IMPORTANT 3). */}
               {resendStatus?.kind === 'success'
                 ? 'A fresh link was just sent — check your inbox.'
-                : 'Didn’t receive the link, or it expired? Send a fresh one.'}
+                : 'Did not receive the link, or it expired? Send a fresh one.'}
             </p>
             <Button
               type="button"

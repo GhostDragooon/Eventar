@@ -70,14 +70,14 @@ describe('MultiBodyAccreditationWizard', () => {
   });
 
   it('surfaces the translated RPC error instead of silently failing', async () => {
-    vi.mocked(actions.addAccreditationGroup).mockResolvedValue({ error: 'Your organisation isn’t authorised by that accrediting body.' });
+    vi.mocked(actions.addAccreditationGroup).mockResolvedValue({ error: 'Your organisation is not authorised by that accrediting body.' });
     render(<MultiBodyAccreditationWizard eventId="e1" startTime="2026-09-01T00:00:00Z" bodies={bodies} bodyDirectory={bodies} occurrences={occurrences} initialGroups={[]} frozen={false} />);
 
     fireEvent.click(screen.getByText(/configure multiple accrediting bodies/i));
     fireEvent.change(screen.getByLabelText(/accrediting body/i), { target: { value: 'b1' } });
     fireEvent.click(screen.getByRole('button', { name: /^add body$/i }));
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/isn.t authorised/i));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/is not authorised/i));
     // The failed add must not appear as if it succeeded — only the picker
     // option carries the body's name, not a group card.
     expect(screen.getAllByText('HKCP — HK College of Pathologists')).toHaveLength(1);
@@ -328,7 +328,7 @@ describe('MultiBodyAccreditationWizard', () => {
   });
 
   describe('role gate (CX-05)', () => {
-    const locked = /your role can.t set accreditation/i;
+    const locked = /your role cannot set accreditation/i;
 
     it('shows no entry button for a role that cannot set accreditation, and does not repeat the reason (CpdAccreditationSection prints it once, above)', () => {
       render(<MultiBodyAccreditationWizard eventId="e1" startTime="2026-09-01T00:00:00Z" bodies={bodies} bodyDirectory={bodies} occurrences={occurrences} initialGroups={[]} frozen={false} canSetAccreditation={false} />);

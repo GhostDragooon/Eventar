@@ -35,7 +35,7 @@ describe('RegisterCard — registration window (form layer of the 3-layer rule)'
   it('hides the form and explains closure when lifecycle is upcoming', () => {
     render(<RegisterCard {...baseProps} lifecycle="upcoming" />);
     expect(screen.queryByRole('button', { name: /register/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /registration isn.t open/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /registration is not open/i })).toBeInTheDocument();
     expect(screen.queryByText(/has closed/i)).not.toBeInTheDocument();
   });
 
@@ -193,7 +193,7 @@ describe('RegisterCard — self-serve walk-in orchestration', () => {
         unlinkedRegistrationsCount={2}
       />,
     );
-    expect(screen.getByText(/2 earlier registrations under this email aren.t linked to your account/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 earlier registrations under this email are not linked to your account/i)).toBeInTheDocument();
     const link = screen.getByRole('link', { name: /^link past registrations$/i });
     expect(link).toHaveAttribute('href', '/account');
   });
@@ -209,7 +209,7 @@ describe('RegisterCard — self-serve walk-in orchestration', () => {
         unlinkedRegistrationsCount={1}
       />,
     );
-    expect(screen.getByText(/1 earlier registration under this email isn.t linked to your account/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 earlier registration under this email is not linked to your account/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^link past registrations$/i })).toBeInTheDocument();
   });
 
@@ -233,7 +233,7 @@ describe('RegisterCard — self-serve walk-in orchestration', () => {
 // attribution + claim nudge, which both describe an attendee account the
 // organiser does not have.
 describe('RegisterCard — organizer (staff) session (D2)', () => {
-  const D2_LINE = "You’re signed in as an organiser. This creates a guest registration.";
+  const D2_LINE = "You are signed in as an organiser. This creates a guest registration.";
   // What the page passes for a staff session: signedIn stays true (a session
   // exists), no prefill, and — if the count were ever non-zero — the nudge.
   const staffProps = {
@@ -317,7 +317,7 @@ describe('RegisterCard — organizer (staff) session (D2)', () => {
     expect(screen.queryByText(D2_LINE)).not.toBeInTheDocument();
     // …and keeps its own attribution + nudge, unchanged.
     expect(screen.getByText(/registering as/i)).toBeInTheDocument();
-    expect(screen.getByText(/2 earlier registrations under this email aren.t linked to your account/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 earlier registrations under this email are not linked to your account/i)).toBeInTheDocument();
   });
 });
 
@@ -451,7 +451,7 @@ describe('RegisterCard — a failed registration', () => {
     render(<RegisterCard {...props} />);
     fillAndSubmit();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t complete the registration just now/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not complete the registration just now/i);
     expect(screen.getByRole('textbox', { name: /full name/i })).toHaveValue('Alice Wong');
     expect(screen.getByRole('button', { name: /^register$/i })).toBeEnabled();
   });

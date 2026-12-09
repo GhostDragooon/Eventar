@@ -67,7 +67,7 @@ function AttendeeSignInForm() {
     <AttendeeSignInShell>
       <h1 className="font-headline-lg text-headline-lg text-on-surface m-0">Log in</h1>
       <p className="font-body-md text-body-md text-on-surface-variant m-0">
-        We’ll email a one-time link, no password.
+        We will email a one-time link, no password.
       </p>
       <MagicLinkSignInForm
         submitMagicLink={sendAttendeeMagicLink}

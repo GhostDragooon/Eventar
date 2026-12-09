@@ -97,7 +97,7 @@ export default function InviteAcceptPage() {
       else setView({ kind: 'success', orgName: res.orgName });
     } catch {
       // A rejected Server Action (network down) must not leave a dead button.
-      setError({ error: "We couldn’t reach Eventar just now. Check your connection and try again." });
+      setError({ error: "We could not reach Eventar just now. Check your connection and try again." });
     } finally {
       setPending(false);
     }
@@ -143,7 +143,7 @@ export default function InviteAcceptPage() {
       <InviteFrame>
         <Icon name={error.alreadyMember ? 'group' : 'link_off'} className="text-[48px] text-on-surface-variant mb-md" />
         <h1 ref={headingRef} tabIndex={-1} className="font-headline-lg text-headline-lg text-on-surface mb-sm text-balance outline-none">
-          {error.alreadyMember ? "You’re already on this team" : "This invite can’t be used"}
+          {error.alreadyMember ? "You are already on this team" : "This invite cannot be used"}
         </h1>
         <p className="mb-lg font-body-lg text-body-lg text-on-surface-variant">
           {error.error}
@@ -173,9 +173,9 @@ export default function InviteAcceptPage() {
     return (
       <InviteFrame token={token}>
         <Icon name="check_circle" className="text-[48px] text-success mb-md" />
-        <h1 ref={headingRef} tabIndex={-1} className="font-headline-lg text-headline-lg text-on-surface mb-sm text-balance outline-none">You’re in!</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="font-headline-lg text-headline-lg text-on-surface mb-sm text-balance outline-none">You are in!</h1>
         <p className="font-body-lg text-body-lg text-on-surface-variant mb-lg [overflow-wrap:anywhere]">
-          You’ve joined <strong>{view.orgName}</strong>
+          You have joined <strong>{view.orgName}</strong>
           {email ? ` as ${email}` : ''}.
         </p>
         <Button onClick={() => router.push('/dashboard')} className="w-full">
@@ -201,8 +201,8 @@ export default function InviteAcceptPage() {
             has practitioner records on Eventar (profile, licences or event registrations).
           </p>
           <p>
-            If you accept with this email, those records stay saved, but you won’t be able to open them while
-            it’s an organizer account. We recommend signing up for your organizer account with a different email.
+            If you accept with this email, those records stay saved, but you will not be able to open them while
+            it is an organizer account. We recommend signing up for your organizer account with a different email.
           </p>
         </div>
         {errorBlock}
@@ -223,10 +223,10 @@ export default function InviteAcceptPage() {
       <Icon name="group_add" className="text-[48px] text-primary mb-md" />
       <h1 className="font-headline-lg text-headline-lg text-on-surface mb-sm text-balance">Join your team</h1>
       <p className="font-body-lg text-body-lg text-on-surface-variant mb-lg">
-        You’ve been invited to join an organisation on Eventar. Click below to accept.
+        You have been invited to join an organisation on Eventar. Click below to accept.
         {signedIn === true && email && (
           <span className="mt-sm block [overflow-wrap:anywhere]">
-            You’re signed in as <strong>{email}</strong>.
+            You are signed in as <strong>{email}</strong>.
           </span>
         )}
       </p>

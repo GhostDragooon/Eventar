@@ -92,14 +92,14 @@ describe('RosterClient: the eligibility-unavailable notice', () => {
 
   it('shows for a role that checks people in', () => {
     renderDesk(-30, T0, true, {}, true);
-    expect(screen.getByText(/eligibility couldn.t be checked/i)).toBeTruthy();
+    expect(screen.getByText(/eligibility could not be checked/i)).toBeTruthy();
   });
 
   // event_registration_eligibility refuses auditor by design, so for it the notice would call a
   // normal refusal an outage and promise "check-in still works" on a desk that is read-only.
   it('is not shown on a read-only desk, where the roster read is refused by design', () => {
     renderDesk(-30, T0, false, {}, true);
-    expect(screen.queryByText(/eligibility couldn.t be checked/i)).toBeNull();
+    expect(screen.queryByText(/eligibility could not be checked/i)).toBeNull();
   });
 });
 

@@ -239,11 +239,11 @@ export default function RegisterCard({
         : lifecycle === 'live'
           ? {
               title: 'Event in progress',
-              body: 'Registration has closed. If you’re at the venue, please see the event staff at check-in.',
+              body: 'Registration has closed. If you are at the venue, please see the event staff at check-in.',
             }
           : lifecycle === 'cancelled'
             ? { title: 'Event cancelled' }
-            : { title: 'Registration isn’t open' };
+            : { title: 'Registration is not open' };
     return (
       <Section>
         <h2 className="font-title-lg text-title-lg text-on-surface m-0">{title}</h2>
@@ -292,7 +292,7 @@ export default function RegisterCard({
         // A rejected Server Action (network down) used to reach the error
         // boundary and replace the whole page with the crash screen. Say what
         // happened and leave the form as it was (rule 12).
-        setState({ kind: 'error', message: "We couldn’t complete the registration just now. Try again." });
+        setState({ kind: 'error', message: "We could not complete the registration just now. Try again." });
       }
     });
   }
@@ -333,7 +333,7 @@ export default function RegisterCard({
           below, which describe an attendee account organisers don't have. */}
       {isStaff && (
         <p className="font-body-md text-body-md text-on-surface-variant m-0">
-          You’re signed in as an organiser. This creates a guest registration.
+          You are signed in as an organiser. This creates a guest registration.
         </p>
       )}
       {/* Signed-in attribution line: makes the prefill visible so a
@@ -372,8 +372,8 @@ export default function RegisterCard({
           <Icon name="link" className="text-[calc(1.125rem*var(--text-scale))] mt-[0.125rem]" />
           <span className="flex-1">
             {unlinkedRegistrationsCount === 1
-              ? '1 earlier registration under this email isn’t linked to your account.'
-              : `${unlinkedRegistrationsCount} earlier registrations under this email aren’t linked to your account.`}{' '}
+              ? '1 earlier registration under this email is not linked to your account.'
+              : `${unlinkedRegistrationsCount} earlier registrations under this email are not linked to your account.`}{' '}
             <Link href="/account" className="text-primary-ink hover:underline font-semibold">
               Link past registrations
             </Link>

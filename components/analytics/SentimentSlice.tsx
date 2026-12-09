@@ -51,7 +51,7 @@ export function SentimentSlice({
       {happyRate == null ? (
         <div className="flex-grow flex items-center">
           <p className="text-body-md text-on-surface-variant italic">
-            No sentiment data yet — Q4 hasn’t been answered.
+            No sentiment data yet — Q4 has not been answered.
           </p>
         </div>
       ) : (

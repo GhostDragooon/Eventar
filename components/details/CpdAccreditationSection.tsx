@@ -177,28 +177,28 @@ export function CpdAccreditationSection({
       {multiBodyConfigured && (
         <p className="mt-md rounded-lg bg-primary-container px-md py-sm text-body-md text-on-primary-container">
           This event is accredited via the multiple-body wizard below, so the field here is locked — any value it
-          shows is left over from before the wizard was used and is not what’s actually in effect.
+          shows is left over from before the wizard was used and is not what is actually in effect.
         </p>
       )}
 
       {bodiesUnavailable && (
         <p className="mt-md rounded-lg bg-error-container px-md py-sm text-body-md text-on-error-container">
-          The list of accrediting bodies could not be loaded, so accreditation can’t be changed right now. Existing
+          The list of accrediting bodies could not be loaded, so accreditation cannot be changed right now. Existing
           accreditation is unaffected. Reload to try again.
         </p>
       )}
 
       {noAuthorisedBodies && !bodiesUnavailable && (
         <p className="mt-md rounded-lg bg-warning-container px-md py-sm text-body-md text-on-warning-container">
-          Your organisation isn’t yet authorised by any accrediting body, so events can’t be marked as
-          CPD-accredited. This is arranged with the body directly &mdash; reloading won’t change it. Existing
+          Your organisation is not yet authorised by any accrediting body, so events cannot be marked as
+          CPD-accredited. This is arranged with the body directly &mdash; reloading will not change it. Existing
           accreditation is unaffected.
         </p>
       )}
 
       {roleBlocked && (
         <p id="cpd-role-why" className="mt-md rounded-lg bg-surface-container-low px-md py-sm text-body-md text-on-surface-variant">
-          Your role can’t set accreditation. An organizer admin can add or change it from this page.
+          Your role cannot set accreditation. An organizer admin can add or change it from this page.
         </p>
       )}
 

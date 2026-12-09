@@ -234,9 +234,9 @@ export async function markAttended(
     // credit; now it is refused, and the operator needs to know WHY so they can
     // act — "Code not recognised" would send them to re-scan a valid badge.
     case 'cancelled':
-      return { error: 'This registration was cancelled — it can’t be checked in. Re-register the attendee first.' };
+      return { error: 'This registration was cancelled — it cannot be checked in. Re-register the attendee first.' };
     case 'unavailable':
-      return { error: 'This event isn’t accepting check-ins (it isn’t published, or it was deleted).' };
+      return { error: 'This event is not accepting check-ins (it is not published, or it was deleted).' };
     // DB-02: check-in is only open from CHECKIN_OPEN_MINUTES before the start until the end (per occurrence
     // for a multi-occurrence event); the code IS recognised, so say why it is refused.
     case 'not_open_yet':

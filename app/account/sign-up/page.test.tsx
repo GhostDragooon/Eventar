@@ -46,7 +46,7 @@ describe('AttendeeSignUpPage', () => {
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: /^sign up$/i })).toBeInTheDocument(),
     );
-    expect(screen.getByText('Enter your email. We’ll send a one-time link, no password.')).toBeInTheDocument();
+    expect(screen.getByText('Enter your email. We will send a one-time link, no password.')).toBeInTheDocument();
     expect(screen.queryByText(/sign in to your account/i)).not.toBeInTheDocument();
   });
 

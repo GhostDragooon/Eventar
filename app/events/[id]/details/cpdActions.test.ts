@@ -91,7 +91,7 @@ describe('setEventCpdConfig — error translation', () => {
   it.each(['organiser_member', 'body_admin', 'auditor'] as const)('%s is refused before the database is asked, with a reason that is true', async (role) => {
     requireStaffMock.mockResolvedValue({ id: 's1', email: 's@x.test', role });
     const result = await setEventCpdConfig(null, fd({ eventId: EVENT_ID, bodyId: BODY_ID, cpdHours: '3' }));
-    expect(result).toEqual({ error: 'Your role can’t set accreditation. Ask an organizer admin to add or change it.' });
+    expect(result).toEqual({ error: 'Your role cannot set accreditation. Ask an organizer admin to add or change it.' });
     expect(rpcMock).not.toHaveBeenCalled();
   });
 

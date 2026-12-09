@@ -22,7 +22,7 @@ export function StaffProgrammePill() {
         className="hidden text-label-md text-on-surface-variant sm:inline"
         aria-hidden
       >
-        You’re viewing the public page
+        You are viewing the public page
       </span>
       <Link
         href="/dashboard"

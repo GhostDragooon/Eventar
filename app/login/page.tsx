@@ -131,7 +131,7 @@ function LoginForm() {
       </h1>
       <p className="font-body-md text-body-md text-on-surface-variant m-0">
         {isInvite
-          ? 'No password. We’ll email a one-tap link, then return you to your invite.'
+          ? 'No password. We will email a one-tap link, then return you to your invite.'
           : 'Organizer emails only. No access? Contact an admin.'}
       </p>
 
@@ -241,12 +241,12 @@ function PractitionerPanel({
       <p className="font-body-md text-body-md text-on-surface-variant m-0">
         {email ? (
           <>
-            You’re signed in as{' '}
+            You are signed in as{' '}
             <strong className="font-semibold text-on-surface [overflow-wrap:anywhere]">{email}</strong>.
             Organizer log in is for organizer emails only.
           </>
         ) : (
-          <>You’re signed in. Organizer log in is for organizer emails only.</>
+          <>You are signed in. Organizer log in is for organizer emails only.</>
         )}
       </p>
       <div className="flex flex-col gap-sm">

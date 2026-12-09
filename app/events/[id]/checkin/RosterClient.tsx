@@ -291,7 +291,7 @@ export default function RosterClient({
 
       {eligibilityUnavailable && canCheckIn && (
         <p className="mb-md rounded-lg bg-warning-container px-md py-sm font-body-md text-body-md text-on-warning-container">
-          <Abbr term="CPD" /> eligibility couldn’t be checked just now, so this roster isn’t showing which attendees will
+          <Abbr term="CPD" /> eligibility could not be checked just now, so this roster is not showing which attendees will
           earn a credit. Check-in still works normally and credits post as usual &mdash; only the warnings are missing.
         </p>
       )}

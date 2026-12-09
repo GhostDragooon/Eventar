@@ -61,7 +61,7 @@ export async function setEventCpdConfig(
   // (user-lens 2026-10-09). Said before the database is asked; the database stays
   // the authority.
   if (!canSetAccreditation(staff.role)) {
-    return { error: 'Your role can’t set accreditation. Ask an organizer admin to add or change it.' };
+    return { error: 'Your role cannot set accreditation. Ask an organizer admin to add or change it.' };
   }
 
   const rawBody = String(formData.get('bodyId') ?? '').trim();
@@ -112,7 +112,7 @@ export async function setEventCpdConfig(
       if (error.details === 'not_authorised_for_body') {
         return {
           error:
-            'Your organisation isn’t authorised by that accrediting body, so its events can’t be marked as accredited by them. This is arranged with the body directly.',
+            'Your organisation is not authorised by that accrediting body, so its events cannot be marked as accredited by them. This is arranged with the body directly.',
         };
       }
       if (error.details === 'multi_body_configured') {

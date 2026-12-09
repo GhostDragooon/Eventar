@@ -16,7 +16,7 @@ export default function NotFound() {
           404
         </p>
         <h1 className="font-headline-lg text-headline-lg text-on-surface mb-sm">
-          This page doesn’t exist.
+          This page does not exist.
         </h1>
         <p className="font-body-md text-body-md text-on-surface-variant mb-lg">
           The link may be old, or the event it pointed at was removed. If you followed a

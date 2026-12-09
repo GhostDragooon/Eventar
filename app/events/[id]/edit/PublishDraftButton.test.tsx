@@ -130,7 +130,7 @@ describe('PublishDraftButton', () => {
   });
 
   it('when the draft is no longer current, says so, links Events, offers only Close, and refreshes the page when closed', async () => {
-    publishEvent.mockResolvedValue({ error: "This event can't be published because it is no longer a current draft.", stale: true });
+    publishEvent.mockResolvedValue({ error: "This event cannot be published because it is no longer a current draft.", stale: true });
     const dialog = open();
     confirm(dialog);
     const alert = await within(dialog).findByRole('alert');

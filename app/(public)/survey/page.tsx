@@ -140,7 +140,7 @@ export default async function SurveyPage({
           <EmptyState
             icon="hourglass_empty"
             title="Survey not available yet"
-            body="This survey opens once you’ve been checked in at the event. If you’ve already attended, please ask the organiser."
+            body="This survey opens once you have been checked in at the event. If you have already attended, please ask the organiser."
           />
         </PageWrap>
       </PublicShell>
@@ -165,7 +165,7 @@ export default async function SurveyPage({
           <EmptyState
             icon="check_circle"
             title="Thanks — already submitted"
-            body={`We’ve already recorded your feedback for ${event.title}.`}
+            body={`We have already recorded your feedback for ${event.title}.`}
           />
         </PageWrap>
       </PublicShell>

@@ -50,7 +50,7 @@ export function PriorApprovalAdvisory({ startTime, body }: Props) {
         <>
           Apply to {label} by{' '}
           <strong>{when}</strong>{yours && <> &mdash; {yours} your time &mdash;</>} to meet its
-          prior-approval requirement. This is advisory only &mdash; Eventar doesn’t track applications, so
+          prior-approval requirement. This is advisory only &mdash; Eventar does not track applications, so
           saving here is never blocked by it.
         </>
       )}

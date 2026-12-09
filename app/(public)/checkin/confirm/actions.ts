@@ -98,7 +98,7 @@ export async function selfCheckIn(
       return { ok: true, eventId: row.event_id, credit };
     }
     case 'already':
-      return { error: "You’re already checked in." };
+      return { error: "You are already checked in." };
     case 'rate_limited':
       return { error: 'Too many attempts. Please try again in a moment.' };
     // The lifecycle refusals (DEFERRED 57). Each gets its own copy because
@@ -108,18 +108,18 @@ export async function selfCheckIn(
     // perfectly valid and merely early.
     // `final` = retrying cannot succeed on this page; the button disables itself.
     case 'not_open_yet':
-      return { error: "Check-in isn’t open yet. It opens an hour before the event starts.", final: true };
+      return { error: "Check-in is not open yet. It opens an hour before the event starts.", final: true };
     case 'closed':
       // Distinct from not_open_yet on purpose: telling someone who arrived
       // late to "wait" sends them to a moment that has already passed, and
       // nothing would ever correct them.
       return { error: 'Check-in for this event has closed. Please see a member of staff.', final: true };
     case 'self_serve_off':
-      return { error: "Self check-in isn’t enabled for this event — please see reception.", final: true };
+      return { error: "Self check-in is not enabled for this event — please see reception.", final: true };
     case 'cancelled':
       return { error: 'This registration was cancelled.', final: true };
     case 'unavailable':
-      return { error: "This event isn’t accepting check-ins.", final: true };
+      return { error: "This event is not accepting check-ins.", final: true };
     case 'no_matching_occurrence':
       // Multi-occurrence events only: no session/day matches this check-in
       // time. Distinct from the generic default — the code IS valid.

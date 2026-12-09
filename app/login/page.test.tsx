@@ -179,7 +179,7 @@ describe('/login — signed-in practitioner (D1)', () => {
     // True for any non-organiser session, and says how to become one: the old
     // line claimed a "practitioner account" the visitor may never have made.
     expect(screen.getByText(/organi[sz]er log in is for organizer emails only/i)).toBeInTheDocument();
-    expect(screen.queryByText(/isn’t on an organizer team|staff list|organi[sz]er list/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/is not on an organizer team|staff list|organi[sz]er list/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/a practitioner account/i)).not.toBeInTheDocument();
     // The form and the allowlist notice are hidden while the panel shows.
     expect(emailField()).not.toBeInTheDocument();
@@ -290,7 +290,7 @@ describe('/login — ?error= codes', () => {
     staff(true);
     visit('error=email_unconfirmed&next=%2Fdashboard');
     expect(await screen.findByLabelText(/email address/i)).toBeInTheDocument();
-    expect(screen.getByText(/isn’t confirmed yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/is not confirmed yet/i)).toBeInTheDocument();
     expect(getAccountMenuState).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
   });
@@ -301,7 +301,7 @@ describe('/login — ?error= codes', () => {
     visit('error=not_organiser&next=%2Fevents%2Fnew');
     expect(await screen.findByLabelText(/email address/i)).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(
-      "We couldn’t log you in as an organiser. If you attend events, use Log in at the top of the page, or Sign up instead.",
+      "We could not log you in as an organiser. If you attend events, use Log in at the top of the page, or Sign up instead.",
     );
   });
 
@@ -394,7 +394,7 @@ describe('/login — failures fail visibly (rule 12)', () => {
     staff(false);
     visit('');
     expect(await findPanel()).toBeInTheDocument();
-    expect(screen.getByText(/you’re signed in\. organizer log in is for organizer emails only/i)).toBeInTheDocument();
+    expect(screen.getByText(/you are signed in\. organizer log in is for organizer emails only/i)).toBeInTheDocument();
   });
 });
 

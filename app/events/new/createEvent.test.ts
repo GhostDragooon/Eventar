@@ -46,7 +46,7 @@ const event = {
   longitude: -122.2007,
 };
 
-const publishRefusal = /can’t publish events\. Nothing was saved\. Save a draft, then ask an organizer admin to publish it/i;
+const publishRefusal = /cannot publish events\. Nothing was saved\. Save a draft, then ask an organizer admin to publish it/i;
 
 // The event is on 15 June 2026 at a Menlo Park venue. Only Date is faked, so promises still settle.
 const at = (iso: string) => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(iso)); };
@@ -130,7 +130,7 @@ describe('createEvent — partial success', () => {
 });
 
 const BODY = '11111111-2222-4333-8444-555555555555';
-const accreditationRefusal = /can’t set accreditation\. Nothing was saved\. Remove the accreditation to continue, or ask an organizer admin/i;
+const accreditationRefusal = /cannot set accreditation\. Nothing was saved\. Remove the accreditation to continue, or ask an organizer admin/i;
 
 // Dev-lens 2026-10-02 (MAJOR): set_event_cpd_config accepts only organiser_admin and
 // eventar_staff, yet it runs AFTER the event exists. A member who chose an accrediting
@@ -200,12 +200,12 @@ describe('createEvent: partial success says what happened', () => {
   it('says PUBLISHED when the event is live, and SAVED for a draft', async () => {
     const body = { code: '42501', details: 'not_authorised_for_body', message: 'x' };
     expect(await partial('published', body)).toEqual({
-      error: 'The event was published, but your organisation isn’t authorised by that accrediting body. Open it and set the accreditation there.',
+      error: 'The event was published, but your organisation is not authorised by that accrediting body. Open it and set the accreditation there.',
       eventId: 'event-123',
     });
     rpc.mockReset();
     expect(await partial('draft', body)).toEqual({
-      error: 'The event was saved, but your organisation isn’t authorised by that accrediting body. Open it and set the accreditation there.',
+      error: 'The event was saved, but your organisation is not authorised by that accrediting body. Open it and set the accreditation there.',
       eventId: 'event-123',
     });
   });
@@ -213,7 +213,7 @@ describe('createEvent: partial success says what happened', () => {
   it('a role refusal (the role changed after the page loaded) points at an organizer admin, never at "this account"', async () => {
     const res = await partial('published', { code: '42501', details: null, message: 'require_active_staff' });
     expect(res).toEqual({
-      error: 'The event was published, but your role can’t set accreditation. Ask an organizer admin to add it from the event page.',
+      error: 'The event was published, but your role cannot set accreditation. Ask an organizer admin to add it from the event page.',
       eventId: 'event-123',
     });
     expect(JSON.stringify(res)).not.toMatch(/this account|require_active_staff/i);

@@ -424,7 +424,7 @@ function EditDialog({
           <p className="font-body-md text-body-md text-on-surface-variant">
             {row.linked
               ? 'This registration belongs to an Eventar account, so its email cannot be changed here. The name can.'
-              : 'Email can’t change after check-in.'}
+              : 'Email cannot change after check-in.'}
           </p>
         )}
         <p className="font-body-md text-body-md text-on-surface-variant">{datesLine(row)}</p>

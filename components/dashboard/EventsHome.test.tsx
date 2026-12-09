@@ -359,7 +359,7 @@ describe('EventsHome', () => {
     it('read-only role: bulk Delete and Cancel are disabled with the reason; Export CSV stays live', () => {
       renderManage([event({ id: 'a1', title: 'Mine' })], { canCreate: false });
       fireEvent.click(screen.getByLabelText('Select Mine'));
-      const why = screen.getByText('Your role can’t delete or cancel events. Ask an organizer admin or member.');
+      const why = screen.getByText('Your role cannot delete or cancel events. Ask an organizer admin or member.');
       for (const name of ['Delete', 'Cancel']) {
         const b = screen.getByRole('button', { name });
         expect(b).toBeDisabled();
@@ -371,7 +371,7 @@ describe('EventsHome', () => {
 
     it('read-only role in Deleted: every Restore (row and bar) is disabled, and the reason shows before anything is ticked', () => {
       renderManage([event({ id: 'd1', title: 'Gone', deleted: true })], { canCreate: false, initialTab: 'deleted' });
-      const why = screen.getByText('Your role can’t restore events. Ask an organizer admin or member.');
+      const why = screen.getByText('Your role cannot restore events. Ask an organizer admin or member.');
       const rowRestore = screen.getAllByRole('button', { name: 'Restore' });
       expect(rowRestore).toHaveLength(1);
       expect(rowRestore[0]).toBeDisabled();
@@ -380,21 +380,21 @@ describe('EventsHome', () => {
       const all = screen.getAllByRole('button', { name: 'Restore' });
       expect(all).toHaveLength(2);
       for (const b of all) expect(b).toBeDisabled();
-      expect(screen.getAllByText(/Your role can’t restore events/)).toHaveLength(1);
+      expect(screen.getAllByText(/Your role cannot restore events/)).toHaveLength(1);
       expect(restoreMock).not.toHaveBeenCalled();
     });
 
     it('a role that can write keeps a live row Restore in Deleted', () => {
       renderManage([event({ id: 'd1', title: 'Gone', deleted: true })], { initialTab: 'deleted' });
       expect(screen.getByRole('button', { name: 'Restore' })).toBeEnabled();
-      expect(screen.queryByText(/Your role can’t/)).toBeNull();
+      expect(screen.queryByText(/Your role cannot/)).toBeNull();
     });
 
     it('a role that can write sees no reason line and live buttons', () => {
       renderManage([event({ id: 'a1', title: 'Mine' })]);
       fireEvent.click(screen.getByLabelText('Select Mine'));
       expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled();
-      expect(screen.queryByText(/Your role can’t/)).toBeNull();
+      expect(screen.queryByText(/Your role cannot/)).toBeNull();
     });
 
     // UX-R7 (Ivan picked B, 2026-11-22), narrowed by UX-R8: only a role that cannot use the desk (auditor) gets "View
@@ -649,7 +649,7 @@ describe('EventsHome', () => {
       expect(screen.queryByRole('link', { name: /new event/i })).toBeNull();
       const btn = screen.getByRole('button', { name: /new event/i });
       expect(btn).toBeDisabled();
-      expect(screen.getByText('Your role can’t create events. Ask an organizer admin or member.')).toBeInTheDocument();
+      expect(screen.getByText('Your role cannot create events. Ask an organizer admin or member.')).toBeInTheDocument();
     });
 
     it('a member still gets the New event link', () => {
