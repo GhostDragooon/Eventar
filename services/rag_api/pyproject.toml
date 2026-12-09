@@ -31,4 +31,7 @@ package = false
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]
 testpaths = ["tests"]
-markers = ["integration: needs the local Supabase stack"]
+markers = [
+    "integration: needs the local Supabase stack",
+    "corpus: needs PDFs in scratch-demo/rag-corpus/",
+]
