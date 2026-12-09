@@ -6,7 +6,7 @@ import {
 } from '@/lib/agenda';
 import { nextTab } from '@/lib/tabKeys';
 import { cn } from '@/lib/utils';
-import { Toggle } from '@/components/ui/toggle';
+import { toggleVariants } from '@/components/ui/toggle';
 
 export type AgendaBlock = {
   id: string;
@@ -86,7 +86,7 @@ function zoneLabel(iso: string, timeZone: string) {
   return off === 0 ? 'GMT' : `GMT${off < 0 ? '-' : '+'}${Math.floor(a / 60)}${a % 60 ? `:${String(a % 60).padStart(2, '0')}` : ''}`;
 }
 
-const TIME_CELL = 'rounded-control bg-primary-container p-sm text-label-md font-semibold tabular-nums text-on-primary-container';
+const TIME_CELL = 'rounded-control bg-primary-container p-sm text-center text-label-md font-semibold tabular-nums text-on-primary-container';
 const BADGE = 'text-trim inline-flex items-center gap-xs h-8 rounded-full px-sm text-label-md font-semibold';
 const ROW = 'grid grid-cols-[7.25rem_minmax(0,1fr)] gap-md';
 
@@ -99,6 +99,15 @@ const SIDE_BY_SIDE: Record<number, { grid: string; show: string; hide: string; c
   3: { grid: '@min-[43.25rem]:grid @min-[43.25rem]:gap-x-md', show: '@min-[43.25rem]:block', hide: '@min-[43.25rem]:hidden', cell: '@min-[43.25rem]:flex' },
 };
 
+function NowBadge({ className }: { className?: string }) {
+  return (
+    <span className={cn(BADGE, 'bg-primary text-on-primary', className)}>
+      <span aria-hidden className="h-[0.375rem] w-[0.375rem] rounded-full bg-on-primary" />
+      Now
+    </span>
+  );
+}
+
 function SessionCard({ b, timeZone, now, rangeClass }: { b: AgendaBlock; timeZone: string; now: boolean; rangeClass?: string }) {
   const range = rangeClass !== undefined && (
     <p className={cn('m-0 text-label-md font-semibold tabular-nums', rangeClass)}>
@@ -110,6 +119,7 @@ function SessionCard({ b, timeZone, now, rangeClass }: { b: AgendaBlock; timeZon
       <div className="flex-1 flex flex-col gap-xs rounded-card border border-primary/40 bg-primary-container px-md py-sm text-on-primary-container">
         {range}
         <p className="m-0 font-body-md text-body-md font-semibold">{b.title}</p>
+        {now && <NowBadge className="self-start" />}
       </div>
     );
   }
@@ -120,16 +130,11 @@ function SessionCard({ b, timeZone, now, rangeClass }: { b: AgendaBlock; timeZon
       <h4 className="m-0 font-body-md text-body-md font-semibold text-on-surface [overflow-wrap:anywhere]">{b.title}</h4>
       <div className="flex flex-wrap gap-sm">
         <span className={cn(BADGE, 'bg-surface-container-high text-on-surface-variant')}>{labelForBlockKind(b.kind)}</span>
-        {now && (
-          <span className={cn(BADGE, 'bg-primary text-on-primary')}>
-            <span aria-hidden className="h-[0.375rem] w-[0.375rem] rounded-full bg-on-primary" />
-            Now
-          </span>
-        )}
+        {now && <NowBadge />}
       </div>
       {b.host && (
         <p className="m-0 font-body-md text-body-md text-on-surface">
-          <span className="text-on-surface-variant">Host</span> {b.host}
+          <span className="text-on-surface-variant">Host:</span> {b.host}
         </p>
       )}
       {items.length > 0 && (
@@ -169,7 +174,7 @@ function Cluster({ blocks, timeZone, nowIds }: { blocks: AgendaBlock[]; timeZone
       style={{ gridTemplateColumns: `7.25rem repeat(${L.columns}, minmax(0, 1fr))` }}
       data-parallel={L.columns}
     >
-      <p className={cn('m-0 text-label-md font-semibold text-on-surface-variant', q?.hide)}>{label} at the same time</p>
+      <p className={cn('m-0 text-label-md font-semibold text-on-surface-variant', q?.hide)}>{L.columns} sessions at the same time</p>
       {L.slices.map(([start, end], i) => (
         <div key={start} aria-hidden className={cn(TIME_CELL, 'hidden', q?.show)} style={{ gridColumn: 1, gridRow: i + 1 }}>
           <Range start={start} end={end} timeZone={timeZone} />
@@ -203,6 +208,11 @@ export function AgendaView({ blocks, timeZone }: { blocks: AgendaBlock[]; timeZo
   const keys = days.map((d) => d.day);
   const [day, setDay] = useState(keys[0]);
   const [type, setType] = useState('all');
+  // A new day always starts on All (Ivan's pick, 2026-12-08), so a type never carries over silently.
+  const pickDay = (d: string) => {
+    if (d !== day) setType('all');
+    setDay(d);
+  };
   // The clock is read only after mount, so the server HTML and the first client render match.
   const [nowMs, setNowMs] = useState<number | null>(null);
   useEffect(() => {
@@ -232,7 +242,8 @@ export function AgendaView({ blocks, timeZone }: { blocks: AgendaBlock[]; timeZo
   const live = nowMs !== null && dayKey(nowMs, timeZone) === cur.day;
   const sessions = cur.blocks.filter((b) => isSessionBlockKind(b.kind));
   const t = nowMs ?? 0;
-  const running = live ? sessions.filter((b) => Date.parse(b.start_time) <= t && t < Date.parse(b.end_time)) : [];
+  // Breaks count as Now ("Now: Morning break"); Next names only sessions.
+  const running = live ? cur.blocks.filter((b) => Date.parse(b.start_time) <= t && t < Date.parse(b.end_time)) : [];
   const upcoming = live ? sessions.filter((b) => Date.parse(b.start_time) > t) : [];
   const nextAt = upcoming.length ? Math.min(...upcoming.map((b) => Date.parse(b.start_time))) : null;
   const next = upcoming.filter((b) => Date.parse(b.start_time) === nextAt);
@@ -243,7 +254,7 @@ export function AgendaView({ blocks, timeZone }: { blocks: AgendaBlock[]; timeZo
     <section className="flex flex-col gap-md" aria-labelledby="agenda-heading">
       <h2 id="agenda-heading" className="font-title-lg text-title-lg text-on-surface m-0">Agenda</h2>
       {multiDay && (
-        <div role="tablist" aria-label="Event days" className="flex items-center gap-lg overflow-x-auto border-b border-outline-variant">
+        <div role="tablist" aria-label="Event days" className="flex items-center gap-sm overflow-x-auto border-b border-outline-variant">
           {days.map((d) => {
             const active = d.day === cur.day;
             return (
@@ -255,22 +266,23 @@ export function AgendaView({ blocks, timeZone }: { blocks: AgendaBlock[]; timeZo
                 tabIndex={active ? 0 : -1}
                 aria-selected={active}
                 aria-controls="agenda-panel"
-                onClick={() => setDay(d.day)}
+                onClick={() => pickDay(d.day)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    setDay(d.day);
+                    pickDay(d.day);
                     return;
                   }
                   const n = nextTab(keys, d.day, e.key);
                   if (n) {
                     e.preventDefault();
-                    setDay(n);
+                    pickDay(n);
                     document.getElementById(`agenda-tab-${n}`)?.focus();
                   }
                 }}
                 className={cn(
-                  'shrink-0 h-11 inline-flex items-center border-b-[0.125rem] cursor-pointer text-body-lg font-semibold transition-colors',
+                  // The row scrolls sideways, which also clips anything outside a tab, so the focus ring is drawn inside it.
+                  'shrink-0 h-11 inline-flex items-center px-sm border-b-[0.125rem] cursor-pointer text-body-lg font-semibold transition-colors focus-visible:outline-offset-[-0.125rem]',
                   active
                     ? 'border-[color:var(--on-primary-container)] text-on-surface'
                     : 'border-transparent text-on-surface-variant hover:text-on-surface',
@@ -311,20 +323,33 @@ export function AgendaView({ blocks, timeZone }: { blocks: AgendaBlock[]; timeZo
             </div>
           )}
         </div>
-        {types.length > 1 && (
-          <div role="group" aria-label="Session type" className="flex flex-wrap gap-sm">
-            {['all', ...types].map((k) => {
+        {/* The filter shows only on a day with two types or more and four sessions or more (Ivan's pick, 2026-12-08). */}
+        {types.length > 1 && sessions.length >= 4 && (
+          <div role="radiogroup" aria-label="Session type" className="flex flex-wrap gap-sm">
+            {['all', ...types].map((k, _i, all) => {
               const on = shownType === k;
               return (
-                // Pressing the selected chip again keeps it selected: one type is always shown.
-                <Toggle
+                // ui-primitive-allow: a radio in a radiogroup, not an action button; styled by the Toggle primitive's own variants.
+                <button
                   key={k}
-                  pressed={on}
-                  onPressedChange={() => setType(k)}
+                  id={`agenda-type-${k}`}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  tabIndex={on ? 0 : -1}
+                  onClick={() => setType(k)}
+                  onKeyDown={(e) => {
+                    const n = nextTab(all, k, e.key);
+                    if (!n) return;
+                    e.preventDefault();
+                    setType(n);
+                    document.getElementById(`agenda-type-${n}`)?.focus();
+                  }}
                   className={cn(
+                    toggleVariants(),
                     'gap-xs rounded-control border px-md text-body-md cursor-pointer transition-colors',
                     on
-                      ? 'border-transparent bg-primary-container text-on-primary-container hover:bg-primary-container hover:text-on-primary-container aria-pressed:bg-primary-container'
+                      ? 'border-transparent bg-primary-container text-on-primary-container hover:bg-primary-container hover:text-on-primary-container'
                       : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-lowest hover:text-on-surface',
                   )}
                 >
@@ -334,7 +359,7 @@ export function AgendaView({ blocks, timeZone }: { blocks: AgendaBlock[]; timeZo
                     </svg>
                   )}
                   {k === 'all' ? 'All' : labelForBlockKind(k)}
-                </Toggle>
+                </button>
               );
             })}
           </div>

@@ -20,6 +20,7 @@ const BLOCKS: AgendaBlock[] = [
   b('10', '09:00', '10:00', 'lecture', 'Troponin in kidney disease', [{ title: 'Part 1', speaker_name: 'Dr Cheung', speaker_credential: 'MBBS, PhD' }]),
   b('10', '10:00', '11:00', 'workshop', 'Ultrasound on the ward'),
   b('10', '10:00', '11:00', 'lecture', 'Anticoagulation in older adults'),
+  { ...b('10', '11:00', '12:00', 'lecture', 'Lipids in 2026'), host: 'Dr Ho' },
   b('11', '09:00', '09:45', 'oral_abstract', 'Oral abstracts, session 1'),
   b('11', '09:45', '10:30', 'oral_abstract', 'Oral abstracts, session 2'),
 ];
@@ -54,23 +55,47 @@ describe('AgendaView', () => {
     expect(screen.queryByText('Troponin in kidney disease')).toBeNull();
   });
 
-  it('filters by type, always keeps breaks, and falls back to All on a day without that type', () => {
+  it('filters by type as a radio group, always keeps breaks, and resets to All on a day switch', () => {
     mount();
-    const group = screen.getByRole('group', { name: 'Session type' });
-    expect(within(group).getAllByRole('button').map((x) => x.textContent)).toEqual(['All', 'Lecture', 'Workshop']);
-    fireEvent.click(within(group).getByRole('button', { name: 'Workshop' }));
-    expect(within(group).getByRole('button', { name: 'Workshop' }).getAttribute('aria-pressed')).toBe('true');
+    const group = screen.getByRole('radiogroup', { name: 'Session type' });
+    const checked = () => within(screen.getByRole('radiogroup')).getAllByRole('radio').filter((r) => r.getAttribute('aria-checked') === 'true').map((r) => r.textContent);
+    expect(within(group).getAllByRole('radio').map((x) => x.textContent)).toEqual(['All', 'Lecture', 'Workshop']);
+    fireEvent.click(within(group).getByRole('radio', { name: 'Workshop' }));
+    expect(checked()).toEqual(['Workshop']);
     expect(screen.getByText('Ultrasound on the ward')).toBeTruthy();
     expect(screen.getByText('Registration and coffee')).toBeTruthy();
     expect(screen.queryByText('Troponin in kidney disease')).toBeNull();
+    // arrow keys move the choice and the focus
+    fireEvent.keyDown(within(group).getByRole('radio', { name: 'Workshop' }), { key: 'ArrowLeft' });
+    expect(checked()).toEqual(['Lecture']);
+    expect(document.activeElement?.textContent).toBe('Lecture');
+    expect(within(group).getAllByRole('radio').map((r) => r.tabIndex)).toEqual([-1, 0, -1]);
+    // clicking the day already shown keeps the choice
+    fireEvent.click(screen.getAllByRole('tab')[0]);
+    expect(checked()).toEqual(['Lecture']);
+    // to day 2 and back: the type does not carry over
     fireEvent.click(screen.getAllByRole('tab')[1]);
     expect(screen.getByText('Oral abstracts, session 2')).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('tab')[0]);
+    expect(checked()).toEqual(['All']);
+    expect(screen.getByText('Troponin in kidney disease')).toBeTruthy();
+  });
+
+  it('hides the filter on a day with fewer than four sessions', () => {
+    mount(BLOCKS.slice(0, 4));
+    expect(screen.queryByLabelText('Session type')).toBeNull();
+  });
+
+  it('labels the session lead "Host:"', () => {
+    mount();
+    expect(screen.getByText('Host:').parentElement?.textContent).toBe('Host: Dr Ho');
   });
 
   it('groups overlapping sessions into one parallel list', () => {
     const { container } = mount();
     const cluster = container.querySelector('[data-parallel="2"]');
     expect(cluster).not.toBeNull();
+    expect(within(cluster as HTMLElement).getByText('2 sessions at the same time')).toBeTruthy();
     const list = within(cluster as HTMLElement).getByRole('list', { name: '2 parallel sessions' });
     expect(within(list).getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual([
       'Ultrasound on the ward',
@@ -83,6 +108,13 @@ describe('AgendaView', () => {
     expect(screen.getAllByRole('tab')[1].getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText('Now:').parentElement?.textContent).toBe('Now: Oral abstracts, session 1');
     expect(screen.getByText(/Next, at/).parentElement?.textContent).toBe('Next, at 09:45: Oral abstracts, session 2');
+    expect(screen.getAllByText('Now', { exact: true })).toHaveLength(1);
+  });
+
+  it('counts a break as Now; Next names the next session', () => {
+    mount(BLOCKS, at('10', '08:40'));
+    expect(screen.getByText('Now:').parentElement?.textContent).toBe('Now: Registration and coffee');
+    expect(screen.getByText(/Next, at/).parentElement?.textContent).toBe('Next, at 09:00: Troponin in kidney disease');
     expect(screen.getAllByText('Now', { exact: true })).toHaveLength(1);
   });
 
