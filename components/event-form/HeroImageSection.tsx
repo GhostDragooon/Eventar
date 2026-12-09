@@ -85,7 +85,7 @@ export function HeroImageSection({ value, onChange, eventId }: Props) {
           invisible — but it is still the LAST CHILD, so the upload Button (the
           last thing anyone can actually see) was `:not(:last-child)` and got an
           8px bottom margin with nothing under it. That padded the whole
-          section box, so the gap from this section to "2 · Basics" measured
+          section box, so the gap from this section to the section below measured
           40px while every other section boundary on the page measured 32px.
           `gap` only applies between IN-FLOW items, so an absolutely-positioned
           child contributes nothing and no trailing margin is created.

@@ -13,6 +13,8 @@ export type BasicsValue = {
 type Props = {
   value: BasicsValue;
   onChange: (patch: Partial<BasicsValue>) => void;
+  /** The three-step form splits the block: the name is an essential, the rest is "About the event". */
+  part?: 'name' | 'about';
 };
 
 function FieldLabel({ children, required }: { children: React.ReactNode; required?: boolean }) {
@@ -23,44 +25,50 @@ function FieldLabel({ children, required }: { children: React.ReactNode; require
   );
 }
 
-export default function BasicsSection({ value, onChange }: Props) {
+export default function BasicsSection({ value, onChange, part }: Props) {
   return (
     <div className="space-y-md">
-      <label className="block">
-        <FieldLabel required>Event name</FieldLabel>
-        <Input
-          value={value.title}
-          onChange={(e) => onChange({ title: e.target.value })}
-          placeholder="e.g. Annual cardiology update"
-          required
-        />
-      </label>
+      {part !== 'about' && (
+        <label className="block">
+          <FieldLabel required>Event name</FieldLabel>
+          <Input
+            value={value.title}
+            onChange={(e) => onChange({ title: e.target.value })}
+            placeholder="e.g. Annual cardiology update"
+            required
+          />
+        </label>
+      )}
 
-      <label className="block">
-        <FieldLabel>Topic tag (optional)</FieldLabel>
-        <Input
-          value={value.topic}
-          onChange={(e) => onChange({ topic: e.target.value })}
-          placeholder="e.g. cardiology"
-        />
-      </label>
+      {part !== 'name' && (
+        <>
+          <label className="block">
+            <FieldLabel>Topic tag (optional)</FieldLabel>
+            <Input
+              value={value.topic}
+              onChange={(e) => onChange({ topic: e.target.value })}
+              placeholder="e.g. cardiology"
+            />
+          </label>
 
-      <label className="block">
-        <FieldLabel>Description</FieldLabel>
-        <Textarea
-          value={value.description}
-          onChange={(e) => onChange({ description: e.target.value })}
-          rows={4}
-          placeholder="One paragraph about the event."
-        />
-      </label>
+          <label className="block">
+            <FieldLabel>Description</FieldLabel>
+            <Textarea
+              value={value.description}
+              onChange={(e) => onChange({ description: e.target.value })}
+              rows={4}
+              placeholder="One paragraph about the event."
+            />
+          </label>
+        </>
+      )}
     </div>
   );
 }
 
 /**
  * Capacity moved out of BasicsSection into its own section per the D.3b
- * EE-mockup layout (Basics → Date & venue → Capacity → Agenda). Same Input
+ * EE-mockup layout. It now sits in the About group of step 1. Same Input
  * binding shape as before — still a string in BasicsValue.capacity so the
  * form's Zod-coercing payload path is unchanged.
  */

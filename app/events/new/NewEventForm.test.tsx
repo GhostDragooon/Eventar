@@ -31,6 +31,8 @@ import { dayLabel } from '@/components/event-form/DatePicker';
 
 // Vitest config has `globals: false` — RTL cleanup is not auto.
 afterEach(cleanup);
+// Walking the steps renders the whole form many times; under a full parallel run the 5 s default is too tight.
+vi.setConfig({ testTimeout: 20_000 });
 
 // Fixture chosen so the local-tz round-trip is stable: build the ISO the same
 // way the form does (new Date(`${date}T${hh:mm}:00`).toISOString()) so the
@@ -82,6 +84,14 @@ const initialBlocks: InitialBlock[] = [
     notes: null,
   },
 ];
+
+// The form shows one step at a time. Edit mode jumps between them freely; create mode walks them with Continue.
+const openStep = (name: 'Event' | 'Programme' | 'Attendance & credit') =>
+  fireEvent.click(screen.getByRole('button', { name }));
+const toStep = async (n: 2 | 3) => {
+  await fillValidEvent();
+  for (let i = 1; i < n; i++) fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
+};
 
 beforeEach(() => {
   refreshMock.mockClear();
@@ -335,7 +345,7 @@ describe('NewEventForm — edit mode prefill', () => {
 });
 
 describe('NewEventForm — create mode (regression: existing behavior preserved)', () => {
-  it('renders the create-mode dual buttons + empty basics', () => {
+  it('opens on step 1 with Save draft and Continue (Publish event waits for the last step)', () => {
     render(
       <NewEventForm
         mode="create"
@@ -348,12 +358,14 @@ describe('NewEventForm — create mode (regression: existing behavior preserved)
     // page-level header in app/events/new/page.tsx; this form no longer
     // renders them. Assert what the form DOES still own: the action buttons.
     expect(screen.getByRole('button', { name: /save draft/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /publish event/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^continue$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /publish event/i })).toBeNull();
   });
 
   // Organiser walk finding 8 (Ivan's pick, 2026-12-09): "Open date" read as a command; its sibling says "Select time".
-  it('the registration date fields say "Select date" until a date is picked', () => {
+  it('the registration date fields say "Select date" until a date is picked', async () => {
     render(<NewEventForm mode="create" submit={vi.fn(async () => ({ ok: true as const }))} cpdBodies={[]} cpdBodiesUnavailable={false} />);
+    await toStep(3);
     expect(screen.getByRole('button', { name: 'Registration opens — date' })).toHaveTextContent('Select date');
     expect(screen.getByRole('button', { name: 'Registration closes — date' })).toHaveTextContent('Select date');
   });
@@ -364,7 +376,7 @@ describe('NewEventForm — create mode (regression: existing behavior preserved)
  * ==================================================================== */
 
 describe('NewEventForm — D.3b linear layout', () => {
-  it('renders the five v4 sections in order with numbered headings', () => {
+  it('groups the form into three sections: Event, Programme, Attendance & credit', () => {
     render(
       <NewEventForm
         mode="edit"
@@ -374,18 +386,12 @@ describe('NewEventForm — D.3b linear layout', () => {
         submit={vi.fn(async () => ({ ok: true as const }))}
       />,
     );
-    const headings = screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent ?? '');
-    // Editor v4 (locked 2026-06-20): 1 Hero image · 2 Basics · 3 Date & venue
-    // · 4 Agenda · 5 Registration period. 6 Check-in added 2026-08-03 — the
-    // self-serve flag existed in the DB from the start but no surface wrote it.
-    const numbered = headings.filter(t => /^\s*\d\s*·/.test(t));
-    expect(numbered).toHaveLength(6);
-    expect(numbered[0]).toMatch(/1\s*·\s*Hero\s*image/);
-    expect(numbered[1]).toMatch(/2\s*·\s*Basics/);
-    expect(numbered[2]).toMatch(/3\s*·\s*Date\s*&\s*venue/);
-    expect(numbered[3]).toMatch(/4\s*·\s*Agenda/);
-    expect(numbered[4]).toMatch(/5\s*·\s*Registration\s*period/);
-    expect(numbered[5]).toMatch(/6\s*·\s*Check-in/);
+    const shown = () => screen.getAllByRole('heading', { level: 2 }).map(h => (h.textContent ?? '').replace(/\s+/g, ' ').trim());
+    expect(shown()).toEqual(['Essentials', 'About the event(optional)']);
+    openStep('Programme');
+    expect(shown()).toEqual(['Agenda(optional)']);
+    openStep('Attendance & credit');
+    expect(shown()).toEqual(['Registration period(optional)', 'Check-in(optional)']);
   });
 
   it('marks the Agenda section as optional in the heading', () => {
@@ -398,12 +404,13 @@ describe('NewEventForm — D.3b linear layout', () => {
         submit={vi.fn(async () => ({ ok: true as const }))}
       />,
     );
+    openStep('Programme');
     const agendaHeading = screen.getAllByRole('heading', { level: 2 })
       .find(h => /agenda/i.test(h.textContent ?? ''));
     expect(agendaHeading?.textContent ?? '').toMatch(/optional/i);
   });
 
-  it('shows Max attendees inside the Date & venue section (v4 right column)', () => {
+  it('shows Max attendees in About the event, not in Essentials', () => {
     render(
       <NewEventForm
         mode="edit"
@@ -413,22 +420,10 @@ describe('NewEventForm — D.3b linear layout', () => {
         submit={vi.fn(async () => ({ ok: true as const }))}
       />,
     );
-    // v4: capacity moved into Date & venue's right column. Find that section
-    // by heading and assert the prefilled "80" input lives inside it.
-    const dvHeading = screen.getAllByRole('heading', { level: 2 })
-      .find(h => /date\s*&\s*venue/i.test(h.textContent ?? ''));
-    expect(dvHeading).toBeDefined();
-    const section = dvHeading!.closest('section');
-    expect(section).not.toBeNull();
-    const capacityInput = within(section!).getByDisplayValue('80');
-    expect(capacityInput).toBeInTheDocument();
-
-    // Conversely, the Basics section heading should NOT contain a numeric
-    // input with the capacity value any more.
-    const basicsHeading = screen.getAllByRole('heading', { level: 2 })
-      .find(h => /basics/i.test(h.textContent ?? ''));
-    const basicsSection = basicsHeading!.closest('section');
-    expect(within(basicsSection!).queryByDisplayValue('80')).toBeNull();
+    const sectionOf = (re: RegExp) => screen.getAllByRole('heading', { level: 2 })
+      .find(h => re.test(h.textContent ?? ''))!.closest('section')!;
+    expect(within(sectionOf(/about the event/i)).getByDisplayValue('80')).toBeInTheDocument();
+    expect(within(sectionOf(/essentials/i)).queryByDisplayValue('80')).toBeNull();
   });
 
   it('renders the timezone hint once a venue is picked (edit mode prefilled venue)', () => {
@@ -557,6 +552,7 @@ describe('NewEventForm — agenda block type taxonomy (2026-09-13 instruction)',
         submit={vi.fn(async () => ({ ok: true as const }))}
       />,
     );
+    openStep('Programme');
     expect(screen.getByRole('button', { name: '+ Case Presentation' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '+ Workshop' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '+ Break' })).toBeInTheDocument();
@@ -565,7 +561,7 @@ describe('NewEventForm — agenda block type taxonomy (2026-09-13 instruction)',
     expect(screen.queryByRole('button', { name: '+ Transition' })).toBeNull();
   });
 
-  it('keeps secondary types behind "+ More" until opened, then adds a block of the picked kind', () => {
+  it('keeps secondary types behind "+ More" until opened, then adds a block of the picked kind', async () => {
     render(
       <NewEventForm
         mode="create"
@@ -574,6 +570,7 @@ describe('NewEventForm — agenda block type taxonomy (2026-09-13 instruction)',
         cpdBodiesUnavailable={false}
       />,
     );
+    await toStep(2);
     expect(screen.queryByText('Awards')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '+ More' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Awards' }));
@@ -618,6 +615,7 @@ describe('NewEventForm — agenda block type taxonomy (2026-09-13 instruction)',
         submit={submit}
       />,
     );
+    openStep('Programme');
     expect(screen.queryByLabelText(/Sponsor name/)).toBeNull();
     fireEvent.click(screen.getByRole('checkbox', { name: /Sponsored/ }));
     fireEvent.change(screen.getByLabelText(/Sponsor name/), { target: { value: 'Acme Pharma' } });
@@ -739,6 +737,7 @@ describe('NewEventForm — check-in mode (self-serve)', () => {
   it('defaults a new event to staff-only check-in', async () => {
     const submit = vi.fn<(p: SubmitPayload) => Promise<{ ok: true }>>(async () => ({ ok: true }));
     render(<NewEventForm mode="create" submit={submit} cpdBodies={[]} cpdBodiesUnavailable={false} />);
+    await toStep(3);
 
     const toggle = screen.getByRole('checkbox', { name: /check themselves in/i });
     expect(toggle).not.toBeChecked();
@@ -756,6 +755,7 @@ describe('NewEventForm — check-in mode (self-serve)', () => {
       />,
     );
 
+    openStep('Attendance & credit');
     fireEvent.click(screen.getByRole('checkbox', { name: /check themselves in/i }));
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
@@ -781,6 +781,7 @@ describe('NewEventForm — check-in mode (self-serve)', () => {
       />,
     );
 
+    openStep('Attendance & credit');
     expect(screen.getByRole('checkbox', { name: /check themselves in/i })).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
@@ -789,8 +790,9 @@ describe('NewEventForm — check-in mode (self-serve)', () => {
       .toEqual({ staff: true, self_serve: true });
   });
 
-  it('tells the organizer what self-serve actually does, not just that it is on', () => {
+  it('tells the organizer what self-serve actually does, not just that it is on', async () => {
     render(<NewEventForm mode="create" submit={vi.fn(async () => ({ ok: true as const }))} cpdBodies={[]} cpdBodiesUnavailable={false} />);
+    await toStep(3);
     // Consequence-bearing copy: the pass page gains a button, staff scanning
     // is unaffected, and on an accredited event this posts credit unattended.
     // Matched on the full sentence, not a bare /credit/i — the CPD
@@ -813,8 +815,9 @@ describe('NewEventForm — create mode, publishing role and the saved-event link
     cpdBodiesUnavailable: false,
   };
 
-  it('offers Publish event by default', () => {
+  it('offers Publish event by default', async () => {
     render(<NewEventForm {...createProps} submit={vi.fn(async () => ({ ok: true as const }))} />);
+    await toStep(3);
     expect(screen.getByRole('button', { name: /publish event/i })).toBeInTheDocument();
     expect(screen.queryByText(/your role cannot publish events/i)).not.toBeInTheDocument();
   });
@@ -829,20 +832,26 @@ describe('NewEventForm — create mode, publishing role and the saved-event link
   // One primary action per card (D16). With Publish hidden, Save draft is the only
   // way forward and must look like it; beside Publish it stays the quiet one. The
   // default variant carries bg-primary, the outline variant does not.
-  it('makes Save draft the primary action only when Publish is hidden', () => {
+  it('makes Save draft the primary action only when Publish is hidden', async () => {
     const { unmount } = render(<NewEventForm {...createProps} canPublish={false} submit={vi.fn(async () => ({ ok: true as const }))} />);
+    await toStep(3);
     expect(screen.getByRole('button', { name: /save draft/i }).className).toMatch(/(^|\s)bg-primary(\s|$)/);
     unmount();
     render(<NewEventForm {...createProps} submit={vi.fn(async () => ({ ok: true as const }))} />);
+    await toStep(3);
     expect(screen.getByRole('button', { name: /save draft/i }).className).not.toMatch(/(^|\s)bg-primary(\s|$)/);
     expect(screen.getByRole('button', { name: /publish event/i }).className).toMatch(/(^|\s)bg-primary(\s|$)/);
   });
 
   // User-lens 2026-10-02: the action row was 32px tall on a phone. 44px is the touch
   // target everywhere else on the surface (D16).
-  it('keeps every action-row button at a 44px touch target', () => {
+  it('keeps every action-row button at a 44px touch target', async () => {
     render(<NewEventForm {...createProps} submit={vi.fn(async () => ({ ok: true as const }))} />);
-    for (const name of [/^cancel$/i, /save draft/i, /publish event/i]) {
+    for (const name of [/^cancel$/i, /save draft/i, /^continue$/i]) {
+      expect(screen.getByRole('button', { name }).className, String(name)).toMatch(/(^|\s)h-11(\s|$)/);
+    }
+    await toStep(3);
+    for (const name of [/^back$/i, /save draft/i, /publish event/i]) {
       expect(screen.getByRole('button', { name }).className, String(name)).toMatch(/(^|\s)h-11(\s|$)/);
     }
   });
@@ -882,7 +891,7 @@ describe('NewEventForm — create mode, publishing role and the saved-event link
       eventId: 'abc-123',
     }));
     render(<NewEventForm {...createBase} submit={submit} />);
-    await fillValidEvent();
+    await toStep(3);
     fireEvent.click(screen.getByRole('button', { name: /publish event/i }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publish event' }));
 
@@ -932,26 +941,26 @@ describe('NewEventForm: a validation message appears in the section it names', (
 
   // User-lens 2026-10-09: the message rendered under the buttons, ~1,500px from the field
   // the page had just scrolled to, so Save draft looked like it did nothing.
-  it('puts the name message under the Basics heading, focuses it, and shows it once', () => {
+  it('puts the name message under the Essentials heading, focuses it, and shows it once', () => {
     const submit = okSubmit();
     render(<NewEventForm {...createBase} submit={submit} />);
     fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
     const alert = screen.getByRole('alert');
     // Everything missing at once (walk #10): one Save click per field read as a form that never finishes.
     expect(alert).toHaveTextContent('Still needed to continue: event name, venue, date, start time, end time.');
-    expect(sectionHeading(alert)).toMatch(/Basics/);
+    expect(sectionHeading(alert)).toMatch(/Essentials/);
     expect(document.activeElement).toBe(alert);
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(submit).not.toHaveBeenCalled();
   });
 
-  it('puts the venue message under Date & venue, and clears it on the next attempt that gets further', async () => {
+  it('puts the venue message under Essentials too, and clears it on the next attempt that gets further', async () => {
     render(<NewEventForm {...createBase} submit={okSubmit()} />);
     fireEvent.change(screen.getByPlaceholderText('e.g. Annual cardiology update'), { target: { value: 'Only a name' } });
     fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent('Still needed to continue: venue, date, start time, end time.');
-    expect(sectionHeading(alert)).toMatch(/Date & venue/);
+    expect(sectionHeading(alert)).toMatch(/Essentials/);
 
     fireEvent.change(screen.getByPlaceholderText(/search a venue/i), { target: { value: 'Rosewood' } });
     const venue = await screen.findByRole('option', { name: /Rosewood Sand Hill/ });
@@ -1053,7 +1062,7 @@ describe('NewEventForm: create mode, Publish confirms before it publishes', () =
   it('opens a confirm instead of publishing, and publishes only when confirmed', async () => {
     const submit = vi.fn(async (_payload: unknown) => ({ ok: true as const }));
     render(<NewEventForm {...createBase} submit={submit} />);
-    await fillValidEvent();
+    await toStep(3);
     fireEvent.click(screen.getByRole('button', { name: /publish event/i }));
 
     const dialog = screen.getByRole('dialog', { name: 'Publish this event?' });
@@ -1072,19 +1081,27 @@ describe('NewEventForm: create mode, Publish confirms before it publishes', () =
   it('Keep editing closes the confirm and sends nothing', async () => {
     const submit = okSubmit();
     render(<NewEventForm {...createBase} submit={submit} />);
-    await fillValidEvent();
+    await toStep(3);
     fireEvent.click(screen.getByRole('button', { name: /publish event/i }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Keep editing' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(submit).not.toHaveBeenCalled();
   });
 
-  it('does not open the confirm while the form is invalid: it says what is missing instead', () => {
+  it('does not open the confirm while the form is invalid: it says what is missing instead', async () => {
     const submit = okSubmit();
-    render(<NewEventForm {...createBase} submit={submit} />);
+    render(
+      <NewEventForm
+        {...createBase}
+        cpdBodies={[{ id: 'body-1', full_name: 'Example Council', short_name: 'EC' }]}
+        submit={submit}
+      />,
+    );
+    await toStep(3);
+    fireEvent.change(screen.getByLabelText(/accrediting body/i), { target: { value: 'body-1' } });
     fireEvent.click(screen.getByRole('button', { name: /publish event/i }));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByText(/still needed to continue: event name, venue/i)).toBeInTheDocument();
+    expect(screen.getByText(/enter the cpd hours/i)).toBeInTheDocument();
     expect(submit).not.toHaveBeenCalled();
   });
 
@@ -1189,6 +1206,7 @@ describe('NewEventForm: agenda block ids across saves (edit mode)', () => {
         submit={submit}
       />,
     );
+    openStep('Programme');
   }
   function addBreak(what: string) {
     fireEvent.click(screen.getByRole('button', { name: '+ Break' }));
@@ -1384,63 +1402,6 @@ describe('NewEventForm: Venue is marked required like its sibling fields', () =>
 });
 
 // Ivan 2026-11-27, pick 1C: on a phone the progress block is a slim bar that says what still blocks a save.
-describe('NewEventForm: progress bar and ticks', () => {
-  const strip = () => screen.getByRole('list', { name: 'Form progress' });
-  const phoneBar = () => screen.getByRole('group', { name: 'Form progress' });
-  const ticks = () => strip().querySelectorAll('svg.lucide-check').length;
-  const edit = (extra: Partial<typeof initialEvent> & Record<string, unknown> = {}, blocks: InitialBlock[] = []) =>
-    render(
-      <NewEventForm
-        mode="edit"
-        eventId="11111111-2222-4333-8444-555555555555"
-        initialEvent={{ ...initialEvent, ...extra }}
-        initialBlocks={blocks}
-        submit={vi.fn(async () => ({ ok: true as const }))}
-      />,
-    );
-
-  it('ticks no section on an empty form, optional ones included', () => {
-    render(<NewEventForm mode="create" cpdBodies={[]} cpdBodiesUnavailable={false} submit={vi.fn()} />);
-    expect(ticks()).toBe(0);
-    expect(within(phoneBar()).getByText('0 of 2 required')).toBeInTheDocument();
-    expect(within(phoneBar()).getByRole('button', { name: 'Go to Basics' })).toBeInTheDocument();
-  });
-
-  it('names the next required section and scrolls to it', () => {
-    const scrolled: string[] = [];
-    const original = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = function (this: Element) {
-      scrolled.push(this.querySelector('h2')?.textContent ?? '');
-    };
-    try {
-      render(<NewEventForm mode="create" cpdBodies={[]} cpdBodiesUnavailable={false} submit={vi.fn()} />);
-      fireEvent.change(screen.getByPlaceholderText('e.g. Annual cardiology update'), { target: { value: 'Update' } });
-      expect(within(phoneBar()).getByText('1 of 2 required')).toBeInTheDocument();
-      fireEvent.click(within(phoneBar()).getByRole('button', { name: 'Go to Date & venue' }));
-      expect(scrolled).toHaveLength(1);
-      expect(scrolled[0]).toContain('Date & venue');
-    } finally {
-      Element.prototype.scrollIntoView = original;
-    }
-  });
-
-  it('drops the Go button when both required sections are done', () => {
-    edit();
-    expect(within(phoneBar()).getByText('2 of 2 required')).toBeInTheDocument();
-    expect(within(phoneBar()).queryByRole('button')).toBeNull();
-    expect(ticks()).toBe(2);
-  });
-
-  it('ticks an optional section once it is filled', () => {
-    edit(
-      { hero_image_url: 'https://example.test/hero.png', registration_close_at: buildIso(EVENT_DATE, '08:00'), checkin_modes: { staff: true, self_serve: true } },
-      initialBlocks,
-    );
-    expect(ticks()).toBe(6);
-  });
-});
-
-// Walk r5 (pick 5A): "partner.example" came back as "hosted_by.0.url" with two messages, and no field was marked.
 describe('NewEventForm: a partner link that is not a web address', () => {
   it('says which link in plain words, marks the field, and sends nothing until it is fixed', async () => {
     const submit = vi.fn(async () => ({ ok: true as const }));

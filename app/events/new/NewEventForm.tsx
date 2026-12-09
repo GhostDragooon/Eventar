@@ -5,9 +5,9 @@ import { Abbr } from '@/components/ui/Abbr';
 import { NativeSelect } from '@/components/ui/native-select';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { CheckIcon, ChevronRightIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/Dialog';
+import { EventWizardStepIndicator } from '@/components/event-form/EventWizardStepIndicator';
 
 import BasicsSection, {
   CapacityField,
@@ -249,6 +249,11 @@ export default function NewEventForm(props: Props) {
   const [savedEventId, setSavedEventId] = useState<string | null>(null);
   // A validation failure is shown IN the section it names (round 2, user-lens 2026-10-09).
   const [fieldErr, setFieldErr] = useState<{ section: FieldSection; message: string } | null>(null);
+  // Three steps in create mode, three free-jump sections in edit mode. Every panel stays mounted (hidden), so what
+  // was typed on one step is still there on the next and the save sends the whole form.
+  const [step, setStep] = useState<Step>(0);
+  const moveFocus = useRef(false);
+  const panelRefs = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
 
   const initialEvent = props.mode === 'edit' ? props.initialEvent : null;
 
@@ -316,13 +321,9 @@ export default function NewEventForm(props: Props) {
   // Cancel with unsaved changes asks before it throws them away.
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  // Section refs for scroll-to-first-invalid. The linear layout exposes
-  // every section at once, so the old "open the failing accordion" trick
-  // becomes "smooth-scroll to the failing section". Keyed by section id
-  // (the only ids the validators surface in section order).
-  const basicsRef    = useRef<HTMLElement>(null);
-  const dateVenueRef = useRef<HTMLElement>(null);
-  const capacityRef  = useRef<HTMLElement>(null);
+  // Section refs for scroll-to-first-invalid. All three steps stay mounted (hidden when not current), so a problem on
+  // another step is shown by opening that step first, then smooth-scrolling to the section. Keyed by section id.
+  const essentialsRef = useRef<HTMLElement>(null);
   const agendaRef    = useRef<HTMLElement>(null);
   const regRef       = useRef<HTMLElement>(null);
   const cpdRef       = useRef<HTMLElement>(null);
@@ -337,6 +338,14 @@ export default function NewEventForm(props: Props) {
       shake(el);
     }
   }, [fieldErr]);
+  // A step the organiser moved to takes focus, so a keyboard or screen-reader user lands on it.
+  useEffect(() => {
+    if (moveFocus.current) {
+      moveFocus.current = false;
+      panelRefs[step]!.current?.focus();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- panelRefs are stable refs
+  }, [step]);
   // A server refusal takes focus.
   useEffect(() => {
     if (err) {
@@ -381,20 +390,11 @@ export default function NewEventForm(props: Props) {
     setErr(null);
   };
 
-  function onSubmit(nextIntent: Intent, confirmed = false) {
-    setErr(null);
-    setFieldErr(null);
-    setShowLinkErrors(false);
-    setAgendaRefused(false);
-    setSavedEventId(null);
-    setSavedAt(null);
-    // Validate in section order; on the first failure, scroll the user to
-    // that section and explain it THERE. Buttons stay enabled (disabled-with-no-reason
-    // reads as "broken"), so the click is what surfaces what's still needed.
-    function invalid(section: FieldSection, ref: React.RefObject<HTMLElement | null>, message: string) {
-      setFieldErr({ section, message });
-      ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+  /**
+   * The first thing that stops a save, in section order, and the step it lives on. Continue asks the same question as
+   * Save, so the two can never disagree: Continue stops only on a problem on the step it is leaving, Save on any.
+   */
+  function firstProblem(): Problem | null {
     // Every missing required item at once, pointing at the first one's section: one Save click per field read as
     // a form that never finishes complaining.
     const missing = [
@@ -405,18 +405,17 @@ export default function NewEventForm(props: Props) {
       datetime.endMinutes === null && 'end time',
     ].filter(Boolean);
     if (missing.length > 0) {
-      invalid(!v1 ? 'basics' : 'venue', !v1 ? basicsRef : dateVenueRef, `Still needed to continue: ${missing.join(', ')}.`);
-      return;
+      return { step: 0, section: !v1 ? 'basics' : 'venue', ref: essentialsRef, message: `Still needed to continue: ${missing.join(', ')}.` };
     }
     if (!v3) {
-      invalid('venue', dateVenueRef, 'The end time must be after the start time.');
-      return;
+      return { step: 0, section: 'venue', ref: essentialsRef, message: 'The end time must be after the start time.' };
     }
+    // The server refuses these too, but in schema paths. Say which link, in words, and mark it.
+    const linkProblem = partnerLinkProblem('Hosted by', hostedBy) ?? partnerLinkProblem('Organised by', organizedBy);
+    if (linkProblem) return { step: 0, links: true, message: linkProblem };
     if (!v4) {
-      setAgendaRefused(true);
       // agendaValid and agendaProblem run the same checks, so a failure always has a sentence.
-      invalid('agenda', agendaRef, agendaProblem(blocks, datetime.startMinutes, datetime.endMinutes)!);
-      return;
+      return { step: 1, section: 'agenda', ref: agendaRef, message: agendaProblem(blocks, datetime.startMinutes, datetime.endMinutes)! };
     }
     // Registration window: each bound needs BOTH date and time once touched;
     // when both bounds exist, close must be after open.
@@ -425,12 +424,10 @@ export default function NewEventForm(props: Props) {
     const openPartial = (regOpen.date !== '') !== (regOpen.minutes != null);
     const closePartial = (regClose.date !== '') !== (regClose.minutes != null);
     if (openPartial || closePartial) {
-      invalid('reg', regRef, 'Registration period needs both a date and a time for each bound.');
-      return;
+      return { step: 2, section: 'reg', ref: regRef, message: 'Registration period needs both a date and a time for each bound.' };
     }
     if (openIso && closeIso && new Date(closeIso) <= new Date(openIso)) {
-      invalid('reg', regRef, 'Registration must close after it opens.');
-      return;
+      return { step: 2, section: 'reg', ref: regRef, message: 'Registration must close after it opens.' };
     }
     // A chosen accrediting body needs its hours. Both-or-neither is the server's own
     // rule, and this used to be enforced by SILENTLY sending "no accreditation" when
@@ -439,15 +436,27 @@ export default function NewEventForm(props: Props) {
     if (props.mode === 'create' && cpdBodyId) {
       const hours = Number(cpdHours);
       if (cpdHours.trim() === '' || !Number.isFinite(hours) || hours <= 0 || hours > 24) {
-        invalid('cpd', cpdRef, 'Enter the CPD hours (more than 0, up to 24) for the accrediting body, or set it back to “Not accredited”.');
-        return;
+        return { step: 2, section: 'cpd', ref: cpdRef, message: 'Enter the CPD hours (more than 0, up to 24) for the accrediting body, or set it back to “Not accredited”.' };
       }
     }
-    // The server refuses these too, but in schema paths. Say which link, in words, and mark it.
-    const linkProblem = partnerLinkProblem('Hosted by', hostedBy) ?? partnerLinkProblem('Organised by', organizedBy);
-    if (linkProblem) {
+    return null;
+  }
+
+  function clearMessages() {
+    setErr(null);
+    setFieldErr(null);
+    setShowLinkErrors(false);
+    setAgendaRefused(false);
+    setSavedEventId(null);
+    setSavedAt(null);
+  }
+
+  /** Open the step the problem lives on and say it THERE. Buttons stay enabled (disabled-with-no-reason reads as "broken"). */
+  function surface(p: Problem) {
+    setStep(p.step);
+    if (p.links) {
       setShowLinkErrors(true);
-      setErr(linkProblem);
+      setErr(p.message);
       // The field is marked on the next paint; the banner sits by Save, far from it.
       requestAnimationFrame(() => {
         const field = document.querySelector<HTMLInputElement>('input[aria-invalid="true"][aria-label$=" URL"]');
@@ -456,6 +465,40 @@ export default function NewEventForm(props: Props) {
       });
       return;
     }
+    if (p.section === 'agenda') setAgendaRefused(true);
+    setFieldErr({ section: p.section!, message: p.message });
+    // The section is hidden until the step renders, so scroll on the next frame.
+    requestAnimationFrame(() => p.ref?.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+
+  function goTo(n: Step) {
+    moveFocus.current = true;
+    setStep(n);
+  }
+
+  function onContinue() {
+    // Validation state only: a partial-save error and its "Open the saved event" link must survive a step change.
+    setFieldErr(null);
+    setShowLinkErrors(false);
+    setAgendaRefused(false);
+    const p = firstProblem();
+    if (p && p.step <= step) {
+      surface(p);
+      return;
+    }
+    goTo((step + 1) as Step);
+  }
+
+  function onSubmit(nextIntent: Intent, confirmed = false) {
+    clearMessages();
+    // Validate in section order; on the first failure, open its step and explain it THERE.
+    const problem = firstProblem();
+    if (problem) {
+      surface(problem);
+      return;
+    }
+    const openIso = encodeBound(regOpen);
+    const closeIso = encodeBound(regClose);
     // Publishing is one-way for now, so the first click only asks; the confirm's own button sends it.
     if (nextIntent === 'publish' && !confirmed) {
       setConfirmFacts(
@@ -592,124 +635,140 @@ export default function NewEventForm(props: Props) {
     }
   }
 
-  // Filled in, and consistent: the same pairing rule the submit path checks for the registration period.
-  const regFilled =
-    [regOpen, regClose].some((r) => encodeBound(r) !== undefined) &&
-    [regOpen, regClose].every((r) => (r.date !== '') === (r.minutes != null));
-  const progressSteps: ProgressStep[] = [
-    { n: '1', label: 'Hero image',          complete: heroImageUrl !== '', optional: true },
-    { n: '2', label: 'Basics',              complete: v1 },
-    { n: '3', label: 'Date & venue',        complete: v2 && v3 },
-    { n: '4', label: 'Agenda',              complete: blocks.length > 0 && v4, optional: true },
-    { n: '5', label: 'Registration period', complete: regFilled, optional: true },
-    { n: '6', label: 'Check-in',            complete: selfServe, optional: true },
-  ];
-
   const isEdit = props.mode === 'edit';
   const canPublish = props.mode === 'create' ? (props.canPublish ?? true) : false;
   const canAccredit = props.mode === 'create' ? (props.canSetAccreditation ?? true) : false;
 
+  const lastStep = step === 2;
+  // Create mode: Continue is the primary action on steps 1 and 2, Publish on the last. With Publish hidden for the
+  // role, Save draft is the only way forward on the last step, so it takes the primary style (one primary action per
+  // card, D16).
+  const saveIsPrimary = lastStep && !canPublish;
+  const panel = (i: Step, children: React.ReactNode) => (
+    <div
+      ref={panelRefs[i]}
+      role="group"
+      aria-label={STEPS[i].label}
+      hidden={step !== i}
+      tabIndex={-1}
+      className="space-y-xl outline-none"
+    >
+      {children}
+    </div>
+  );
+
   return (
     <div className="pb-xxl space-y-xl">
-      {/* Progress — section-by-section status from the same `v*` flags that drive submit-time scroll-to-first-invalid,
-          so the UI can't drift from the validation. A required section is done when it is valid; an optional one only
-          when something is filled in (Ivan, 2026-11-27: no tick on a section nobody touched). Below `sm` the list is a
-          slim sticky bar (pick 1C); both are direct children of this column, which the bar sticks within. */}
-      <ProgressBar steps={progressSteps} onGo={(n) => (n === '2' ? basicsRef : dateVenueRef).current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
-      <ProgressStrip steps={progressSteps} />
-
-      {/* 1 · Hero image (optional) — Wave 3.
-          Visual identity comes first. Hero upload sits at the top of the
-          form so the organizer sees the event's "face" before the
-          administrative metadata below. Fallback gradient renders on PE
-          when null. */}
-      <FormSection number="1" title="Hero image" optional>
-        <HeroImageSection
-          value={heroImageUrl}
-          onChange={setHeroImageUrl}
-          eventId={props.mode === 'edit' ? props.eventId : undefined}
-        />
-      </FormSection>
-
-      {/* 2 · Basics — v4: title/description + hosted by / organized by rows
-          + profession category (drives the dashboard tag + public-list tabs). */}
-      <FormSection ref={basicsRef} number="2" title="Basics" error={fieldErr?.section === 'basics' ? fieldErr.message : null}>
-        <div className="space-y-lg">
-          <BasicsSection value={basics} onChange={(p) => setBasics({ ...basics, ...p })} />
-          <label className="block max-w-xs">
-            <span className="block font-label-md text-label-md text-on-surface mb-xs">
-              Category <span className="text-on-surface-variant normal-case">(optional)</span>
-            </span>
-            <NativeSelect
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
+      {isEdit ? (
+        <nav aria-label="Event sections" className="flex flex-wrap gap-sm border-b border-outline-variant">
+          {STEPS.map((s, i) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-current={step === i ? 'true' : undefined}
+              onClick={() => setStep(i as Step)}
+              className={`min-h-11 -mb-px border-b-2 px-md font-label-md text-label-md ${step === i ? 'border-primary text-on-surface' : 'border-transparent text-on-surface-variant hover:text-on-surface'}`}
             >
-              <option value="">No category</option>
-              <option value="medicine_dentistry">Medicine &amp; dentistry</option>
-              <option value="allied_health">Allied health</option>
-              <option value="other">Other</option>
-            </NativeSelect>
-          </label>
-          <PartnersSection
-            label="Hosted by"
-            emptyHint="Add the institutions that host this event (optional)."
-            value={hostedBy}
-            onChange={editPartners(setHostedBy)}
-            showLinkErrors={showLinkErrors}
-          />
-          <PartnersSection
-            label="Organised by"
-            emptyHint="Add the bodies that organise this event (optional)."
-            value={organizedBy}
-            onChange={editPartners(setOrganizedBy)}
-            showLinkErrors={showLinkErrors}
-          />
-        </div>
-      </FormSection>
+              {s.label}
+            </button>
+          ))}
+        </nav>
+      ) : (
+        <EventWizardStepIndicator
+          steps={[...STEPS]}
+          currentIndex={step}
+          completedIndexes={Array.from({ length: step }, (_, i) => i)}
+          onStepSelect={(i) => goTo(i as Step)}
+        />
+      )}
 
-      {/* 3 · Date & venue — row 1: venue + capacity side by side; row 2:
-          inline calendar + start/end times (DateTimeSection's own internal
-          grid). Timezone hint sits between the rows, once a venue is picked
-          (so the copy is grounded in a real zone string). */}
-      <FormSection ref={dateVenueRef} number="3" title="Date & venue" error={fieldErr?.section === 'venue' ? fieldErr.message : null}>
-        <div className="space-y-lg">
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-lg items-start" ref={capacityRef as unknown as React.Ref<HTMLDivElement>}>
-            <VenueSection value={venue} onChange={setVenue} />
-            <div>
-              <CapacityField value={basics} onChange={(p) => setBasics({ ...basics, ...p })} />
-              <p className="font-body-md text-label-md text-on-surface-variant mt-xs">
-                Blank = unlimited.
-              </p>
+      {panel(0, (
+        <>
+          {/* Essentials: what a draft needs. The venue comes before the date because the date picker reads the
+              venue's timezone for "today". */}
+          <FormSection ref={essentialsRef} title="Essentials" error={fieldErr?.section === 'basics' || fieldErr?.section === 'venue' ? fieldErr.message : null}>
+            <div className="space-y-lg">
+              <BasicsSection part="name" value={basics} onChange={(p) => setBasics({ ...basics, ...p })} />
+              <VenueSection value={venue} onChange={setVenue} />
+              {venueTz && (
+                // Outside Hong Kong the line is bold: one mis-click once picked a place in Xizang and a grey line hid it (RV-FINAL F50).
+                <p
+                  className={`font-body-md text-body-md ${venueTz === 'Asia/Hong_Kong' ? 'text-on-surface-variant' : 'font-semibold text-on-surface'}`}
+                  data-testid="venue-tz-hint"
+                >
+                  Timezone follows the venue: {venueTz}{venueTz === 'Asia/Hong_Kong' ? '' : ' (outside Hong Kong)'}.
+                </p>
+              )}
+              <DateTimeSection value={datetime} onChange={(p) => setDatetime({ ...datetime, ...p })} venueTz={venueTz} />
             </div>
-          </div>
-          {venueTz && (
-            // Outside Hong Kong the line is bold: one mis-click once picked a place in Xizang and a grey line hid it (RV-FINAL F50).
-            <p
-              className={`font-body-md text-body-md ${venueTz === 'Asia/Hong_Kong' ? 'text-on-surface-variant' : 'font-semibold text-on-surface'}`}
-              data-testid="venue-tz-hint"
-            >
-              Timezone follows the venue: {venueTz}{venueTz === 'Asia/Hong_Kong' ? '' : ' (outside Hong Kong)'}.
-            </p>
-          )}
-          <DateTimeSection value={datetime} onChange={(p) => setDatetime({ ...datetime, ...p })} venueTz={venueTz} />
-        </div>
-      </FormSection>
+          </FormSection>
 
-      {/* 4 · Agenda (optional) */}
-      <FormSection ref={agendaRef} number="4" title="Agenda" optional error={fieldErr?.section === 'agenda' ? fieldErr.message : null}>
-        <AgendaSection
-          date={datetime.date}
-          eventStartMinutes={datetime.startMinutes}
-          eventEndMinutes={datetime.endMinutes}
-          blocks={blocks}
-          onChange={setBlocks}
-          showAllErrors={agendaRefused}
-        />
-      </FormSection>
+          {/* About the event: everything an attendee reads that a draft does not need. */}
+          <FormSection title="About the event" optional>
+            <div className="space-y-lg">
+              <HeroImageSection
+                value={heroImageUrl}
+                onChange={setHeroImageUrl}
+                eventId={props.mode === 'edit' ? props.eventId : undefined}
+              />
+              <BasicsSection part="about" value={basics} onChange={(p) => setBasics({ ...basics, ...p })} />
+              <label className="block max-w-xs">
+                <span className="block font-label-md text-label-md text-on-surface mb-xs">
+                  Category <span className="text-on-surface-variant normal-case">(optional)</span>
+                </span>
+                <NativeSelect
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
+                  <option value="">No category</option>
+                  <option value="medicine_dentistry">Medicine &amp; dentistry</option>
+                  <option value="allied_health">Allied health</option>
+                  <option value="other">Other</option>
+                </NativeSelect>
+              </label>
+              <PartnersSection
+                label="Hosted by"
+                emptyHint="Add the institutions that host this event (optional)."
+                value={hostedBy}
+                onChange={editPartners(setHostedBy)}
+                showLinkErrors={showLinkErrors}
+              />
+              <PartnersSection
+                label="Organised by"
+                emptyHint="Add the bodies that organise this event (optional)."
+                value={organizedBy}
+                onChange={editPartners(setOrganizedBy)}
+                showLinkErrors={showLinkErrors}
+              />
+              <div>
+                <CapacityField value={basics} onChange={(p) => setBasics({ ...basics, ...p })} />
+                <p className="font-body-md text-label-md text-on-surface-variant mt-xs">
+                  Blank = unlimited.
+                </p>
+              </div>
+            </div>
+          </FormSection>
+        </>
+      ))}
 
-      {/* 5 · Registration period (v4 — moved to the bottom): explicit
+      {panel(1, (
+        <FormSection ref={agendaRef} title="Agenda" optional error={fieldErr?.section === 'agenda' ? fieldErr.message : null}>
+          <AgendaSection
+            date={datetime.date}
+            eventStartMinutes={datetime.startMinutes}
+            eventEndMinutes={datetime.endMinutes}
+            blocks={blocks}
+            onChange={setBlocks}
+            showAllErrors={agendaRefused}
+          />
+        </FormSection>
+      ))}
+
+      {panel(2, (
+        <>
+      {/* Registration period (v4 — moved to the bottom): explicit
           open → close range + the auto day-counter chip. */}
-      <FormSection ref={regRef} number="5" title="Registration period" optional error={fieldErr?.section === 'reg' ? fieldErr.message : null}>
+      <FormSection ref={regRef} title="Registration period" optional error={fieldErr?.section === 'reg' ? fieldErr.message : null}>
         <div className="space-y-md">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-lg">
             <div>
@@ -765,13 +824,13 @@ export default function NewEventForm(props: Props) {
         </div>
       </FormSection>
 
-      {/* 6 · Check-in — the self-serve flag has existed on events.checkin_modes
+      {/* Check-in — the self-serve flag has existed on events.checkin_modes
           since 20260701222914 but no surface ever wrote it, so every event
           created through the product was staff-only and the attendee's pass
           read "Self check-in isn't enabled — please see reception."
           Only self_serve is offered: `staff` is inert (mark_attended has no
           flag check), and a control that changes nothing is worse than none. */}
-      <FormSection number="6" title="Check-in" optional>
+      <FormSection title="Check-in" optional>
         <label className="flex items-start gap-sm max-w-prose cursor-pointer">
           <input
             type="checkbox"
@@ -800,14 +859,14 @@ export default function NewEventForm(props: Props) {
         </label>
       </FormSection>
 
-      {/* 7 · CPD accreditation — create-mode only. The /edit and /details cards
+      {/* CPD accreditation — create-mode only. The /edit and /details cards
           own this after creation; offering it here saves the organiser a second
           trip for the common case of an event that is accredited from the
           start. Same audited definer either way (set_event_cpd_config): the
           columns are revoked from every app role, so there is no direct-write
           shortcut to take. */}
       {props.mode === 'create' && (
-        <FormSection ref={cpdRef} number="7" title="CPD accreditation" optional error={fieldErr?.section === 'cpd' ? fieldErr.message : null}>
+        <FormSection ref={cpdRef} title="CPD accreditation" optional error={fieldErr?.section === 'cpd' ? fieldErr.message : null}>
           {!canAccredit ? (
             <p className="rounded-lg bg-surface-container-low px-md py-sm font-body-md text-body-md text-on-surface-variant max-w-prose">
               Your role cannot set accreditation. You can still create the event without it and ask an organizer admin to add it later.
@@ -865,64 +924,69 @@ export default function NewEventForm(props: Props) {
         </FormSection>
       )}
 
-      {/* Bottom action row — Cancel · Save & Preview (edit-only) · Save.
-          Save is the primary on the right. Mobile: stacks vertically. The
-          old top button cluster is removed (the page header now owns the
-          page title; this row owns the action surface). */}
-      <div className="border-t border-outline-variant pt-lg flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-sm">
+        </>
+      ))}
+
+      {/* Action row, kept on screen on a tablet or desktop so the next action never scrolls away. Create mode walks
+          the steps: Back (Cancel on step 1) · Save draft · Continue, with Publish event in Continue's place on the
+          last step. Edit mode keeps Cancel · Save & Preview · Save changes. The filled button is the next action;
+          everything else is outlined. */}
+      <div className="sticky bottom-0 z-10 bg-surface pb-md border-t border-outline-variant pt-lg flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-sm max-sm:static">
         <Button
           type="button"
           variant="outline"
-          onClick={onCancel}
+          onClick={isEdit || step === 0 ? onCancel : () => goTo((step - 1) as Step)}
           disabled={pending}
-         
         >
-          Cancel
+          {isEdit || step === 0 ? 'Cancel' : 'Back'}
         </Button>
         <div className="flex flex-col-reverse sm:flex-row gap-sm sm:items-center">
-          {isEdit && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onSubmit('preview')}
-              disabled={pending}
-              focusableWhenDisabled
-            >
-              {pending && intent === 'preview' ? 'Saving…' : 'Save & Preview'}
-            </Button>
-          )}
           {isEdit ? (
-            <Button
-              type="button"
-              onClick={() => onSubmit('draft')}
-              disabled={pending}
-              focusableWhenDisabled
-            >
-              {pending && intent === 'draft' ? 'Saving…' : 'Save changes'}
-            </Button>
-          ) : (
             <>
-              {/* With Publish hidden for this role, Save draft is the only way
-                  forward, so it takes the primary style (one primary action per
-                  card, D16); it stays outlined beside a Publish button. */}
               <Button
                 type="button"
-                variant={canPublish ? 'outline' : 'default'}
+                variant="outline"
+                onClick={() => onSubmit('preview')}
+                disabled={pending}
+                focusableWhenDisabled
+              >
+                {pending && intent === 'preview' ? 'Saving…' : 'Save & Preview'}
+              </Button>
+              <Button
+                type="button"
+                onClick={() => onSubmit('draft')}
+                disabled={pending}
+                focusableWhenDisabled
+              >
+                {pending && intent === 'draft' ? 'Saving…' : 'Save changes'}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant={saveIsPrimary ? 'default' : 'outline'}
                 onClick={() => onSubmit('draft')}
                 disabled={pending}
                 focusableWhenDisabled
               >
                 {pending && intent === 'draft' ? 'Saving…' : 'Save draft'}
               </Button>
-              {canPublish && (
-                <Button
-                  type="button"
-                  onClick={() => onSubmit('publish')}
-                  disabled={pending}
-                  focusableWhenDisabled
-                >
-                  {pending && intent === 'publish' ? 'Publishing…' : 'Publish event'}
+              {!lastStep ? (
+                <Button type="button" onClick={onContinue} disabled={pending} focusableWhenDisabled>
+                  Continue
                 </Button>
+              ) : (
+                canPublish && (
+                  <Button
+                    type="button"
+                    onClick={() => onSubmit('publish')}
+                    disabled={pending}
+                    focusableWhenDisabled
+                  >
+                    {pending && intent === 'publish' ? 'Publishing…' : 'Publish event'}
+                  </Button>
+                )
               )}
             </>
           )}
@@ -1002,23 +1066,26 @@ export default function NewEventForm(props: Props) {
 }
 
 type FieldSection = 'basics' | 'venue' | 'agenda' | 'reg' | 'cpd';
+type Step = 0 | 1 | 2;
+// What stopped a save: the step it lives on, then either a section message or a partner-link banner.
+type Problem = { step: Step; message: string; section?: FieldSection; ref?: React.RefObject<HTMLElement | null>; links?: true };
+const STEPS = [
+  { id: 'event', label: 'Event' },
+  { id: 'programme', label: 'Programme' },
+  { id: 'attendance', label: 'Attendance & credit' },
+] as const;
 
 /**
- * Numbered linear section per the EE mockup. The `ref` is forwarded onto
- * the outer <section> so the form's scroll-to-first-invalid can target it
- * by element. The heading reads `N · Title` to match `section-h2` in the
- * mockup (visually distinct from the page H1 which the page owns).
+ * A titled section of the form. The `ref` is forwarded onto the outer <section> so a refused save can scroll to it.
  */
 function FormSection({
   ref,
-  number,
   title,
   optional = false,
   error = null,
   children,
 }: {
   ref?: React.Ref<HTMLElement>;
-  number: string;
   title: string;
   optional?: boolean;
   /** Validation message for THIS section, shown directly under its heading. */
@@ -1028,7 +1095,6 @@ function FormSection({
   return (
     <section ref={ref} className="space-y-md scroll-mt-grid-margin max-sm:scroll-mt-[2rem]">
       <h2 className="font-headline-sm text-title-lg text-on-surface flex items-baseline gap-sm">
-        <span className="shrink-0 whitespace-nowrap text-primary-ink font-semibold">{number} ·</span>
         <span>{title}</span>
         {optional && (
           <span className="font-body-md text-body-md text-on-surface-variant font-normal">
@@ -1049,106 +1115,6 @@ function FormSection({
       )}
       {children}
     </section>
-  );
-}
-
-type ProgressStep = { n: string; label: string; complete: boolean; optional?: boolean };
-
-/** The phone form of the progress strip: how many required sections are done, and a jump to the next one. */
-function ProgressBar({ steps, onGo }: { steps: ProgressStep[]; onGo: (n: string) => void }) {
-  const required = steps.filter((s) => !s.optional);
-  const next = required.find((s) => !s.complete);
-  return (
-    <div
-      role="group"
-      aria-label="Form progress"
-      className="sticky top-sm z-20 flex flex-col gap-sm rounded-lg border border-outline-variant bg-surface-container-lowest p-[0.75rem] sm:hidden"
-    >
-      {/* One row at every phone width: on the narrowest phones the count takes two lines, so the button never drops below it. */}
-      <div className="flex items-center justify-between gap-sm">
-        <span className="min-w-0 text-body-lg font-semibold text-on-surface">
-          {required.filter((s) => s.complete).length} of {required.length} required
-        </span>
-        {next && (
-          <Button type="button" className="shrink-0" onClick={() => onGo(next.n)}>
-            Go to {next.label}
-          </Button>
-        )}
-      </div>
-      <div aria-hidden className="grid grid-cols-6 gap-xs">
-        {steps.map((s) => (
-          <span key={s.n} className={`h-1 rounded-full ${s.complete ? 'bg-primary' : 'bg-outline-variant'}`} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/**
- * Top-of-form progress strip. Four step chips in a horizontal row, each
- * showing the section number (or a checkmark when complete) plus its label.
- * Completed steps light up accent blue; the first incomplete step is the
- * implicit "current focus" for the user. Single source of truth for the
- * same booleans the submit-time validators check.
- */
-function ProgressStrip({ steps }: { steps: ProgressStep[] }) {
-  return (
-    <ol
-      aria-label="Form progress"
-      // `mt-0`, NOT `m-0`: the parent's `space-y-xl` works by setting
-      // margin-block-END on every child except the last (Tailwind v4 changed
-      // space-y from the v3 margin-top-on-siblings form). `m-0` zeroed that
-      // bottom margin — and it wins, because space-y's rule is wrapped in
-      // `:where()` and carries zero specificity. Measured live: every other
-      // sibling gap in this form was 32px, this one was 0px, which is why the
-      // strip sat flush against "1 · Hero image" while "2 · Basics" had a
-      // full gap above it. `mt-0` still cancels the UA stylesheet's default
-      // <ol> top margin, which is all `m-0` was ever needed for here.
-      //
-      // Restyled 2026-08-21 (Ivan's call) to the same visual family as
-      // Breadcrumbs: lucide chevron separators instead of a `·`, 6px item gap,
-      // 14px type, muted by default with emphasis reserved for the steps that
-      // are actually done. It stays a PROGRESS indicator, not a breadcrumb —
-      // the checkmarks report the same `v1`/`v2`/`v4` validation flags that
-      // drive submit-time scroll-to-first-invalid, so the state is real and
-      // must not be flattened into navigation.
-      className="mt-0 hidden list-none flex-wrap items-center sm:flex gap-xs rounded-lg border border-outline-variant bg-surface-container-lowest p-md text-body-lg text-on-surface-variant"
-    >
-      {steps.map((step, i) => {
-        const badgeClass = step.complete
-          ? 'bg-primary text-on-primary border-transparent'
-          : 'bg-surface-container border-outline-variant text-on-surface-variant';
-        const labelClass = step.complete
-          ? 'font-semibold text-on-surface'
-          : 'text-on-surface-variant';
-        return (
-          <li key={step.n} className="flex items-center gap-xs">
-            <span
-              aria-hidden
-              className={`grid size-[1.125rem] shrink-0 place-items-center rounded-full border text-label-md font-semibold ${badgeClass}`}
-            >
-              {/* lucide, matching Breadcrumbs — and immune to the icon-font
-                  sizing trap by construction: an SVG sizes by width/height,
-                  so it cannot be overridden by a font-size rule the way a
-                  ligature glyph can. */}
-              {step.complete ? <CheckIcon className="size-[0.6875rem]" /> : step.n}
-            </span>
-            <span className={labelClass}>
-              {step.label}
-              {step.optional && (
-                <span className="font-normal text-on-surface-variant"> (optional)</span>
-              )}
-            </span>
-            {i < steps.length - 1 && (
-              <ChevronRightIcon
-                aria-hidden
-                className="size-[calc(14px*var(--text-scale))] shrink-0 text-on-surface-variant/70"
-              />
-            )}
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 

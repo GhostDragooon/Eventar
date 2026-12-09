@@ -50,7 +50,7 @@ export function EventWizardStepIndicator({
               )}
             </span>
             <span
-              className={`font-label-md text-label-md ${isCurrent ? 'text-on-surface' : 'text-on-surface-variant'}`}
+              className={`font-label-md text-label-md ${isCurrent ? 'text-on-surface' : 'text-on-surface-variant max-sm:sr-only'}`}
             >
               {step.label}
             </span>
@@ -65,20 +65,21 @@ export function EventWizardStepIndicator({
                 variant="ghost"
                 onClick={() => onStepSelect?.(index)}
                 aria-current={isCurrent ? 'step' : undefined}
-                className="flex h-auto items-center gap-sm px-xs py-xs"
+                aria-label={`Back to step ${index + 1}: ${step.label}`}
+                className="flex h-auto min-h-11 items-center gap-sm px-xs py-xs"
               >
                 {content}
               </Button>
             ) : (
               <span
                 aria-current={isCurrent ? 'step' : undefined}
-                className="flex items-center gap-sm px-xs py-xs"
+                className="flex min-h-11 items-center gap-sm px-xs py-xs"
               >
                 {content}
               </span>
             )}
             {index < steps.length - 1 && (
-              <span className="mx-sm h-px w-8 bg-outline-variant" aria-hidden />
+              <span className="mx-sm h-px w-8 bg-outline-variant max-sm:mx-xs max-sm:w-4" aria-hidden />
             )}
           </li>
         );
