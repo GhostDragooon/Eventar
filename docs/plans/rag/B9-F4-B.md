@@ -1,6 +1,6 @@
 # B9-F4-B staff command-line sign-in
 
-STATUS: DONE (2026-12-09). Built, reviewed by two separate agents, backtested on the local stack. Committed locally, NOT pushed. Follows Ivan's "I agree with option 1, subject to the conditions" on how staff get a token for F4.
+STATUS: DONE (2026-12-09). Built, reviewed by two separate agents, backtested on the local stack. Pushed (`b11b9882`, 2026-12-09). Follows Ivan's "I agree with option 1, subject to the conditions" on how staff get a token for F4.
 
 **What this is, and is not.** A bridge for developers and technical staff. It needs a terminal. It does NOT show that non-technical staff can use F4: for them the answer is a web screen (Ivan's option 3), not built. Nobody has answered whether the staff who need F4 use a terminal.
 
