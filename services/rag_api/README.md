@@ -1,6 +1,6 @@
 # rag-api
 
-Staff-only retrieval service (B9). Routes: `/health`, `/whoami`, and the document and ingestion routes (Stage 3, section below). Synchronous, HTTP-only to Supabase.
+Staff-only retrieval service (B9). Routes: `/health`, `/whoami`, the document and ingestion routes, and `POST /retrieve` (Stage 3, sections below). Synchronous, HTTP-only to Supabase.
 
 ## Prerequisites
 
@@ -24,7 +24,7 @@ The service never reads `.env.local`. All three variables are required and the s
 ## Tests
 
 - Unit only: `uv run pytest -q -m "not integration"`.
-- Full run: export the three variables as above, then `uv run pytest -q`. The integration test needs the stack, write `b9s1b-*`, `b9f2a-*` and `B9S3C-*` fixtures and delete them.
+- Full run: export the three variables as above, then `uv run pytest -q`. The integration test needs the stack, write `b9s1b-*`, `b9f2a-*`, `B9S3C-*` and `B9S3D-*` fixtures and delete them.
 
 ## Endpoints
 
@@ -89,6 +89,54 @@ Re-running and fixing:
 | `DB_UNAVAILABLE` | The database dropped mid-job. | Requeued automatically; run the worker again after `next_attempt_at`. |
 | `INTERNAL_ERROR` | Any other failure. The worker's stderr line names the exception type. | Tell Ivan with the job id and that line. |
 | `LEASE_EXPIRED` | A worker stopped mid-job. | Requeued automatically; run the worker again. |
+
+## Retrieval (Stage 3)
+
+`POST /retrieve` searches the indexed documents you can read and returns passages only when the gate passes. Roles: `eventar_staff` and `body_admin` (a `body_admin` sees the global documents of bodies in their own organisation). Get a token first (it expires after about an hour; sign in again when you see `AUTH_FAILED`):
+
+    RAG_STAFF_JWT=$(curl -sS "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $SUPABASE_ANON_KEY" \
+      -H "Content-Type: application/json" -d '{"email":"<staff email>","password":"<password>"}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+    export RAG_STAFF_JWT
+
+Then ask. The script calls port 8100 by default; the Run command above uses 8000, so set `RAG_API_URL=http://127.0.0.1:8000` or start uvicorn with `--port 8100`:
+
+    scripts/rag/query.sh "journal reading" [use_case]
+
+The script always sends `document_families: ["body_rule_source"]` and production mode (call the route directly for `accreditation_letter` or evaluation mode). It prints the JSON. Exit 1: `RAG_STAFF_JWT` or the query is missing, or the API cannot be reached. An HTTP error (including an expired token) still exits 0 and prints `{"error":…}`.
+
+**Ask with keywords, not sentences.** The search needs every word in one passage, and it does not correct spelling. `journal reading points` finds the passage; `How many points does journal reading earn?` finds nothing, because "many" and "earn" are not in it. A misspelt word gives the same `fail` as a missing document.
+
+`pass` means the words matched an approved, current passage and its text matches its stored hash. It does not mean the passage answers your question: read it. `pipeline_versions.gate` reads `gate-v0-uncalibrated`: the gate's thresholds are not tuned yet.
+
+Request (JSON; unknown fields are refused with 400 `INVALID_REQUEST`):
+- `query`: 1 to 500 characters after trimming. Every word must appear in one passage, so use keywords (see above).
+- `use_case`: `rule_lookup`, `source_location`, `version_comparison` or `pack_authoring_support`.
+- `document_families`: a non-empty list without repeats of `body_rule_source` and `accreditation_letter`.
+- `client_context`: optional `{"rule_pack_version_id": uuid, "relevant_date": "YYYY-MM-DD"}`. Accepted but not used yet: Stage 3 always answers for the current versions.
+- `response_mode`: `production` (default, 5 results) or `evaluation` (20 results, plus `lexical_ranks`, `stored_text_matches` and each result's `source_sha256`; `eventar_staff` only).
+
+Response (HTTP 200): `query_id`, `status` (`pass` or `fail`), `gate_reason_codes`, `resolved_scope`, `results` (empty on `fail`) and `pipeline_versions`. Each result carries the passage `text`, its `content_sha256`, the version (`declared_version`, `effective_from`, `effective_to`) and `source_location` (`page_start`, `page_end`, `section_path`). Every call that reaches the gate writes one row to `retrieval_traces` (the query is stored redacted: emails, HKID numbers and numbers of 6 or more digits are replaced).
+
+| `gate_reason_codes` | Meaning | Action |
+|---|---|---|
+| `NO_ACTIVE_INDEX` | No indexed document of these families is visible to you. | Ingest one (section above), or check your role and organisation with `/whoami`. |
+| `NO_ELIGIBLE_SOURCE` | No passage matched every word (also for a misspelling), or only unapproved or withdrawn versions matched. | Check the spelling; use fewer, plainer words; check that the version is approved. |
+| `SUPERSEDED_ONLY` | Only superseded versions matched. | Register and ingest the current version. |
+| `CROSS_ORG_CANDIDATE` | A matching passage belongs to another organisation's private document. Nothing is returned. | Tell Ivan with the `query_id`. |
+| `LOW_CONFIDENCE` | Matches had no rank above 0. | Rephrase. |
+| `MISSING_SOURCE_LOCATION`, `EVIDENCE_REQUIREMENT_UNMET` | A matched passage has no page, or its version has no label. | A data problem: tell Ivan with the `query_id`. |
+| `UNAPPROVED_SOURCE` | A version changed state between the search and the read. | Retry once. |
+| `OCR_REQUIRED` | The matched version is flagged as a scan. | No OCR path yet: tell Ivan. |
+| `EVIDENCE_TEXT_MISMATCH` | A stored passage no longer matches its hash or offsets. | Integrity problem: stop and tell Ivan with the `query_id`. |
+| `SCOPE_UNRESOLVED` | Your staff row has no organisation. | Should not happen; tell Ivan. |
+
+| HTTP error | Causes |
+|---|---|
+| 400 `INVALID_REQUEST` | A field above is missing, out of range, repeated or unknown. |
+| 401 `AUTH_FAILED` | Token missing or invalid. |
+| 403 `NOT_AUTHORISED` | Not active staff, or `evaluation` mode without `eventar_staff`. |
+| 503 `TRACE_UNAVAILABLE` | The trace could not be written, so no answer is returned. Check the stack; retry. |
+| 503 `DB_UNAVAILABLE`, 500 `DATABASE_ERROR` | Database unreachable, or an error the API does not map. Check the stack; retry once; then tell Ivan. |
 
 ## Forms
 

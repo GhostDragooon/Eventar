@@ -42,10 +42,12 @@ def quoted(values) -> str:
     return ",".join(f"'{uuid.UUID(str(v))}'" for v in values) or "'00000000-0000-0000-0000-000000000000'"
 
 
-def make_pdf() -> bytes:
+def make_pdf(extra: str | None = None) -> bytes:
+    """The fixture PDF; `extra` adds one line at the end of page 2."""
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=(595, 842))
-    for lines in PAGES:
+    pages = [PAGES[0], PAGES[1] + [extra], PAGES[2]] if extra else PAGES
+    for lines in pages:
         y = 780
         for line in lines:
             c.drawString(50, y, line)
