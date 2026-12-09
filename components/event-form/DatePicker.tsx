@@ -46,6 +46,12 @@ export function DatePicker({
   const gridRef = useRef<HTMLDivElement>(null);
   // A5: the day that holds the single tab stop and receives the arrow keys.
   const [focusDay, setFocusDay] = useState<Date | null>(null);
+  // A value set from outside the grid takes the tab stop back from the last focused day.
+  const [focusValue, setFocusValue] = useState(value);
+  if (focusValue !== value) {
+    setFocusValue(value);
+    setFocusDay(null);
+  }
 
   // Outside-click + Escape — not needed in inline mode.
   useEffect(() => {
@@ -191,7 +197,7 @@ export function DatePicker({
               const isSelected = selected && sameDay(cell, selected);
               const isToday = sameDay(cell, today);
               const anchor = focusDay ?? selected ?? today;
-              const tabStop = anchor.getMonth() === viewMonth.getMonth() ? sameDay(cell, anchor) : (!isOtherMonth && cell.getDate() === 1);
+              const tabStop = anchor.getMonth() === viewMonth.getMonth() && anchor.getFullYear() === viewMonth.getFullYear() ? sameDay(cell, anchor) : (!isOtherMonth && cell.getDate() === 1);
               return (
                 <button
                   key={i}
@@ -269,11 +275,6 @@ function formatDateLong(d: Date): string {
   });
 }
 
-/**
- * Returns 42 Date cells for a 6-row, 7-col grid covering the given month
- * plus the leading days from the previous month and trailing days from the
- * next month — matches the reference's filled rectangular grid.
- */
 // "Wednesday 2 December 2026": built from single parts, because the full en-GB pattern differs between ICU builds
 // (Node adds a comma after the weekday), and the server and the browser must render the same label.
 export function dayLabel(d: Date): string {
@@ -282,6 +283,11 @@ export function dayLabel(d: Date): string {
   return `${weekday} ${d.getDate()} ${month} ${d.getFullYear()}`;
 }
 
+/**
+ * Returns 42 Date cells for a 6-row, 7-col grid covering the given month
+ * plus the leading days from the previous month and trailing days from the
+ * next month — matches the reference's filled rectangular grid.
+ */
 function monthCells(viewMonth: Date): Date[] {
   const firstOfMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 1);
   // getDay(): 0=Sunday, 6=Saturday — matches the SU-first header order.

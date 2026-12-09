@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -37,6 +37,12 @@ export function ConfirmDialog({
 }) {
   const confirmRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  // base-ui keeps the popup mounted for its 200 ms close fade, and callers clear their props on close. Paint the
+  // content last shown while open, so the fading dialog does not go blank (review of 52d425c, Ivan's pick A).
+  const live = { title, body, confirmLabel, cancelLabel, tone };
+  const [kept, setKept] = useState(live);
+  if (open && (Object.keys(live) as (keyof typeof live)[]).some((k) => kept[k] !== live[k])) setKept(live);
+  const shown = open ? live : kept;
 
   return (
     <Dialog.Root
@@ -61,14 +67,14 @@ export function ConfirmDialog({
             className="relative w-full max-w-[26.25rem] origin-center rounded-card border border-outline-variant bg-popover p-lg shadow-xl transition-[opacity,scale] duration-200 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 motion-reduce:transition-none"
           >
             <Dialog.Title className="mb-xs text-title-lg font-semibold tracking-[-0.01em] text-on-surface">
-              {title}
+              {shown.title}
             </Dialog.Title>
             <Dialog.Description className="mb-lg font-body-md text-body-md text-on-surface-variant">
-              {body}
+              {shown.body}
             </Dialog.Description>
             <div className="flex justify-end gap-sm">
               <Button ref={cancelRef} type="button" variant="outline" onClick={onCancel} disabled={pending} className="px-lg">
-                {cancelLabel}
+                {shown.cancelLabel}
               </Button>
               <Button
                 ref={confirmRef}
@@ -76,9 +82,9 @@ export function ConfirmDialog({
                 onClick={onConfirm}
                 disabled={confirmDisabled}
                 pending={pending}
-                className={cn('px-lg', tone === 'danger' && 'bg-error text-on-error hover:bg-error/90')}
+                className={cn('px-lg', shown.tone === 'danger' && 'bg-error text-on-error hover:bg-error/90')}
               >
-                {confirmLabel}
+                {shown.confirmLabel}
               </Button>
             </div>
           </Dialog.Popup>

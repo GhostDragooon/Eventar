@@ -142,4 +142,33 @@ describe('ConfirmDialog', () => {
     await act(async () => rerender(<ConfirmDialog {...baseProps} open={false} />));
     await vi.waitFor(() => expect(locked()).toBe(false));
   });
+  // Review of 52d425c (Ivan's pick A, 2026-12-09): base-ui keeps the popup mounted for the 200 ms close fade, and
+  // callers clear their props on close, so the fading dialog showed a blank title and a blank button (live, Chrome).
+  it('keeps the last content while the dialog fades out after the caller clears its props', () => {
+    // jsdom has no getAnimations, so base-ui unmounts at once. A close animation that never ends holds the popup
+    // mounted, as Chrome does for 200 ms.
+    const proto = Element.prototype as { getAnimations?: () => Animation[] };
+    const original = proto.getAnimations;
+    proto.getAnimations = () => [{ finished: new Promise<Animation>(() => {}) } as unknown as Animation];
+    try {
+      const { rerender } = render(<ConfirmDialog {...baseProps} tone="danger" cancelLabel="Keep events" />);
+      rerender(<ConfirmDialog {...baseProps} open={false} title="" body="" confirmLabel="" tone="primary" />);
+      const dialog = screen.queryByRole('dialog', { hidden: true });
+      expect(dialog).not.toBeNull();
+      expect(dialog).toHaveTextContent('Delete 3 events?');
+      expect(dialog).toHaveTextContent('They move to the Deleted bucket.');
+      expect(screen.getByRole('button', { name: 'Keep events', hidden: true })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Delete 3 events', hidden: true })).toHaveClass('bg-error');
+    } finally {
+      if (original) proto.getAnimations = original;
+      else delete proto.getAnimations;
+    }
+  });
+
+  it('shows new content when it opens again', () => {
+    const { rerender } = render(<ConfirmDialog {...baseProps} />);
+    rerender(<ConfirmDialog {...baseProps} open={false} title="" />);
+    rerender(<ConfirmDialog {...baseProps} title="Cancel 2 events?" />);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Cancel 2 events?');
+  });
 });

@@ -53,4 +53,25 @@ describe('DatePicker keyboard and labels', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(trigger).toHaveFocus();
   });
+  // Review of 52d425c (Ivan's pick, 2026-12-09): the stop day matched on the month only, so the same month one year
+  // away had no stop at all (0 of 42, live on /events/new at December 2027).
+  it('keeps one tab stop when the view is the same month one year later', () => {
+    render(<DatePicker value="2026-12-02" onChange={() => {}} inline />);
+    for (let i = 0; i < 12; i++) fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    const stops = dayButtons().filter((b) => b.tabIndex === 0);
+    expect(stops).toHaveLength(1);
+    expect(stops[0]).toHaveAccessibleName('Wednesday 1 December 2027');
+  });
+
+  it('moves the tab stop to a value set from outside the grid', async () => {
+    const { rerender } = render(<DatePicker value="2026-12-02" onChange={() => {}} inline />);
+    const start = screen.getByRole('button', { name: 'Wednesday 2 December 2026' });
+    start.focus();
+    fireEvent.keyDown(start, { key: 'ArrowRight' });
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Thursday 3 December 2026' })).toHaveFocus());
+    rerender(<DatePicker value="2026-12-20" onChange={() => {}} inline />);
+    const stops = dayButtons().filter((b) => b.tabIndex === 0);
+    expect(stops).toHaveLength(1);
+    expect(stops[0]).toHaveAccessibleName('Sunday 20 December 2026');
+  });
 });
