@@ -1,6 +1,7 @@
 """Environment, read once at import. Never reads .env.local."""
 
 import os
+from pathlib import Path
 from urllib.parse import urlparse
 
 
@@ -28,3 +29,7 @@ elif _url.hostname != "127.0.0.1":
         "SUPABASE_URL host must be 127.0.0.1 (not localhost: the token issuer is "
         "http://127.0.0.1:54321/auth/v1). Set RAG_ENV=production for any other host."
     )
+
+# B9-S3-C file store: <RAG_STORE_DIR>/<sha256>.pdf. Read at call time by store.py, so tests can monkeypatch it.
+REPO_ROOT = Path(__file__).resolve().parents[4]
+RAG_STORE_DIR = Path(os.environ.get("RAG_STORE_DIR", str(REPO_ROOT / "scratch-demo" / "rag-store")))

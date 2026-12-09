@@ -3,7 +3,7 @@ import logging
 import pytest
 from fastapi.testclient import TestClient
 
-from rag_api import main
+from rag_api import api
 from rag_api.auth.membership import AuthUnavailable, NotAuthorised
 from rag_api.main import app
 
@@ -34,7 +34,7 @@ def test_invalid_token_is_401_with_challenge():
 
 
 def test_key_fetch_outage_is_503(monkeypatch, caplog):
-    monkeypatch.setattr(main, "verify_token", raiser(AuthUnavailable("JWKS_UNAVAILABLE")))
+    monkeypatch.setattr(api, "verify_token", raiser(AuthUnavailable("JWKS_UNAVAILABLE")))
     with caplog.at_level(logging.WARNING, logger="rag_api"):
         r = client.get("/whoami", headers=auth())
     assert r.status_code == 503 and r.json() == {"error": "AUTH_UNAVAILABLE"}
@@ -42,15 +42,15 @@ def test_key_fetch_outage_is_503(monkeypatch, caplog):
 
 
 def test_staff_lookup_outage_is_503(monkeypatch):
-    monkeypatch.setattr(main, "verify_token", lambda _t: {"sub": "u1", "email": "a@b.c"})
-    monkeypatch.setattr(main, "resolve_staff", raiser(AuthUnavailable("STAFF_LOOKUP_500")))
+    monkeypatch.setattr(api, "verify_token", lambda _t: {"sub": "u1", "email": "a@b.c"})
+    monkeypatch.setattr(api, "resolve_staff", raiser(AuthUnavailable("STAFF_LOOKUP_500")))
     r = client.get("/whoami", headers=auth())
     assert r.status_code == 503 and r.json() == {"error": "AUTH_UNAVAILABLE"}
 
 
 def test_not_staff_is_403(monkeypatch):
-    monkeypatch.setattr(main, "verify_token", lambda _t: {"sub": "u1", "email": "a@b.c"})
-    monkeypatch.setattr(main, "resolve_staff", raiser(NotAuthorised("NOT_ONE_STAFF_ROW")))
+    monkeypatch.setattr(api, "verify_token", lambda _t: {"sub": "u1", "email": "a@b.c"})
+    monkeypatch.setattr(api, "resolve_staff", raiser(NotAuthorised("NOT_ONE_STAFF_ROW")))
     r = client.get("/whoami", headers=auth())
     assert r.status_code == 403 and r.json() == {"error": "NOT_AUTHORISED"}
 

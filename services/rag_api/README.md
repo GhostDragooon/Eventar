@@ -1,6 +1,6 @@
 # rag-api
 
-Staff-only retrieval service (B9). Stage 1 has only `/health` and `/whoami`. Synchronous, HTTP-only to Supabase.
+Staff-only retrieval service (B9). Routes: `/health`, `/whoami`, and the document and ingestion routes (Stage 3, section below). Synchronous, HTTP-only to Supabase.
 
 ## Prerequisites
 
@@ -24,7 +24,7 @@ The service never reads `.env.local`. All three variables are required and the s
 ## Tests
 
 - Unit only: `uv run pytest -q -m "not integration"`.
-- Full run: export the three variables as above, then `uv run pytest -q`. The integration test needs the stack, writes `b9s1b-*` fixtures and deletes them.
+- Full run: export the three variables as above, then `uv run pytest -q`. The integration test needs the stack, write `b9s1b-*`, `b9f2a-*` and `B9S3C-*` fixtures and delete them.
 
 ## Endpoints
 
@@ -37,6 +37,58 @@ The service never reads `.env.local`. All three variables are required and the s
 | `GET /whoami` | 503 | `{"error":"AUTH_UNAVAILABLE"}` | Signing keys or staff lookup could not be reached. Check the Supabase stack, then retry. |
 
 `/health` reports liveness only, not whether Supabase is reachable. `/docs`, `/redoc` and `/openapi.json` are off on purpose (404).
+
+## Documents and ingestion (Stage 3)
+
+Staff register an official PDF, approve it, queue it, and run the worker, which parses and chunks it. Every call needs `Authorization: Bearer <token>` of a signed-in staff user (how to get one: the `RAG_STAFF_JWT` paragraph in "Forms" below). Every call except `GET /processing_jobs/{id}` needs the `eventar_staff` role (403 `NOT_AUTHORISED` otherwise). Error bodies are `{"error":"<CODE>"}`.
+
+Order:
+1. **Register** the file. The body is the raw PDF, not a form upload:
+
+       curl -sS -X POST "http://127.0.0.1:8000/documents?filename=HKCP_Guide.pdf&body_short_name=HKCP&family=body_rule_source&declared_version=2026-2028" \
+         -H "Authorization: Bearer $RAG_STAFF_JWT" -H "Content-Type: application/pdf" --data-binary @HKCP_Guide.pdf
+
+   `effective_from=YYYY-MM-DD` is optional. `family` is `body_rule_source` or `accreditation_letter`. Keep `document_version_id`. 201 = new version; 200 = this file and label were already registered (same ids; the filename and date are not updated).
+2. **Approve:** `POST /document_versions/<version id>/approve` with JSON `{"approval_basis":"<why>"}`.
+3. **Queue:** `POST /documents/<version id>/processing_jobs`. 202 with `job_id` and `status_url`.
+4. **Run the worker** (same three variables as the service, and the same `RAG_STORE_DIR`):
+
+       PYTHONPATH=src uv run python -m rag_api.worker.ingest --once --version <version id>
+
+   Without `--once` it loops, polling every 5 s. Each pass prints one JSON line on stderr: `{"code":"no_job"}`, or `{"job_id":…,"status":…,"error_code":…}` when a job ends. Exit 0: a claim was attempted (read the line); 1: bad arguments or missing variables; 3: database error at claim (run `supabase status`, start the stack, retry).
+5. **Check:** `GET /processing_jobs/<job id>`. `indexed` means searchable.
+
+Files: the API stores each PDF as `<RAG_STORE_DIR>/<sha256>.pdf`. The default is `<repo>/scratch-demo/rag-store/` (gitignored). The API and the worker must see the same folder.
+
+Re-running and fixing:
+- Queuing again with no `Idempotency-Key` header returns the same job, whatever its state. A 202 with a finished status means the job already ran. For a failed or cancelled job use `POST /processing_jobs/<id>/retry`. To process an `indexed` version again, send a new `Idempotency-Key` header.
+- `POST /processing_jobs/<id>/cancel`: a queued job is cancelled at once; a running one stops at its next step.
+- Retry and cancel on a job in the wrong state give 409 `JOB_STATE`: GET the job to see its state. 409 `JOB_ALREADY_ACTIVE`: another job for this version is queued or running.
+- A job that failed with a retriable code goes back to `queued` with `next_attempt_at` in the future; a `--once` run before then prints `no_job`.
+- Lost a version id? Register the same file and label again (200 returns it).
+
+| Route error | Causes |
+|---|---|
+| 400 `INVALID_FILE` | Body empty, not a PDF (`%PDF-`), over 25 MiB (refused before the token check when `Content-Length` says so), or sent as a form upload (`curl -F`): use `--data-binary`. |
+| 400 `INVALID_REQUEST` | Missing parameter, filename not ending `.pdf`, blank version label, bad date or family, malformed id, blank `approval_basis`, an `Idempotency-Key` already used for another version. |
+| 400 `UNKNOWN_BODY` | `body_short_name` matches no body, or more than one. It is exact and case-sensitive. |
+| 404 `NOT_FOUND` | No such version or job (or not visible to you). |
+| 409 `FAMILY_MISMATCH`, `BODY_MISMATCH` | This file is already registered with another family or body. Check the file. |
+| 409 `VERSION_MISMATCH` | This label is already registered with another `effective_from`. Use another label or stop and tell Ivan. |
+| 409 `NOT_APPROVED` | Approve the version first. |
+| 500 `STORE_ERROR` | The file could not be written to `RAG_STORE_DIR` (disk full, no permission, or a damaged stored copy). Check the folder; tell Ivan. |
+| 503 `DB_UNAVAILABLE`, 500 `DATABASE_ERROR` | Database unreachable, or an error the API does not map. Check the stack; retry once; then tell Ivan. |
+
+| Job `error_code` | Meaning | Action |
+|---|---|---|
+| `SOURCE_MISSING` | The worker cannot find the stored file. | Check that the API and worker use the same `RAG_STORE_DIR`; register the same file again; retry. |
+| `SOURCE_HASH_MISMATCH` | The stored file changed. | Register the original file again; retry. |
+| `PARSE_ERROR` | pypdf cannot read the file, or it is encrypted. | Get an unprotected copy from the publisher. Retrying the same file fails the same way. |
+| `QC_NO_TEXT`, `QC_OCR_REQUIRED` | No text, or more than half the pages are empty (a scan). | No OCR path yet: stop and tell Ivan. |
+| `QC_CHUNK_INVARIANT` | Chunking broke its own check. | A bug: tell Ivan with the job id. |
+| `DB_UNAVAILABLE` | The database dropped mid-job. | Requeued automatically; run the worker again after `next_attempt_at`. |
+| `INTERNAL_ERROR` | Any other failure. The worker's stderr line names the exception type. | Tell Ivan with the job id and that line. |
+| `LEASE_EXPIRED` | A worker stopped mid-job. | Requeued automatically; run the worker again. |
 
 ## Forms
 

@@ -33,6 +33,7 @@ FORMS = {
     "gates/gate_x.py": "from .. import privileged\n",
     "routers/retrieve_two.py": 'import importlib\nimportlib.import_module("rag_api.privileged.client")\n',
     "routers/retriever.py": '__import__("rag_api.privileged")\n',
+    "api.py": "from rag_api.privileged.client import privileged_client\n",
 }
 
 

@@ -7,7 +7,8 @@ _PRIV = "rag_api.privileged"
 def _restricted(rel: Path) -> bool:
     dirs, name = rel.parts[:-1], rel.name
     return (
-        ("routers" in dirs and name.startswith("retriev"))
+        rel.as_posix() == "api.py"
+        or ("routers" in dirs and name.startswith("retriev"))
         or "retrievers" in dirs
         or "user_scoped" in dirs
         or name.startswith("gate")
