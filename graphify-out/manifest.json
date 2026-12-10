@@ -7375,8 +7375,8 @@
     "semantic_hash": ""
   },
   "docs/plans/PROJECT_STATE.md": {
-    "mtime": 1796828472.585757,
-    "ast_hash": "925ec69b3d5fa0eb9eab40e252b1cf6b",
+    "mtime": 1796880676.646625,
+    "ast_hash": "c96366462c47c525b69e30c6499fe3d2",
     "semantic_hash": ""
   },
   "docs/plans/STAGES.md": {
@@ -10650,13 +10650,18 @@
     "semantic_hash": ""
   },
   "docs/plans/handoff_20261209-b9-f4b.md": {
-    "mtime": 1796880550.1987917,
-    "ast_hash": "fa594cf87d71b0c2d762ea2b900c3069",
+    "mtime": 1796880576.3744233,
+    "ast_hash": "e0fc352f0f04ae81007e3523f9daa4c5",
     "semantic_hash": ""
   },
   "docs/plans/rag/B9-F4-B.md": {
     "mtime": 1796828327.8071833,
     "ast_hash": "04454995006fae070f3032c3fb8d8c50",
+    "semantic_hash": ""
+  },
+  "docs/plans/handoff_20261210-event-form-three-steps.md": {
+    "mtime": 1796880666.7446043,
+    "ast_hash": "baa6d64437b4e5288b3842d5d0665e96",
     "semantic_hash": ""
   }
 }

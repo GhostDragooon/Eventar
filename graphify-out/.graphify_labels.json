@@ -4346,6 +4346,7 @@
   "4344": "rag-evaluation-cases-seed.md",
   "4345": "__init__.py",
   "4346": "registration_contact_edit.rls.test.ts",
+  "4347": "load_cases.py",
   "4348": "handoff_20261011-consolidated.md",
   "4349": "registrationWindow",
   "4350": "page.test.tsx",
@@ -4372,12 +4373,13 @@
   "4371": "7.2 SQL cards (`sql`; one at a time, in this order)",
   "4372": "doorRateLimit.test.ts",
   "4373": "retire_db",
+  "4374": "ManageRedirect",
   "4375": "RegistrationCloseEditor.tsx",
   "4376": "FileSubmissionStatus.tsx",
   "4377": "handoff_20261011-consolidated.md",
+  "4378": "auth_email_confirmed.rls.test.ts",
   "4379": "ManageRedirect",
   "4380": "rag_audited_table_writes.rls.test.ts",
   "4381": "countBySlugMulti.ts",
-  "4382": ".__init__",
-  "4384": "event_id"
+  "4382": ".__init__"
 }
