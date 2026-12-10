@@ -87,7 +87,7 @@ export function SiteNav({
       </div>
     <nav
       aria-label="Primary"
-      className={`glass-nav z-[5] flex items-center justify-between gap-md rounded-full py-sm pl-md pr-sm max-sm:gap-0 max-sm:pl-sm max-sm:fixed max-sm:inset-x-0 max-sm:bottom-[calc(0.625rem+env(safe-area-inset-bottom))] max-sm:justify-evenly sm:sticky sm:top-[0.625rem] ${className}`}
+      className={`glass-nav z-[5] flex items-center justify-between gap-md rounded-xl py-sm pl-md pr-sm max-sm:gap-0 max-sm:pl-sm max-sm:fixed max-sm:inset-x-0 max-sm:bottom-[calc(0.625rem+env(safe-area-inset-bottom))] max-sm:justify-evenly sm:sticky sm:top-[0.625rem] ${className}`}
     >
       <div className="hidden shrink-0 sm:block">
         <BrandMark href={brandHref} hideWordmarkOnPhone />

@@ -852,8 +852,9 @@ html {
      one — so the nav lost its blur entirely and page content read straight
      through the labels. Harmless when this class was landing-only; it now
      backs all four shells. */
-  -webkit-backdrop-filter: blur(30px) saturate(2.2);
-  backdrop-filter: blur(30px) saturate(2.2);
+  /* Saturation +70% (Ivan's pick, 2026-12-11): 2.2 to 3.74, so colour behind the nav comes through stronger. */
+  -webkit-backdrop-filter: blur(30px) saturate(3.74);
+  backdrop-filter: blur(30px) saturate(3.74);
   border: 1px solid rgba(255, 255, 255, 0.75);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.85) inset,
@@ -961,8 +962,8 @@ html {
 }
 :root.dark .glass-nav {
   background: linear-gradient(177deg in oklch, rgba(40, 44, 54, 0.34), rgba(18, 18, 20, 0.05));
-  -webkit-backdrop-filter: blur(30px) saturate(1.9);
-  backdrop-filter: blur(30px) saturate(1.9);
+  -webkit-backdrop-filter: blur(30px) saturate(3.23);
+  backdrop-filter: blur(30px) saturate(3.23);
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.12) inset,
@@ -981,8 +982,8 @@ html {
   }
   :root:not(.light) .glass-nav {
     background: linear-gradient(177deg in oklch, rgba(40, 44, 54, 0.34), rgba(18, 18, 20, 0.05));
-    -webkit-backdrop-filter: blur(30px) saturate(1.9);
-    backdrop-filter: blur(30px) saturate(1.9);
+    -webkit-backdrop-filter: blur(30px) saturate(3.23);
+    backdrop-filter: blur(30px) saturate(3.23);
     border: 1px solid rgba(255, 255, 255, 0.16);
     box-shadow:
       0 1px 0 rgba(255, 255, 255, 0.12) inset,
