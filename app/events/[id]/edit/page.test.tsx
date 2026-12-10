@@ -72,7 +72,7 @@ import { DraftSavedBanner } from '@/components/event-form/DraftSavedBanner';
 import { Breadcrumbs } from '@/components/navigation/Breadcrumbs';
 import { CpdAccreditationSection } from '@/components/details/CpdAccreditationSection';
 import { MultiBodyAccreditationWizard } from '@/components/details/MultiBodyAccreditationWizard';
-import StaffEventEditPage from './page';
+import StaffEventEditPage, { generateMetadata } from './page';
 import { NOT_EVENT_WRITER, eventWriteRefusal } from '@/lib/lifecycle/eventLifecycle';
 
 // The page is an async server component; calling it yields the element tree without
@@ -262,6 +262,9 @@ describe('a published or cancelled event says what is locked and what can still 
     // multi-body wizard are closed even for an admin.
     expect(text).toContain('This event is cancelled. Its details can no longer be changed.');
     expect(text).not.toContain('Details are locked after publishing');
+    // Ivan's pick 2B, 2026-12-10: the line sits under the title, once, so the reason comes before the read-only cards.
+    expect(textOf(findAll(tree, 'header')[0])).toContain('This event is cancelled. Its details can no longer be changed.');
+    expect(text.split('This event is cancelled. Its details').length - 1).toBe(1);
     expect(findAll(tree, CpdAccreditationSection)[0].props).toMatchObject({ cancelled: true });
     expect(findAll(tree, MultiBodyAccreditationWizard)[0].props).toMatchObject({ canSetAccreditation: false });
     // Ivan's pick 1B, 2026-12-10: nothing on the page can change, so the crumb says View.
@@ -435,5 +438,22 @@ describe('draft edit page says what the accreditation Save covers', () => {
 
   it.each(['organiser_member', 'body_admin', 'auditor'] as const)('%s: no line, the card has no live Save for this role', async (role) => {
     expect(textOf(await draftTree(role))).not.toMatch(line);
+  });
+});
+
+// Ivan's pick 1B, 2026-12-10: the browser tab says what the breadcrumb says, so the tab and a screen reader agree with the page.
+describe('the tab title follows the breadcrumb', () => {
+  afterEach(() => { eventRow.status = 'draft'; });
+  it.each([
+    ['organiser_admin', 'draft', 'Edit event'],
+    ['organiser_admin', 'published', 'Edit event'],
+    ['organiser_admin', 'cancelled', 'View event'],
+    ['auditor', 'draft', 'View event'],
+  ] as const)('%s on a %s event: %s', async (role, status, title) => {
+    mockRole = role;
+    eventRow.status = status;
+    const meta = await generateMetadata({ params: Promise.resolve({ id: 'event-1' }) });
+    expect(meta.title).toBe(title);
+    expect(meta.robots).toEqual({ index: false, follow: false });
   });
 });

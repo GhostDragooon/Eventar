@@ -264,5 +264,8 @@ describe('/events/[id]/details: a cancelled event', () => {
     expect(findAll(out.tree, MultiBodyAccreditationWizard)[0].props).toMatchObject({ canSetAccreditation: !cancelled });
     // Ivan's pick 1B, 2026-12-10: the toolbar says View, as it does for an event this account may not change.
     expect(findAll(out.tree, 'ActionToolbar')[0].props).toMatchObject({ writable: !cancelled });
+    // Ivan's pick 3B, 2026-12-10: a cancelled event will have no analytics, so the "after the event" button goes.
+    const bar = findAll(out.tree, 'ActionToolbar')[0] as unknown as { type: (p: unknown) => unknown; props: unknown };
+    expect(textOf(bar.type(bar.props)).includes('Analytics (after the event)')).toBe(!cancelled);
   });
 });

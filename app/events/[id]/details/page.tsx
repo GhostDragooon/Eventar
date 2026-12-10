@@ -664,7 +664,8 @@ function ActionToolbar({ eventId, lifecycle, writable = true }: { eventId: strin
         <Link href={`/events/${eventId}/analytics`} className={outline}>
           <Icon name="insights" className="text-[calc(1rem*var(--text-scale))]" />Analytics
         </Link>
-      ) : (
+      ) : lifecycle !== 'cancelled' && (
+        // Ivan's pick 3B, 2026-12-10: a cancelled event will have no analytics, so the "after the event" button goes.
         <span className={`${base} border-disabled-line text-disabled-ink cursor-not-allowed`}>
           <Icon name="insights" className="text-[calc(1rem*var(--text-scale))]" />Analytics (after the event)
         </span>

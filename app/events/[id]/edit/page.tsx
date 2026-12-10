@@ -28,10 +28,27 @@ import NewEventForm, {
 import type { BlockKind, TopicDraft } from '@/components/event-form/AgendaSection';
 import { Icon } from '@/components/ui/Icon';
 
-export const metadata = {
-  title: 'Edit event',
-  robots: { index: false, follow: false },
-};
+// Ivan's pick 1B, 2026-12-10: the tab title follows the breadcrumb, so a cancelled event, or a role that cannot
+// change it, reads "View event" in the tab and to a screen reader as well.
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const robots = { index: false, follow: false };
+  try {
+    const staff = await requireStaff();
+    const { id } = await params;
+    // The one read where the swallow is correct: the title is decoration. The page's own reads below are not
+    // swallowed and surface a real outage, a missing event or a signed-out visitor.
+    // eslint-disable-next-line no-restricted-syntax -- see above: metadata is decoration
+    const { data: event } = await (await supabaseServer())
+      .from('events')
+      .select('status, created_by, organisation_id')
+      .eq('id', id)
+      .maybeSingle();
+    if (event && (event.status === 'cancelled' || !canWriteEvent(staff, event))) return { title: 'View event', robots };
+  } catch {
+    // Signed out or not staff: the page redirects; the title falls back.
+  }
+  return { title: 'Edit event', robots };
+}
 
 export default async function StaffEventEditPage({
   params,
@@ -229,6 +246,13 @@ export default async function StaffEventEditPage({
         <p className="font-body-lg text-body-lg text-on-surface-variant mt-sm">
           {formatInTz(event.start_time, event.timezone)} → {formatInTz(event.end_time, event.timezone)} ({event.timezone})
         </p>
+        {/* Ivan's pick 2B, 2026-12-10: the reason comes before the read-only cards, not under Venue. */}
+        {writable && cancelled && (
+          <p className="mt-sm flex items-center gap-xs font-body-md text-body-md text-on-surface-variant">
+            <Icon name="lock" className="text-[calc(1rem*var(--text-scale))]" />
+            This event is cancelled. Its details can no longer be changed.
+          </p>
+        )}
       </header>
 
       <div className="mb-lg">
@@ -390,11 +414,11 @@ export default async function StaffEventEditPage({
           )}
           {/* B10 (Ivan's pick, 2026-12-10): the accreditation clause went; its card, with its own Save, is directly
               above. A cancelled event offers neither link. */}
-          {writable && event.status !== 'draft' && (
+          {writable && event.status !== 'draft' && !cancelled && (
             <div className="space-y-xs font-body-md text-body-md text-on-surface-variant">
               <p className="flex items-center gap-xs">
                 <Icon name="lock" className="text-[calc(1rem*var(--text-scale))]" />
-                {cancelled ? 'This event is cancelled. Its details can no longer be changed.' : 'Details are locked after publishing.'}
+                Details are locked after publishing.
               </p>
               {event.status === 'published' && (
                 <ul role="list" className="space-y-xs">
