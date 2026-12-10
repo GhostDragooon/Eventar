@@ -175,6 +175,8 @@ Estimated pre-work effort: **1 day of Ivan-time** (all decisions + a few CLI che
 
 ## Stage 4 — embedding + hybrid retrieval
 
+> **R5 (2026-12-10):** cards in "Revision R5". The migration name below is replaced by four migrations (one per index), and there is no worker embedding stage in Stage 4.
+
 **Goal**: candidate embedding index + vector retrieval + RRF fusion + activation flow + rollback proof.
 
 **Deliverables**:
@@ -1811,6 +1813,422 @@ The staff token comes from a local password grant for a `B9S3E` fixture user. Af
 The S3-E hand-back also writes card F4 (R3.6), or states what blocks it.
 
 ---
+
+## Revision R5 — Stage 4 cards (2026-12-10)
+
+R5 writes the Stage 4 cards. It changes two things that R2.6 and the Stage 4 section fixed: the embedding tables come from one migration per index with a fixed index id (R5.1 item 2), and there is no worker `embedding` stage in Stage 4 (R5.2, "No worker stage"). Nothing in R3 or R4 changes.
+
+### R5.1 Rulings (Ivan, 2026-12-10)
+
+1. "pick up the RAG building": the Stage 4 go, cards first ("Cards, then your approval"), the same flow as R4.
+2. **One migration per embedding index** ("Migration per index"). Guideline §7.10 says the per-index table is "managed only by controlled migration code". The Stage 1 definer `rag_create_embedding_index` picks the index id at run time, so no migration could know its table name. Each Stage 4 migration therefore inserts its own `embedding_indexes` row with a fixed id, then creates `emb_<first 8 hex of the id>`, its grants, RLS and search function. `rag_create_embedding_index` stays and is not used in Stage 4.
+3. **No open assignment means lexical only** ("Lexical only"). A request whose families have no open index assignment runs the Stage 3 path unchanged, with `pipeline_versions.embedding_index` null.
+4. **Download go for both models** ("Yes, both models"):
+   - `BAAI/bge-m3` at revision `5617a9f61b028005a4858fdac845db406aefb181`: MIT, `pytorch_model.bin`, 2.27 GB, a pickle file, loaded with `weights_only` (torch 2.6 or later). `main` has no safetensors file.
+   - `Qwen/Qwen3-Embedding-0.6B` at revision `97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3`: Apache-2.0, `model.safetensors`, 1.19 GB.
+   - Python packages `sentence-transformers` and `torch` (CPU) go into a new dependency group `embed`. CI does not install it.
+   - Licences and sizes were read from the Hugging Face API on 2026-12-10. B9-S4-D confirms both against the model cards at the pinned revisions.
+5. **"Approve all"** (Ivan, 2026-12-10) on the R5 cards, R5.4 and the seven defaults: the mock index from its own migration; no worker embedding stage; the global assignment closed after the bake-off; gate step 8 accepted as never firing on hybrid until Stage 6; 503 instead of a silent fallback; CPU torch on Linux; weights-only download.
+
+### R5.2 Stage 4 constants and shared rules
+
+R4.2 holds for every card (paths, hashes, PostgREST error mapping, shared stack, gates). R5 adds:
+
+**`src/rag_api/versions.py`** gains `HYBRID_RETRIEVER_VERSION = "hybrid-rrf-v1"`. `RETRIEVER_VERSION` stays `"fts-v1"` and names the lexical-only path.
+
+**The three indexes** (B9-S4-A creates them; ids are fixed):
+
+| id | name | provider | model | embedding_version | table |
+|---|---|---|---|---|---|
+| `0b6e00f0-0000-4000-8000-000000000000` | `mock-hash-1024` | `test` | `mock/hash-1024` | `mock/hash-1024@1` | `emb_0b6e00f0` |
+| `0b6e0001-0000-4000-8000-000000000000` | `bge-m3@5617a9f6` | `local` | `BAAI/bge-m3` | `BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181` | `emb_0b6e0001` |
+| `0b6e0002-0000-4000-8000-000000000000` | `qwen3-embedding-0.6b@97b0c614` | `local` | `Qwen/Qwen3-Embedding-0.6B` | `Qwen/Qwen3-Embedding-0.6B@97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3` | `emb_0b6e0002` |
+
+All three: dimension 1024, `cosine`, `chunk_version = 'hier-v1+hk-regulator-v1'`, `index_method = 'none'`. The mock index is for tests only and is never assigned to `global_authority` (the `indexes assign` command refuses it, B9-S4-C).
+
+**Embedder registry** (`src/rag_api/embedders/__init__.py`, B9-S4-B), keyed by `embedding_version`:
+
+| embedding_version | loader | document prompt | query prompt |
+|---|---|---|---|
+| `mock/hash-1024@1` | `embedders.mock` | none | none |
+| `BAAI/bge-m3@5617a9f6…` | `SentenceTransformer("BAAI/bge-m3", revision=<sha>, device="cpu", local_files_only=True)` | none | none |
+| `Qwen/Qwen3-Embedding-0.6B@97b0c614…` | `SentenceTransformer("Qwen/Qwen3-Embedding-0.6B", revision=<sha>, device="cpu", local_files_only=True)` | none | `prompt_name="query"` |
+
+- `get(embedding_version) -> Embedder` is cached per process (`functools.cache`). `Embedder.embed_documents(texts) -> list[list[float]]` and `Embedder.embed_query(text) -> list[float]`.
+- Every vector is L2-normalised (`normalize_embeddings=True`) and has 1024 floats. A vector of another length raises `EmbedderError("EMBEDDER_UNAVAILABLE")`.
+- `sentence_transformers` is imported inside the loader, never at module top. An `embedding_version` missing from the registry, a missing package, or weights not in the local cache all raise `EmbedderError("EMBEDDER_UNAVAILABLE")`.
+- Batch size 16 for documents. Documents embed `chunks.text_for_embedding` (R2.6 header included). Queries embed the stripped request query.
+- B9-S4-D confirms that the Qwen model's `config_sentence_transformers.json` at the pinned revision defines prompt `query` and no `default_prompt_name`, and that bge-m3's defines no prompts. If either differs, it stops and reports. It does not adapt the code.
+
+**Mock embedder** (`src/rag_api/embedders/mock.py`). Tokens are `re.findall(r"[a-z0-9]+|[一-鿿]", text.lower())`. For each token, `h = hashlib.sha256(token.encode()).digest()`, `i = int.from_bytes(h[:4], "big") % 1024`, and `v[i] += 1.0 if h[4] % 2 == 0 else -1.0`. Then divide by the L2 norm. A text with no tokens gives the zero vector, unnormalised.
+
+**Zero query vector.** When the query vector's norm is 0, the vector leg is skipped: `vector_ranks` is `{}`, and fusion runs on the lexical leg alone. pgvector returns NaN for a cosine distance to the zero vector.
+
+**Fusion** (`src/rag_api/retrievers/fusion.py`): `rrf(legs: list[list[dict]], k=60, keep=100) -> list[dict]`. Each leg is a candidate list in its database order. A chunk's score is the sum, over the legs that hold it, of `1 / (60 + rank)`, where rank is its 1-based position in that leg. Sort by score descending, then chunk id ascending (as `str`). Keep the first 100. Each fused candidate carries the eligibility columns from its first leg that holds it, and `rank` becomes the fused score.
+
+Worked example: lexical `[A, B, C]`, vector `[B, D]`.
+- A = 1/61 = 0.016393
+- B = 1/62 + 1/61 = 0.032522
+- C = 1/63 = 0.015873
+- D = 1/62 = 0.016129
+
+Fused order: B, A, D, C.
+
+**Index resolution in `/retrieve`** (B9-S4-C). The router calls `rag_resolve_embedding_index(p_families, p_index_id)` with the caller's own token, after gate step 3:
+- No rows and no override: lexical only. `embedding_index` is null and `retriever` is `fts-v1`.
+- Rows for only some of the requested families, or rows naming more than one index: `GateFail("MIXED_INDEXES")`.
+- Otherwise, hybrid on that one index. `embedding_index` is the index `name` and `retriever` is `hybrid-rrf-v1`.
+- The storage table must match `^emb_[0-9a-f]{8}$`; otherwise `ApiError(500, "INDEX_MISCONFIGURED")`. The search function name is `"rag_vector_search_" + storage_table.removeprefix("emb_")`. It is never built from request input.
+- SQLSTATE `22023` from the resolver gives `ApiError(400, "INDEX_NOT_USABLE")`. `42501` keeps the R4.2 mapping (403 `NOT_AUTHORISED`).
+- `EmbedderError` gives `ApiError(503, "EMBEDDER_UNAVAILABLE")`. The API never falls back to lexical-only silently.
+
+**No worker stage in Stage 4.** Embeddings are written by the `embed build` command (B9-S4-B), not by the ingest worker. A version ingested after an index is assigned has no vectors until `embed build` runs again. Its chunks still reach results through the lexical leg, and `embed check` reports them as missing. The worker `embedding` stage and the widened processing identity wait for Stage 9. The R4 note in `20261208100000…` line 19 ("Stage 4 widens it") moves to Stage 9.
+
+**Command lines** (B9-S4-B and B9-S4-C). They follow `src/rag_api/worker/forms.py`:
+- They use its `session()` for the staff token and actor, require role `eventar_staff`, and write through `privileged_client()`.
+- `p_actor` is the session's `sub` and `p_actor_role` is `'eventar_staff'`.
+
+Exit codes:
+
+| Code | Meaning |
+|---|---|
+| 0 | ok |
+| 1 | invalid input, or the mock index named for `global_authority` |
+| 2 | not signed in or not `eventar_staff` |
+| 3 | not found (`P0002`, unknown index id) |
+| 4 | database unavailable |
+| 5 | wrong state (`22023` or `55000` from a definer, or an index status the command refuses) |
+| 6 | reconciliation failed (`embed check`) |
+| 7 | `EMBEDDER_UNAVAILABLE` |
+
+**Shared stack additions to R4.2.**
+- Fixture prefix `B9S4<letter>-<run>`.
+- Tests assign the mock index only to their own run's organisation (`organisation_private`). They never touch a `global_authority` assignment.
+- Before a test assigns the mock index, it brings the index to `approved` or `active` through `rag_set_embedding_index_status`, one step at a time from its current status. The helper is idempotent: it skips steps that are already done, and the index stays `active` across runs.
+- The teardown `psql` block (R4.2, step 2) gains one step before the `organisations` delete: delete `retrieval_index_assignments` where `organisation_id` is one of the run's organisations. The `emb_*` rows go with their chunks (`on delete cascade`). Audit rows stay.
+- `embed build` in a test always passes `--version` with the test's own version id.
+
+### R5.3 Stage map
+
+| Card | Lane | Needs | Content |
+|---|---|---|---|
+| **B9-S4-A** | sql | Stage 3 applied locally | four migrations: resolver, closing an assignment, trace v2, three index tables with search functions; grant tests |
+| **B9-S4-B** | python | S4-A applied | embedder registry, mock embedder, `embed fetch / build / check`, `embed` dependency group |
+| **B9-S4-C** | python | S4-B DONE | hybrid `/retrieve`, fusion, `indexes` command line, runner `--embedding-index` |
+| **B9-S4-D** | python + content | S4-C DONE | weights download, build both indexes, bake-off, winner activation, rollback backtest |
+
+All four run in order. **Every card reads R5.4 first; its items override the card text.**
+
+### R5.4 Corrections after the cold read (2026-12-10; they bind every Stage 4 card)
+
+Two read-only probes cold-read B9-S4-A to B9-S4-D against the code and found 44 points that needed a choice. Each item below fixes one or more of them. **Where an item and a card disagree, the item wins.** Verified by execution on 2026-12-10, inside `BEGIN … ROLLBACK`: PostgREST's insert conversion (`json_populate_recordset`) turns the string `"[1e-05,0.5,…]"` into a `vector(1024)`, and its RPC conversion (`json_to_record`) turns a JSON array into `real[]`.
+
+**Shared (all cards)**
+
+1. **Command lines.** Run as `PYTHONPATH=src uv run [--group embed] python -m rag_api.worker.<embed|indexes>` from `services/rag_api/`. Reuse from `forms.py`:
+   - `Exit` and `Parser`;
+   - `session()`, which returns `(actor, factory, token)`, and its role check, which requires `eventar_staff`.
+
+   Do not reuse `forms.Db`: it discards the SQLSTATE. Write a small `Db` on `postgrest.send` and `PgError`, as `ingest.Db` does (`ingest.py:53-71`). Writes go through `privileged_client()`. Each command passes `p_actor` and `p_actor_role='eventar_staff'` itself.
+2. **Exit codes (replaces the R5.2 table).** These extend the forms table, so `session()`'s codes keep their meaning.
+
+   | Code | Meaning |
+   |---|---|
+   | 0 | ok |
+   | 1 | invalid input, including the mock index named for `global_authority` and `--embedding-index` misuse |
+   | 2 | not signed in, not `eventar_staff`, or `42501` |
+   | 3 | any other database error: `23***`, `08***`, `53***`, a 5xx with no code, a transport error |
+   | 4 | auth service unavailable (from `session()`) |
+   | 5 | wrong state: `22023`, `55000` or `P0002` from a definer, or an index status the command refuses |
+   | 6 | reconciliation failed |
+   | 7 | embedder unavailable, or a download failed |
+   | 8 | not found: the command reads the `embedding_indexes` row by id first, or the `--version` row, and gets no row |
+
+   Any other exception prints `internal error: <ExceptionType>` and exits 9. Every command reads the index row before calling a definer, because the definers raise `22023`, not `P0002`, for an unknown id.
+3. **`EmbedderError`.** It has one attribute, `code`, always `"EMBEDDER_UNAVAILABLE"`. The loader turns `ImportError`, `OSError`, `ValueError` and a wrong vector length into it. Vectors are returned as `list[float]`, converted with `.tolist()`. `huggingface_hub` and `sentence_transformers` are imported only inside the functions that use them.
+4. **Paging.** Every PostgREST read that can pass 1,000 rows uses `order=id` (`order=chunk_id` on an `emb_*` table, which has no `id`), `limit=1000` and `offset` in a loop until a page is shorter than 1,000. That is the `MAX_ROWS` rule of `evaluation/tools/ingest_corpus.py:29`. A filter `id=in.(…)` or `chunk_id=in.(…)` carries at most 100 ids per request.
+5. **Mock index helper**, one copy in Python (`tests/helpers_stage4.py`) and one in TypeScript (inside `tests/rls/rag_stage4.rls.test.ts`).
+   - It walks the mock index through `building`, `evaluating`, `approved`, reading the status before each step and skipping steps already done.
+   - A `22023` on a step makes it read the status again, because a parallel run may have moved it. It goes on if the status is now at or beyond the target, and fails otherwise.
+   - It never moves the bge-m3 or Qwen index.
+6. **Shared-stack invariants.**
+   - Every Stage 3 and Stage 4 test assumes that no `global_authority` assignment is open. B9-S4-D ends with none open (item 19).
+   - Every Stage 4 fixture document is `global_authority`, under an accrediting body of the run's own organisation. That is what `register` already does (`tests/test_retrieve_integration.py:50-55`, `:127`).
+     - A `body_admin` sees only its own organisation's bodies (`20261117160000_rag_grants_rls.sql:18-24`).
+     - No Stage 4 test ever writes an `organisation_private` chunk into `emb_0b6e00f0`, so an `eventar_staff` evaluation query cannot meet `CROSS_ORG_CANDIDATE` there.
+     - Production-mode queries come from the run organisation's `body_admin`.
+   - A test that needs a trace field reads the trace row with local `psql`, by `query_id`.
+7. **Fixtures.** Python tests copy the builders from `tests/test_retrieve_integration.py`: `pdf(term)` at `:30`, the `ctx` fixture at `:36-75`, `register` at `:127`, `approve_and_ingest` at `:135`, and `teardown` at `:77`. Each run uses its own term, `B9S4<letter><run>`, so every source sha is unique. There is no S3-E fixture builder; that card text is wrong.
+8. **Known limit, accepted.** Gate step 8 (`rank > 0`) never fires on the hybrid path, because every fused score is above 0. The vector function has no similarity floor. Both are recorded and left for Stage 6 (R2.6, "Known limit of Stage 3"). The README row for `NO_ELIGIBLE_SOURCE` ("No passage matched any word") gains "(lexical-only path)".
+9. **Hashes.** `emb_*.content_sha256` is the chunk's `content_sha256`, the hash of `text`. Chunk rows are never updated: a re-ingest writes a new chunk set. So `text_for_embedding` cannot change under an existing row, and the hash check proves that a row belongs to the chunk it names.
+
+**B9-S4-A**
+
+10. **Files 3 and 4.** Only the comment lines may differ from the mock file. Replace its header comment with `-- Index <name> (<model> at <revision>), bake-off candidate (R5.1).` File 1 keeps the spec's four-file header.
+11. **Seed mirror.** Append to `supabase/seed.sql`, after the B9 block, for `emb_0b6e00f0`, `emb_0b6e0001` and `emb_0b6e0002`:
+    - `revoke all … from anon;`
+    - `revoke insert, update, delete … from authenticated;`
+    - `revoke update … from service_role;`
+
+    Placement, all inside the `-- B9 RAG.` block (`seed.sql:235-253`), because the check reads only the text between `-- B9 RAG.` and `-- B9 forms.`:
+    - add the three names to the existing `anon` statement and the existing `authenticated` statement;
+    - add a new statement after the existing `service_role` one: `revoke update on public.emb_0b6e00f0, public.emb_0b6e0001, public.emb_0b6e0002 from service_role;`. Do not add them to the existing `service_role` statement, which also revokes insert and delete.
+
+    In `tests/rls/rag_audited_table_writes.rls.test.ts`, inside `describe('seed.sql mirrors the migration grants')` (`:1287`), add one `it` per `emb_*` name. It asserts `has(stmt('anon'), t)` and `has(stmt('authenticated'), t)`, and that the block contains `revoke update on` … `public.<t>` … `from service_role`. Do not add the names to `ALL_TABLES`, which other tests in that file use. This amends the card's "do not change" line for that file, for this check only.
+12. **TypeScript test rules.**
+    - Fixture code: the `fixtureCode` helper (`tests/helpers/clients.ts:141`), prefix `B9S4A`.
+    - Two organisations. Organisation 1 has an `eventar_staff` and a `body_admin`; organisation 2 has a `body_admin`. Create them as `rag_stage3.rls.test.ts:96-115` creates its users, adding the `body_admin` rows.
+    - The document is built by raw SQL as in `rag_stage3.rls.test.ts:116-156`: `global_authority` under the HKCP body, as there, with `active_chunk_set_id` set, one parent chunk and one child chunk.
+    - The grant round-trip (insert, then delete) uses the parent chunk's id. The search test uses the child chunk and keeps its `emb_0b6e00f0` row until teardown, so the two never meet on the `chunk_id` key. It calls with `p_families = ['body_rule_source']` and asserts that the fixture chunk is the first row with `rank` `toBeCloseTo(1, 5)`.
+    - Teardown adds a `sqlSuperuserQuery` that deletes the run organisations' `retrieval_index_assignments`, before the organisations.
+    - Resolver tests use family `accreditation_letter`, which no card assigns to `global_authority`.
+      - Assign the mock index to organisation 1 for `accreditation_letter`. Organisation 1's `body_admin` gets 1 row and organisation 2's `body_admin` gets 0 rows: that is the isolation proof.
+      - Before the assignment, organisation 1 gets 0 rows.
+    - The override refusal uses a random uuid (`22023`), not the bge-m3 index.
+13. **The "Stage 4 widens it" note** is at line 19 of `20261208100000…`. That migration is applied, and no card edits it. R5.2 records the move to Stage 9.
+
+**B9-S4-B**
+
+14. **`embed` group, CPU torch.** Add to `pyproject.toml`:
+    - `[[tool.uv.index]] name = "pytorch-cpu", url = "https://download.pytorch.org/whl/cpu", explicit = true`
+    - `[tool.uv.sources] torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]`
+
+    Then run `uv add --group embed sentence-transformers "torch>=2.6"`. If the lock cannot resolve torch for Python 3.14, stop and report; do not narrow `requires-python`. Check `uv.lock`: no `nvidia-*` package.
+15. **`build` scope and output.**
+    - Chunks to embed: `chunk_version` equal to the index's `chunk_version`, every family, every review and lifecycle state.
+    - Insert batches of 64 rows with `Prefer: return=minimal,resolution=ignore-duplicates`, so a concurrent build is not an error.
+    - Exits:
+      - a `--version` with no row exits 8;
+      - a version with no active chunk set embeds 0 rows and exits 0;
+      - a failed follow-up check exits 6 and leaves the status unchanged.
+    - Output: `build` prints the `embedded …` line, then the `check` JSON line.
+16. **`fetch`.**
+    - It needs sign-in (it reads the index row).
+    - It downloads only the approved weights plus the small files. Pass `allow_patterns=["*.json", "*.txt", "*.model", "1_Pooling/*", <weights>]`, where `<weights>` is `"pytorch_model.bin"` for bge-m3 and `"model.safetensors"` for Qwen. The bge-m3 repo also holds `onnx/model.onnx_data` (2.27 GB), which is not approved.
+    - After the download it prints each file and its size, and fails with exit 7 if the total is more than 100 MB above the approved weight size.
+    - For the mock index it exits 0 with `nothing to fetch`.
+    - A download error exits 7.
+17. **Tests that kill the two S4-B mutants.**
+    - The integration test ingests two versions, V1 and V2, and builds with `--version V1`. It then asserts `check --version V2` exits 6 with `missing` equal to V2's child-chunk count.
+    - It re-ingests V1, so the old chunk set's `emb` rows are left stale. `rag_retry_processing_job` refuses an indexed job (`55000`), so the test enqueues again with a new `Idempotency-Key` header (`routers/documents.py:156-158`) and runs `ingest.main(["--once", "--version", V1])`. It asserts that `check --version V1` exits 6, then 0 after `build --version V1`. The stale rows do not count as `present`.
+
+**B9-S4-C**
+
+18. **Files and router details.** Added files: `src/rag_api/versions.py`, `README.md`, and `tests/test_retrieve_api.py`. In that test, add a resolver route returning `[]` to `happy()` and every other route set, and change the latency assertion at `:90` to `{"retrieve_ms", "embed_ms", "gate_ms"}`.
+    - **Pipeline versions.** The module constant `PIPELINE` stays as the lexical-only value. A request uses `dict(PIPELINE, embedding_index=<name>, retriever=HYBRID_RETRIEVER_VERSION)` on the hybrid path. A `MIXED_INDEXES` fail is traced with the module `PIPELINE`.
+    - **Database calls.** The resolver and `vector.search` go through `read()`, so they count in `db_ms`. `read()` turns every `PgError` into `db_error`, so the resolver is wrapped in a small function, passed to `read()`, that catches `PgError` with code `22023` itself and raises `ApiError(400, "INDEX_NOT_USABLE")`. Other codes re-raise and reach `db_error`.
+    - **Latency.** `embed_ms` is measured around `embed_query` alone. `gate_ms = total_ms - db_ms - embed_ms`.
+    - **Errors.** `INDEX_MISCONFIGURED`, `INDEX_NOT_USABLE` and `EMBEDDER_UNAVAILABLE` are HTTP errors with no trace row, like the Stage 3 database errors. The README sentence "Every call that reaches the gate writes one row" gains "(HTTP errors write none)".
+    - **Ranks.**
+      - `lexical_ranks` and `vector_ranks` cover each full leg, up to 100 each.
+      - `candidate_chunk_ids` and `fused_ranks` cover the kept fused list.
+      - On a zero query vector, the request stays hybrid: `retriever` is `hybrid-rrf-v1`, and the fused list is the lexical leg alone.
+    - **README.** Update the "Retrieval" section with:
+      - the new field;
+      - the 4 new codes;
+      - the evaluation-response keys;
+      - `uv run --group embed` for an API that serves an assigned index;
+      - the `indexes` commands.
+
+      Add one line in the Forms section: `suggest` answers `retrieve failed: HTTP 503 EMBEDDER_UNAVAILABLE` when an index is assigned and the API runs without the `embed` group.
+19. **`indexes status`.** `--to failed` and `--to retired` require `--yes`, because the definers have no way back. Without `--yes`, the command exits 1 with `this status cannot be undone; add --yes`.
+20. **Runner.**
+    - `--embedding-index` with `--validate-only`, with no `--pipeline`, or with `--pipeline stub` exits 1. The check runs before the `--validate-only` return.
+    - The id goes in as `run_live(cases, embedding_index_id=None)` and then to `LivePipeline(base_url, token, embedding_index_id=None)`.
+    - The `LivePipeline` timeout becomes 120 s.
+    - Before case 1 it sends one warm-up request (`{"query": "warm up", …}`) and ignores the result.
+    - It raises `ValueError` when a response's `embedding_index` (null included) differs from the first response's.
+    - The report stores the requested id as `pipeline_versions["requested_embedding_index_id"]` when one is set.
+
+**B9-S4-D**
+
+21. **Before step 3:**
+    - `indexes list` must show no open assignment. If one shows, stop and report.
+    - The runner's existing private-version check must pass. It refuses to run when indexed private `body_rule_source` versions are readable by the token.
+22. **Step 3 retry.** If `check` exits 6 because another session ingested or deleted fixtures between `build` and `check`, run `build` again, up to 3 times in all, then stop and report.
+23. **Step 4.**
+    - The baseline report must have no `embedding_index` key in `pipeline_versions`.
+    - Latency means come from local `psql` over `retrieval_traces`, filtered by `caller_id = <bake-off user>` and `created_at` between the run's start and end. Exclude the warm-up row (`redacted_query = 'warm up'`).
+24. **Step 7 backtest.**
+    - Take the lock `scratch-demo/locks/rag-global-assign.lock` (same pattern as `test-rls.lock`, R4.2) for the whole of step 7, and check `ListAgents` first. Stage 3 and Stage 4 suites and forms `suggest` must not run while a `global_authority` assignment is open. State this in the hand-back.
+    - Retrievals use `scripts/rag/query.sh` in production mode with the questions of `dev-0001` to `dev-0005`, as the bake-off `eventar_staff` user. That user's organisation must have no open `organisation_private` assignment (`indexes list`).
+    - Trace checks use local `psql`, filtered by `caller_id` and `created_at >= <group start>`, not "the 5 newest".
+    - **Final state (replaces step 7's last bullet):** after the backtest, `indexes close --family body_rule_source`. No `global_authority` assignment stays open. Local retrieval returns to lexical only, so the Stage 3 and Stage 4 suites and forms `suggest` keep working without the `embed` group. Both real indexes stay `active` with no open assignment. Turning hybrid on for staff is a separate go from Ivan.
+25. **Step 5 winner rule (unchanged).** It also reports `false_pass_rate` for the baseline and both indexes next to each other, because the gate cannot abstain on the hybrid path (item 8).
+
+#### B9-S4-A — index functions, three index tables, grant tests (`sql`)
+
+**Files.** Four migrations, copied from `docs/plans/rag/B9-S4-A-schema-spec.sql` with no design change:
+- `supabase/migrations/20261211100000_rag_stage4_index_functions.sql`: the spec from its top to the `FILE: 20261211110000` line.
+- `supabase/migrations/20261211110000_rag_emb_0b6e00f0_mock.sql`: the `FILE: 20261211110000` section, up to the `FILE 3 header row` comment.
+- `…120000_rag_emb_0b6e0001_bge_m3.sql` and `…130000_rag_emb_0b6e0002_qwen3.sql`: the mock file with each `0b6e00f0` replaced by `0b6e0001` or `0b6e0002`. Then replace the `values (…)` row and the audit payload's `'model'` value with the "FILE 3 header row" and "FILE 4 header row" given at the end of the spec.
+
+Proven 2026-12-10: all four files applied inside `BEGIN … ROLLBACK` on the local stack, with smoke results:
+- 3 tables, RLS on each;
+- `42501` for an `authenticated` insert, a `service_role` update and truncate, an `anon` select, and `service_role` executing the search;
+- a wrong vector length raises `expected 1024 dimensions`;
+- the resolver returns 0 rows with no assignment, 1 row for the assigned organisation and 0 for another organisation;
+- the override is refused for a `draft` index (`22023`) and for `body_admin` (`42501`);
+- closing an assignment writes `rag_index_assignment_closed`;
+- the old-argument trace call still works;
+- deleting a chunk removes its `emb_0b6e00f0` row;
+- after `ROLLBACK`, 0 `emb_` tables, 0 index rows and 0 new functions.
+
+If a later migration lands before these timestamps, rename to the next free timestamps and say so in the hand-back.
+
+**Test.** New file `tests/rls/rag_stage4.rls.test.ts`, following `tests/rls/rag_stage3.rls.test.ts` (users, organisations, teardown). One test per bullet:
+- For each of `emb_0b6e00f0`, `emb_0b6e0001` and `emb_0b6e0002`: `authenticated` insert gives `42501`, `anon` select gives `42501`, `service_role` update gives `42501`, `service_role` insert then delete round-trips. Use a chunk of a fixture version, and the vector `[1, 0, …, 0]`.
+- `rag_vector_search_0b6e00f0` as `eventar_staff` returns the fixture chunk with rank 1.0; `anon` and `service_role` get `42501`.
+- `rag_resolve_embedding_index`:
+  - no assignment gives 0 rows;
+  - after `rag_assign_retrieval_index('organisation_private', <run org>, 'body_rule_source', mock)` it gives one row, `storage_table = 'emb_0b6e00f0'`;
+  - a `body_admin` of a second run organisation gets 0 rows;
+  - an override as `body_admin` gives `42501`;
+  - an override naming `0b6e0001` while that index is `draft` gives `22023`.
+- `rag_close_retrieval_index_assignment` as `service_role` closes it; a second call gives `P0002`; `authenticated` gets `42501`.
+- `rag_record_retrieval_trace` stores `vector_ranks` and `fused_ranks`.
+
+Do not change `tests/rls/rag_audited_table_writes.rls.test.ts`. The `emb_*` tables are not audited, so Hard Rule 11 does not apply, as for `chunks`.
+
+**Gates.** `supabase migration up --local`; `pnpm test:rls` under the lock (R4.2). Report the counts. Check by query that `has_table_privilege('service_role','public.emb_0b6e0001','update')` is false. No TypeScript app code changes, so tsc, eslint and build are not run unless the test file needs them (tsc runs on the test file).
+
+#### B9-S4-B — embedders and the `embed` command line (`python`)
+
+**Files.**
+- `pyproject.toml`: new dependency group `embed`, made with `uv add --group embed sentence-transformers "torch>=2.6"`. Record the resolved versions in the hand-back. `uv.lock` is updated, and CI's `uv sync --frozen` must still pass without the group.
+- `src/rag_api/embedders/__init__.py`: registry, `get`, `Embedder` protocol, `EmbedderError` (R5.2).
+- `src/rag_api/embedders/mock.py`: R5.2 algorithm.
+- `src/rag_api/embedders/local.py`: the sentence-transformers loader (R5.2 table).
+- `src/rag_api/worker/embed.py`: the command line, run as `python -m rag_api.worker.embed`.
+- `tests/test_embedders.py` (unit) and `tests/test_embed_integration.py` (`integration` marker).
+
+**Commands.**
+- `fetch --index <uuid>`. This is the only command that uses the network.
+  - It reads the index row.
+  - For the mock index, it prints `nothing to fetch` and exits 0.
+  - Otherwise it calls `huggingface_hub.snapshot_download(repo_id=model, revision=<sha from embedding_version>)` and then loads the model once through `embedders.get` to prove offline loading works.
+- `build --index <uuid> [--version <uuid>]`.
+  - Index status `draft`: set `building` first (`rag_set_embedding_index_status`).
+  - `building`, `evaluating`, `approved` and `active` are filled as they are.
+  - `retired` and `failed` exit 5.
+  - Rows to embed: child chunks (`parent_chunk_id` not null) of every `document_versions` row with `active_chunk_set_id` not null, or only `--version`. Read the versions, then each version's chunks with `chunk_set_id=eq.<active_chunk_set_id>` and `parent_chunk_id=not.is.null`, then the ids already in the index table. Embed only the missing ones.
+  - Insert through PostgREST in batches of 64 rows: `{chunk_id, embedding, content_sha256}`.
+    - `embedding` is the string `"[" + ",".join(f"{x:.8g}" for x in v) + "]"`.
+    - `content_sha256` is the chunk's value as read (`\x…`).
+  - Then run `check` with the same arguments. If it passes and the status is `building`, set `evaluating`.
+  - Print one line: `embedded <n> chunks into <name>; status <status>`.
+- `check --index <uuid> [--version <uuid>]`.
+  - Print JSON `{"index": name, "expected": e, "present": p, "missing": m, "hash_mismatch": h}`.
+  - `expected` counts the child chunks of active chunk sets in scope; `present` counts those with a row; `missing = expected - present`; `hash_mismatch` counts rows whose `content_sha256` differs from the chunk's.
+  - Exit 0 when `missing = 0` and `hash_mismatch = 0`; otherwise exit 6.
+
+**Tests (unit).**
+- Mock: the same text gives the same vector; norm is 1.0 ± 1e-6; `"cpd points"` against itself gives cosine 1.0; `"alpha"` against `"beta"` gives a cosine whose absolute value is below 0.1; the empty text gives the zero vector.
+- Registry: an unknown version raises `EmbedderError`; importing `rag_api.embedders` does not import `sentence_transformers` (check `sys.modules`).
+- Argument parsing: exit 1 on a bad uuid.
+
+**Tests (integration).**
+- One run organisation, one ingested fixture PDF (reuse the S3-E fixture builder), the mock index.
+- `build --version` gives `missing 0`.
+- Delete one `emb_0b6e00f0` row by `service_role`: `check` exits 6 with `missing 1`. `build` refills it, and `check` exits 0.
+- A not-signed-in run exits 2.
+- Teardown per R5.2.
+
+**Gates.** `uv run pytest -q` on the local stack, and `uv run pytest -q -m "not integration"` without the `embed` group installed (`uv sync --frozen` first). Mutants, 3 or more: drop the normalisation; skip the `--version` filter; count `present` over every row instead of the active set. Each must fail a test.
+
+#### B9-S4-C — hybrid `/retrieve`, fusion, `indexes` command line (`python`)
+
+**Files.**
+- `src/rag_api/retrievers/fusion.py` (R5.2).
+- `src/rag_api/retrievers/vector.py`: `search(client, function_name, embedding, families) -> list[dict]`. It calls `/rest/v1/rpc/<function_name>` with `{"p_embedding": embedding, "p_families": families, "p_limit": 100}`.
+- `src/rag_api/routers/retrieve.py` (changed).
+- `src/rag_api/worker/indexes.py`, run as `python -m rag_api.worker.indexes`.
+- `evaluation/pipelines.py` and `evaluation/runner.py` (changed).
+- `tests/test_fusion.py`, `tests/test_retrieve_hybrid.py` (unit, fake client) and `tests/test_hybrid_integration.py`.
+
+**`/retrieve` changes.**
+1. Add `evaluation_embedding_index_id: UUID | None = None` to `RetrieveRequest`. A model validator gives 400 `INVALID_REQUEST` when it is set and `response_mode` is not `evaluation`.
+2. After `check_scope`, call the resolver (R5.2) with `p_index_id` set to the override or null. Then run the existing step 4 query.
+3. Lexical leg as today.
+4. Hybrid only:
+   - embed the query with the index's embedder (`embedders.get(embedding_version).embed_query`);
+   - skip the vector leg on a zero vector;
+   - otherwise run `vector.search`;
+   - then `candidates = fusion.rrf([lexical, vector])`.
+   Lexical only: `candidates` is the lexical list, as today.
+5. `check_candidates`, `pick` and `check_results` are unchanged. `pick` sorts by `-rank`, which is the fused score.
+6. `PIPELINE` becomes per request: a copy with `embedding_index` and `retriever` set (R5.2).
+7. Trace:
+   - `p_candidate_chunk_ids` is the fused order;
+   - `p_lexical_ranks` and `p_vector_ranks` map each chunk id to its 1-based leg position;
+   - `p_fused_ranks` maps each chunk id to its 1-based fused position (`{}` on the lexical-only path);
+   - `latency_by_stage` gains `embed_ms` (0 on the lexical-only path).
+8. The evaluation response gains `vector_ranks` and `fused_ranks`.
+
+**`indexes` commands.**
+- `list`: one line per index (`id name status model`), then each open assignment (`scope family organisation index-name since`).
+- `status --index <uuid> --to <status>`: calls `rag_set_embedding_index_status`.
+- `assign --index <uuid> --family <family> [--organisation <uuid>]`:
+  - scope is `organisation_private` with `--organisation`, otherwise `global_authority`;
+  - the mock index with `global_authority` exits 1;
+  - it reads the current open assignment first and prints `assigned <name> to <scope> <family>; previous <name or none>`;
+  - a rollback is `assign` with the previous index.
+- `close --family <family> [--organisation <uuid>]`: calls `rag_close_retrieval_index_assignment` and prints `closed <scope> <family>; now lexical only`.
+
+**Runner.** `--embedding-index <uuid>` is allowed only with `--pipeline live`; otherwise it exits 1. `LivePipeline(base_url, token, embedding_index_id=None)` sends `evaluation_embedding_index_id` when it is set. The report's `pipeline_versions` already records `embedding_index`.
+
+**Tests (unit).**
+- RRF worked example (R5.2); tie on score broken by chunk id; a chunk in one leg only; `keep=100` cuts at 100.
+- Router with a fake client:
+  - no resolver rows gives lexical only, with `embedding_index` null;
+  - rows for one of two families gives `MIXED_INDEXES`;
+  - two different index ids give `MIXED_INDEXES`;
+  - a bad `storage_table` gives 500 `INDEX_MISCONFIGURED`;
+  - `22023` from the resolver gives 400 `INDEX_NOT_USABLE`;
+  - `EmbedderError` gives 503;
+  - an override in production mode gives 400;
+  - a zero query vector gives an empty `vector_ranks` and still passes.
+
+**Tests (integration).** One run organisation with a `body_admin` and an `eventar_staff`, one ingested approved fixture version, mock index built with `--version` and assigned to the run organisation.
+- `/retrieve` returns `pipeline_versions.embedding_index = "mock-hash-1024"` and `retriever = "hybrid-rrf-v1"`, and the trace row has non-empty `vector_ranks` and `fused_ranks`.
+- The query `the and of` passes through the vector leg alone, with an empty `lexical_ranks`. The `english` configuration drops all three words as stop words, so the lexical leg is empty, while the mock embedder keeps them.
+- `indexes close` brings the next response back to `embedding_index` null.
+- The evaluation override from `eventar_staff` works with no assignment.
+
+**Gates.** pytest on the local stack, plus the CI command. Mutants, 3 or more: RRF `k=0`; ties broken by chunk id descending; the override allowed in production mode. Each must fail a test.
+
+#### B9-S4-D — bake-off, activation, rollback backtest (`python` + `content`)
+
+Needs: S4-C DONE, the local corpus ingested (`evaluation/tools/ingest_corpus.py`, S3-E), and the 24 development cases loaded.
+
+1. `uv sync --group embed`. Confirm `torch>=2.6` in `uv.lock`.
+2. `embed fetch --index 0b6e0001-…` and `embed fetch --index 0b6e0002-…`. Record the downloaded file list and sizes.
+   - Confirm each licence on the model card at the pinned revision: bge-m3 MIT, Qwen3 Apache-2.0.
+   - Confirm the prompt configuration (R5.2).
+   - On any mismatch, stop and report.
+3. `embed build` then `embed check` for both indexes, with no `--version`. Both must exit 0. Record the time each build took and the chunk count.
+4. Start the API with `uv run --group embed` on port 8100. Run the runner on the development partition three times:
+   - no override (lexical baseline; no assignment exists yet);
+   - `--embedding-index 0b6e0001-…`;
+   - `--embedding-index 0b6e0002-…`.
+5. **Winner** (R2.6): the higher `passage_recall_at_k` at k = 10. Within 0.01 of each other, `bge-m3` wins.
+   - Report k = 5 / 10 / 20 recall, `false_pass_rate`, `abstention_specificity`, `citation_exact_match`, and the mean `embed_ms` and `retrieve_ms` for all three runs.
+   - If neither index beats the lexical baseline at k = 10, stop: do not activate, and report to Ivan.
+6. `indexes status` → `approved` for both, so both can be assigned in the backtest.
+7. **Rollback backtest** (Stage 4 tests), with `--family body_rule_source`, `global_authority`, on the local stack only:
+   1. assign the loser (A), run 5 retrievals;
+   2. assign the winner (B), run 5;
+   3. assign A again, run 5;
+   4. `close`, run 5.
+   - For each group, read the 5 newest `retrieval_traces` and check `pipeline_versions.embedding_index`: A, B, A, then null.
+   - Then assign the winner again.
+   - Final local state: the winner active for `global_authority` `body_rule_source`; the loser `active` with no open assignment (`rag_assign_retrieval_index` set it active in step 1).
+8. Hand-back `docs/plans/rag/B9-S4-D.md`:
+   - the R2.6 Decisions Log entry text for the embedding model, naming the winner, its revision and the numbers (next free Q number, `eventar-decision-doc-alignment` step 3);
+   - the vendor register update.
+   - Seoul gets the four migrations only on Ivan's go. Hosted tables stay empty until Stage 9.
+
+**Gates.** The runner reports as files under `scratch-demo/rag-eval/`; the pytest suites on the local stack; dev and user lenses on the Stage 4 diff (phase-completion protocol).
 
 ## Total sequencing view
 

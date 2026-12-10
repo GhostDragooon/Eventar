@@ -237,20 +237,24 @@ revoke all on
   public.processing_jobs, public.parse_runs, public.parsed_elements, public.chunks,
   public.embedding_indexes, public.retrieval_index_assignments,
   public.pack_versions, public.pack_sources, public.pack_source_passages,
-  public.evaluation_cases, public.retrieval_traces
+  public.evaluation_cases, public.retrieval_traces,
+  public.emb_0b6e00f0, public.emb_0b6e0001, public.emb_0b6e0002
   from anon;
 revoke insert, update, delete on
   public.documents, public.document_versions, public.document_relationships, public.document_approvals,
   public.processing_jobs, public.parse_runs, public.parsed_elements, public.chunks,
   public.embedding_indexes, public.retrieval_index_assignments,
   public.pack_versions, public.pack_sources, public.pack_source_passages,
-  public.evaluation_cases, public.retrieval_traces
+  public.evaluation_cases, public.retrieval_traces,
+  public.emb_0b6e00f0, public.emb_0b6e0001, public.emb_0b6e0002
   from authenticated;
 revoke insert, update, delete on
   public.processing_jobs, public.document_approvals, public.embedding_indexes,
   public.retrieval_index_assignments, public.pack_versions, public.pack_sources,
   public.pack_source_passages
   from service_role;
+-- B9 Stage 4 embedding tables: service_role inserts and deletes, never updates.
+revoke update on public.emb_0b6e00f0, public.emb_0b6e0001, public.emb_0b6e0002 from service_role;
 
 -- B9 forms. Mirror of the forms migration: no API role writes these tables directly.
 revoke all on public.form_templates, public.form_fields, public.form_field_citations from anon;

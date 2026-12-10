@@ -1301,6 +1301,15 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG audited-table write guard', () =
     for (const t of AUDITED) {
       it(`${t}: revoked from service_role`, () => expect(has(stmt('service_role'), t)).toBe(true));
     }
+    // B9-S4-A (R5.4 item 11): the embedding tables, in the same block. service_role keeps
+    // insert and delete, so its own statement revokes update only.
+    for (const t of ['emb_0b6e00f0', 'emb_0b6e0001', 'emb_0b6e0002']) {
+      it(`${t}: revoked from anon and authenticated; update revoked from service_role`, () => {
+        expect(has(stmt('anon'), t)).toBe(true);
+        expect(has(stmt('authenticated'), t)).toBe(true);
+        expect(statements.some((s) => /^revoke update on /m.test(s) && /from service_role\s*$/.test(s.trim()) && has(s, t))).toBe(true);
+      });
+    }
     it('document_relationships: revoked from service_role after the forms block', () => {
       const after = seed.slice(seed.indexOf('-- B9 revision links.')).split(';');
       expect(seed.indexOf('-- B9 revision links.')).toBeGreaterThan(seed.indexOf('-- B9 forms.'));
