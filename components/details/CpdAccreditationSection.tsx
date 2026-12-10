@@ -58,6 +58,8 @@ export type CpdAccreditationSectionProps = {
    * caller is unchanged.
    */
   canSetAccreditation?: boolean;
+  /** The draft edit page has its own filled Save changes and Publish event, so this button is an outline one there. */
+  secondarySave?: boolean;
 };
 
 /**
@@ -106,6 +108,7 @@ export function CpdAccreditationSection({
   noAuthorisedBodies = false,
   multiBodyConfigured = false,
   canSetAccreditation = true,
+  secondarySave = false,
 }: CpdAccreditationSectionProps) {
   const roleBlocked = !canSetAccreditation;
   const [bodyId, setBodyId] = useState(currentBodyId ?? '');
@@ -265,12 +268,13 @@ export function CpdAccreditationSection({
 
         <Button
           type="submit"
+          variant={secondarySave ? 'outline' : undefined}
           disabled={locked || bodiesUnavailable}
           pending={pending}
           aria-describedby={roleBlocked ? 'cpd-role-why' : undefined}
           className="px-lg py-sm text-label-md font-semibold"
         >
-          Save
+          Save accreditation
         </Button>
       </form>
 

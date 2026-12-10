@@ -236,6 +236,7 @@ export default async function StaffEventEditPage({
           bodiesUnavailable={authorised.unavailable}
           noAuthorisedBodies={!authorised.unavailable && authorised.bodies.length === 0}
           canSetAccreditation={canAccredit}
+          secondarySave={!readOnly}
         />
         {event.status === 'draft' && canAccredit && (
           <p className="mt-xs font-body-md text-body-md text-on-surface-variant">

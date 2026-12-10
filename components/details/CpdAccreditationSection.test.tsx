@@ -256,3 +256,20 @@ describe('CpdAccreditationSection — a role that cannot set accreditation', () 
     expect(screen.getByRole('button', { name: /save/i })).toBeEnabled();
   });
 });
+
+// Edit page, option A (Ivan's pick, 2026-12-10): the card's button says what it saves, and on the draft edit page it is
+// an outline button, so Save changes (the form) and Publish event (the side card) stay the only filled buttons.
+describe('CpdAccreditationSection: the save button', () => {
+  const base = { eventId: 'e1', startTime: '2026-09-01T00:00:00Z', bodies, currentBodyId: null, currentHours: null, creditsIssued: 0 };
+  const filled = (b: HTMLElement) => /(^|\s)bg-primary(\s|$)/.test(b.className);
+
+  it('is named "Save accreditation" and is filled by default', () => {
+    render(<CpdAccreditationSection {...base} />);
+    expect(filled(screen.getByRole('button', { name: 'Save accreditation' }))).toBe(true);
+  });
+
+  it('is an outline button when the page has its own primary save', () => {
+    render(<CpdAccreditationSection {...base} secondarySave />);
+    expect(filled(screen.getByRole('button', { name: 'Save accreditation' }))).toBe(false);
+  });
+});
