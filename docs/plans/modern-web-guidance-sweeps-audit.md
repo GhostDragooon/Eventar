@@ -2,7 +2,7 @@
 
 Source: two read-only audits run by subagents on 2026-12-03 (HEAD about 74dcab8), preserved here because the
 originals lived only in a session transcript. Guide version: Modern Web Guidance CLI skill `2026_11_26-0b45137d`.
-Status on 2026-12-06 (HEAD `63561d6`):
+Status on 2026-12-06 (HEAD `63561d6`), rows re-checked against the code on 2026-12-10 (HEAD `a23cddee`):
 
 | Finding | Status |
 |---|---|
@@ -10,9 +10,9 @@ Status on 2026-12-06 (HEAD `63561d6`):
 | A20 (`focus:ring`) | ALREADY FIXED by commit `28aade7` before round 1. The audit count of 46 was stale: `git grep focus:ring` finds 0 hits. Re-verify every finding against the code before showing it. |
 | A19 (base64 downloads) | Audit itself advises against (auth and audit must be re-proved per export). Not offered. |
 | A15 (CSS scroll fades) | Deferred (small visual change, Newly available since 2026-10-27). |
-| A7, A10, A12, A13, A14, A17 | Round 2, not started. |
-| A1 to A6, A8, A9, A21 | Round 3 done 2026-12-07 on Ivan's picks: dialogs B (base-ui Dialog for ConfirmDialog and Dialog, covers A21), toast A (patch in place), pickers A (keyboard fixes), menus A (base-ui Menu for + More, RecordActionsMenu, SplitActionButton). A6 convention not changed (registration close stays native on the details page). Review follow-up 2026-12-09 on Ivan's picks: ConfirmDialog keeps its last content during the close fade (option A; it went blank for about 100 ms), DatePicker compares the year for its tab stop (0 stops a year ahead) and resets the focused day on an outside value change. Organiser-walk findings (time trigger name, focus on the red button, selection bar Tab order, 40 px menu rows, toast reach) are older than Round 3 and not yet investigated. |
-| B9, B10, B11 | Open. No commit touches them; the B10 text is still in `app/events/[id]/edit/page.tsx:383,429,492` (checked 2026-12-06). B9 and B11 need Ivan's ruling (sections below). B10 has a section below too. All other B findings are done or ruled. |
+| A7, A10, A12, A13, A14, A17 | DONE in `b516f34` (on `origin/main`), Ivan's picks B, A, A, A, B, B. Re-checked 2026-12-10: `AccountMenu` is base-ui Menu, `Button` has `pending`, `NativeSelect` exists, `user-invalid:` is on the fields, `/events` and the landing toggle have tabpanels and arrow keys, one `<abbr>` left (inside `ui/Abbr.tsx`). Two plain `title=` spans (ProfileClient, details page) were left. |
+| A1 to A6, A8, A9, A21 | Round 3 done 2026-12-07 on Ivan's picks: dialogs B (base-ui Dialog for ConfirmDialog and Dialog, covers A21), toast A (patch in place), pickers A (keyboard fixes), menus A (base-ui Menu for + More, RecordActionsMenu, SplitActionButton). A6 convention not changed (registration close stays native on the details page). Review follow-up 2026-12-09 on Ivan's picks: ConfirmDialog keeps its last content during the close fade (option A; it went blank for about 100 ms), DatePicker compares the year for its tab stop (0 stops a year ahead) and resets the focused day on an outside value change. Organiser-walk findings 1, 2 and 4 to 8 DONE in `d9c27990` (2026-12-09, on `origin/main`): picker names read the value, danger dialogs open on Cancel, 44 px date cells and menu rows, past days disabled, "Select date" placeholders. Finding 3 (selection bar before the list in Tab order) and toast reach by Tab were not in that commit: still open. |
+| B9, B10, B11 | Open (re-checked 2026-12-10: the B10 lock paragraph is still at `app/events/[id]/edit/page.tsx:382`). The email subject contraction is fixed (`You are registered:`, `8dc65d1f`). No commit touches them; the B10 text is still in `app/events/[id]/edit/page.tsx:383,429,492` (checked 2026-12-06). B9 and B11 need Ivan's ruling (sections below). B10 has a section below too. All other B findings are done or ruled. |
 
 Line numbers in the text below are from 2026-12-03 and may have moved. Counts may be stale (see A20).
 
