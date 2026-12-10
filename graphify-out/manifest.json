@@ -900,8 +900,8 @@
     "semantic_hash": ""
   },
   "app/events/[id]/edit/page.tsx": {
-    "mtime": 1796812888.749129,
-    "ast_hash": "039985e66d475dbabdc7a122ca8be214",
+    "mtime": 1796879746.3104103,
+    "ast_hash": "e11178608a1630c2f855228fca9c5df6",
     "semantic_hash": ""
   },
   "app/events/[id]/edit/publishEvent.test.ts": {
@@ -955,13 +955,13 @@
     "semantic_hash": ""
   },
   "app/events/new/NewEventForm.test.tsx": {
-    "mtime": 1796825884.908101,
-    "ast_hash": "27e15dc14ecc2b33099895621a958c81",
+    "mtime": 1796826971.2640874,
+    "ast_hash": "8c6e96cb686c4451f90599ff458e5dd3",
     "semantic_hash": ""
   },
   "app/events/new/NewEventForm.tsx": {
-    "mtime": 1796825717.570991,
-    "ast_hash": "72c19b9aeec092d8f9adf62cad66947f",
+    "mtime": 1796826673.5150106,
+    "ast_hash": "98c61adb15ee015a7eaeae8503929a5e",
     "semantic_hash": ""
   },
   "app/events/new/actions.test.ts": {
@@ -1550,13 +1550,13 @@
     "semantic_hash": ""
   },
   "components/details/CpdAccreditationSection.test.tsx": {
-    "mtime": 1796813037.4033492,
-    "ast_hash": "6b8e767416bf7830d5cf2385df969ef6",
+    "mtime": 1796879737.5601442,
+    "ast_hash": "da4182786926232c181f4531b18661f1",
     "semantic_hash": ""
   },
   "components/details/CpdAccreditationSection.tsx": {
-    "mtime": 1796812888.7652767,
-    "ast_hash": "48bd6a146878bf291e2cd183e5f62f14",
+    "mtime": 1796879746.3099172,
+    "ast_hash": "dce2c88667d2c0f8bad39d18413c2e60",
     "semantic_hash": ""
   },
   "components/details/EmailDeliveryStrip.test.tsx": {
@@ -1775,8 +1775,8 @@
     "semantic_hash": ""
   },
   "components/event-form/BasicsSection.tsx": {
-    "mtime": 1796825657.5189757,
-    "ast_hash": "b39e311536476f157c1b8d50f74b9348",
+    "mtime": 1796826597.764373,
+    "ast_hash": "ca956a0ca3c842d540c4f222e71a5b89",
     "semantic_hash": ""
   },
   "components/event-form/CreateEventWizard.test.tsx": {
@@ -1820,8 +1820,8 @@
     "semantic_hash": ""
   },
   "components/event-form/HeroImageSection.tsx": {
-    "mtime": 1796560099.4326513,
-    "ast_hash": "4453e43930500ce334603b31b9cd74e7",
+    "mtime": 1796826597.7635918,
+    "ast_hash": "0eef3249b65d30ac00a23912fead4fc6",
     "semantic_hash": ""
   },
   "components/event-form/PartnersSection.tsx": {
@@ -3235,8 +3235,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/tests/conftest.py": {
-    "mtime": 1794843035.059683,
-    "ast_hash": "974bd4187ab3233af151fa1de159a679",
+    "mtime": 1796827592.3330436,
+    "ast_hash": "cca8a1371a20d8d51e01c2f4cc8d2219",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_api.py": {
@@ -7320,8 +7320,8 @@
     "semantic_hash": ""
   },
   "docs/plans/2026-08-29-rag-execution-plan.md": {
-    "mtime": 1796826317.076449,
-    "ast_hash": "95b14d0408cb239570a6d6e60e05cfbc",
+    "mtime": 1796828119.8294225,
+    "ast_hash": "87b3b80d3d836bbecb9fb17a29c08982",
     "semantic_hash": ""
   },
   "docs/plans/2026-08-29-rag-guideline-v0.5.2.md": {
@@ -7375,8 +7375,8 @@
     "semantic_hash": ""
   },
   "docs/plans/PROJECT_STATE.md": {
-    "mtime": 1796826342.3024895,
-    "ast_hash": "d8c07784dfda8974bce40cc1dc9e24d0",
+    "mtime": 1796828472.585757,
+    "ast_hash": "925ec69b3d5fa0eb9eab40e252b1cf6b",
     "semantic_hash": ""
   },
   "docs/plans/STAGES.md": {
@@ -8635,8 +8635,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/README.md": {
-    "mtime": 1796826168.232871,
-    "ast_hash": "7752c2bafd1069960afb9b0ab2fea169",
+    "mtime": 1796827956.1332512,
+    "ast_hash": "be49f702a06cd7e9c1719cc09932a58e",
     "semantic_hash": ""
   },
   "skills/eventar-evidence/README.md": {
@@ -10055,13 +10055,13 @@
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/worker/forms.py": {
-    "mtime": 1796826150.1017706,
-    "ast_hash": "384649d6cff1672eaaf5892d1c0314d2",
+    "mtime": 1796828079.4842992,
+    "ast_hash": "1e90fba041748c61757548c506be8f1b",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_forms_cli.py": {
-    "mtime": 1796826108.3225079,
-    "ast_hash": "6e4512c357b76f23887c774a7d4a3c6e",
+    "mtime": 1796827649.752764,
+    "ast_hash": "8c51eada401ad010703ee1d34d2d509c",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_forms_extract.py": {
@@ -10605,8 +10605,8 @@
     "semantic_hash": ""
   },
   "app/events/new/NewEventForm.steps.test.tsx": {
-    "mtime": 1796825746.2905834,
-    "ast_hash": "bcbbc8ccdb51b492be2e459ca76c57b9",
+    "mtime": 1796826971.2587032,
+    "ast_hash": "61f2dab2ddb85c501389bbceda9375b0",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_forms_suggest_integration.py": {
@@ -10620,13 +10620,43 @@
     "semantic_hash": ""
   },
   "docs/plans/handoff_20261209-b9-f4a.md": {
-    "mtime": 1796826351.5783374,
-    "ast_hash": "bf72c8ab5dc4032bac87ec6ee95a52b2",
+    "mtime": 1796827136.86463,
+    "ast_hash": "4431b9342471a9d19ee4e821dca56a70",
     "semantic_hash": ""
   },
   "docs/plans/rag/B9-F4-A.md": {
     "mtime": 1796826330.1469665,
     "ast_hash": "887f4673977cc60abc0cd773e5b9776a",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/autoharness/runs/0f60bc39-16be-4f6b-9289-ae493f487175-228.json": {
+    "mtime": 1796827807.121941,
+    "ast_hash": "00dc936168148b3cedc1f76e54d9348d",
+    "semantic_hash": ""
+  },
+  "services/rag_api/src/rag_api/auth/staff_session.py": {
+    "mtime": 1796828084.9641566,
+    "ast_hash": "652c705de0a337a968b0f2fab23d78ff",
+    "semantic_hash": ""
+  },
+  "services/rag_api/src/rag_api/worker/login.py": {
+    "mtime": 1796828076.728629,
+    "ast_hash": "d94cc2abf170ee593f205522d9740d82",
+    "semantic_hash": ""
+  },
+  "services/rag_api/tests/test_staff_session.py": {
+    "mtime": 1796827977.8453715,
+    "ast_hash": "be0711f45304e1166905c4667ff7491d",
+    "semantic_hash": ""
+  },
+  "docs/plans/handoff_20261209-b9-f4b.md": {
+    "mtime": 1796880550.1987917,
+    "ast_hash": "fa594cf87d71b0c2d762ea2b900c3069",
+    "semantic_hash": ""
+  },
+  "docs/plans/rag/B9-F4-B.md": {
+    "mtime": 1796828327.8071833,
+    "ast_hash": "04454995006fae070f3032c3fb8d8c50",
     "semantic_hash": ""
   }
 }
