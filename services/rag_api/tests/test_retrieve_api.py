@@ -23,6 +23,7 @@ SEARCH = "POST /rest/v1/rpc/rag_lexical_search"
 TRACE = "POST /rest/v1/rpc/rag_record_retrieval_trace"
 INDEX = "GET /rest/v1/document_versions"
 CHUNKS = "GET /rest/v1/chunks"
+RESOLVE = "POST /rest/v1/rpc/rag_resolve_embedding_index"
 
 
 def cand(cid=C1, **kw):
@@ -41,7 +42,7 @@ def chunk(cid=C1, text=TEXT):
 
 
 def happy(**over):
-    routes = {INDEX: [(200, [{"id": "v"}])], SEARCH: [(200, [cand()])], CHUNKS: [(200, [chunk()])],
+    routes = {RESOLVE: [(200, [])], INDEX: [(200, [{"id": "v"}])], SEARCH: [(200, [cand()])], CHUNKS: [(200, [chunk()])],
               TRACE: [(200, "q")]}
     return {**routes, **over}
 
@@ -87,7 +88,7 @@ def test_pass_shape_and_trace(as_role, fake):
     assert trace["p_query_id"] == out["query_id"] and trace["p_gate_status"] == "pass"
     assert trace["p_redacted_query"] == "journal reading"  # stripped
     assert trace["p_candidate_chunk_ids"] == [C1] and trace["p_lexical_ranks"] == {C1: 1}
-    assert set(trace["p_latency_by_stage"]) == {"retrieve_ms", "gate_ms"}
+    assert set(trace["p_latency_by_stage"]) == {"retrieve_ms", "embed_ms", "gate_ms"}
     assert f.bodies(SEARCH) == [{"p_query": "journal or reading", "p_families": ["body_rule_source"], "p_limit": 100}]
 
 
@@ -98,7 +99,7 @@ def test_trace_query_is_redacted(as_role, fake):
 
 
 def test_fail_writes_a_trace_and_returns_no_results(as_role, fake):
-    f = fake({INDEX: [(200, [{"id": "v"}])], SEARCH: [(200, [cand(review_status="pending")])], TRACE: [(200, "q")]})
+    f = fake({RESOLVE: [(200, [])], INDEX: [(200, [{"id": "v"}])], SEARCH: [(200, [cand(review_status="pending")])], TRACE: [(200, "q")]})
     out = post({**REQ, "response_mode": "evaluation"}).json()
     assert out["status"] == "fail" and out["gate_reason_codes"] == ["NO_ELIGIBLE_SOURCE"]
     assert out["results"] == [] and out["stored_text_matches"] == [] and out["lexical_ranks"] == {C1: 1}
@@ -108,7 +109,7 @@ def test_fail_writes_a_trace_and_returns_no_results(as_role, fake):
 
 
 def test_no_active_index_skips_the_search(as_role, fake):
-    f = fake({INDEX: [(200, [])], TRACE: [(200, "q")]})
+    f = fake({RESOLVE: [(200, [])], INDEX: [(200, [])], TRACE: [(200, "q")]})
     out = post().json()
     assert out["gate_reason_codes"] == ["NO_ACTIVE_INDEX"] and f.bodies(SEARCH) == []
     assert f.bodies(TRACE)[0]["p_candidate_chunk_ids"] == []
@@ -161,7 +162,7 @@ def test_chunk_read_failure_maps_without_a_trace(as_role, fake):
 
 
 def test_search_failure_maps_without_a_trace(as_role, fake):
-    f = fake({INDEX: [(200, [{"id": "v"}])], SEARCH: [(503, {"code": "08006"})]})
+    f = fake({RESOLVE: [(200, [])], INDEX: [(200, [{"id": "v"}])], SEARCH: [(503, {"code": "08006"})]})
     r = post()
     assert r.status_code == 503 and r.json() == {"error": "DB_UNAVAILABLE"} and f.bodies(TRACE) == []
 

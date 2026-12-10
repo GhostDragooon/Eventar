@@ -2,7 +2,8 @@
 
     uv run python -m evaluation.runner --partition development --pipeline stub --traces <file> [--out <file>]
     RAG_STAFF_JWT=<eventar_staff token> [RAG_API_URL=http://127.0.0.1:8100] \
-      PYTHONPATH=src uv run python -m evaluation.runner --partition development --pipeline live [--out <file>]
+      PYTHONPATH=src uv run python -m evaluation.runner --partition development --pipeline live [--out <file>] \
+      [--embedding-index <uuid>]
     uv run python -m evaluation.runner --partition development --validate-only
 
 Case files are evaluation/cases/<partition>/<case_id>.json. Their format and the trace format are in card
@@ -12,7 +13,9 @@ Cases with review_status "rejected" are loaded and validated but not scored; the
 
 The live pipeline posts every case to a running rag_api (evaluation mode). It refuses to run when the token can read an
 indexed organisation_private body_rule_source version (it would turn matches into CROSS_ORG_CANDIDATE). The token must belong to an
-eventar_staff user; a wrong role fails the first case with HTTP 403. Each case writes one retrieval_traces row.
+eventar_staff user; a wrong role fails the first case with HTTP 403. Each case writes one retrieval_traces row, plus
+one warm-up row before case 1. --embedding-index (live only) asks the API to use that index for every case, whatever is
+assigned (plan R5.4 item 20); the report records it as pipeline_versions.requested_embedding_index_id.
 
 Exit 0, or 1 for bad arguments, an invalid case or trace, a failed live call, or a blocking metric below 1.0.
 """
@@ -20,6 +23,7 @@ Exit 0, or 1 for bad arguments, an invalid case or trace, a failed live call, or
 import argparse
 import os
 import sys
+import uuid
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -77,7 +81,7 @@ def run_stub(cases: list[Case], traces_path: Path) -> list:
         raise Invalid(f"{traces_path.name}: {error}") from error
 
 
-def run_live(cases: list[Case]) -> tuple[list, dict[str, str]]:
+def run_live(cases: list[Case], embedding_index_id: str | None = None) -> tuple[list, dict[str, str]]:
     """Asks the running API for every case that is not rejected. Returns (case, trace) pairs and the pipeline versions."""
     token = os.environ.get("RAG_STAFF_JWT")
     if not token:
@@ -89,8 +93,9 @@ def run_live(cases: list[Case]) -> tuple[list, dict[str, str]]:
         raise Invalid(f"cannot check for private documents: {type(error).__name__}: {error}. Run from services/rag_api with PYTHONPATH=src and the three Supabase variables; PGRST301 or PGRST303 means the token is invalid or expired: sign in again") from error
     if private:
         raise Invalid("indexed organisation_private documents are readable by this token: " + "; ".join(private))
-    pipeline = LivePipeline(base_url, token)
+    pipeline = LivePipeline(base_url, token, embedding_index_id)
     try:
+        pipeline.warm_up()
         pairs = [(case, pipeline.run(case)) for case in cases if case.review_status != "rejected"]
     except ValueError as error:
         raise Invalid(str(error)) from error
@@ -100,7 +105,8 @@ def run_live(cases: list[Case]) -> tuple[list, dict[str, str]]:
     if hit:
         raise Invalid("an organisation_private document appeared during the run (CROSS_ORG_CANDIDATE for "
                       + ", ".join(hit) + "): run again when no other session is writing documents")
-    return pairs, {"pipeline": "live", **(pipeline.pipeline_versions or {})}
+    requested = {"requested_embedding_index_id": embedding_index_id} if embedding_index_id else {}
+    return pairs, {"pipeline": "live", **(pipeline.pipeline_versions or {}), **requested}
 
 
 def build_report(partition: str, pairs: list, rejected: int = 0, pipeline_versions: dict | None = None) -> Report:
@@ -158,8 +164,11 @@ def main(argv: list[str] | None = None, cases_root: Path = CASES_ROOT) -> int:
     parser.add_argument("--traces", type=Path)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--validate-only", action="store_true")
+    parser.add_argument("--embedding-index", type=uuid.UUID)
     try:
         args = parser.parse_args(argv)
+        if args.embedding_index and (args.validate_only or args.pipeline != "live"):
+            raise Invalid("--embedding-index is only for --pipeline live")
         if not args.validate_only and (args.pipeline is None or (args.pipeline == "stub" and args.traces is None)):
             raise Invalid("--pipeline stub|live is required unless --validate-only is given, and --traces with stub")
         cases = load_cases(cases_root, args.partition)
@@ -173,7 +182,7 @@ def main(argv: list[str] | None = None, cases_root: Path = CASES_ROOT) -> int:
         if args.pipeline == "live" and args.traces:
             raise Invalid("--traces is only for --pipeline stub")
         if args.pipeline == "live":
-            pairs, versions = run_live(cases)
+            pairs, versions = run_live(cases, str(args.embedding_index) if args.embedding_index else None)
         else:
             pairs = run_stub(cases, args.traces)
         report = build_report(args.partition, pairs, rejected, versions)

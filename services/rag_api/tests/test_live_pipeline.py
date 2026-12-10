@@ -27,7 +27,7 @@ RESULT = {"document_version_id": "v", "source_title": "t", "source_type": "body_
 
 
 def live(handler):
-    return LivePipeline("http://api", "tok", httpx.Client(transport=httpx.MockTransport(handler)))
+    return LivePipeline("http://api", "tok", client=httpx.Client(transport=httpx.MockTransport(handler)))
 
 
 def the_case():
@@ -107,14 +107,14 @@ def test_unreachable_api_names_the_case():
         live(handler).run(the_case())
 
 
-def run_live(tmp_path, monkeypatch, handler=None, private=()):
+def run_live(tmp_path, monkeypatch, handler=None, private=(), extra=()):
     root, _, out = setup(tmp_path, [case("dev-0001"), case("dev-0002", strata=["table_lookup"])], [])
     monkeypatch.setenv("RAG_STAFF_JWT", "tok")
     monkeypatch.setattr(runner, "private_versions", lambda token: list(private))
     if handler:
-        monkeypatch.setattr(runner, "LivePipeline", lambda url, token: LivePipeline(
-            url, token, httpx.Client(transport=httpx.MockTransport(handler))))
-    code = runner.main(["--partition", "development", "--pipeline", "live", "--out", str(out)], cases_root=root)
+        monkeypatch.setattr(runner, "LivePipeline", lambda url, token, index=None: LivePipeline(
+            url, token, index, client=httpx.Client(transport=httpx.MockTransport(handler))))
+    code = runner.main(["--partition", "development", "--pipeline", "live", "--out", str(out), *extra], cases_root=root)
     return code, out
 
 
@@ -345,3 +345,64 @@ def test_ingest_file_skips_approval_when_approved_and_loops_the_worker(tmp_path,
     assert ingest_corpus.ingest_file(client, "tok", entry("a.pdf"), b"%PDF-1.4 x") == ("indexed", 7)
     assert not any("approve" in path for _, path in calls)
     assert worker == ["v1", "v1"] and waits == [70]
+
+
+INDEX = "0b6e00f0-0000-4000-8000-000000000000"
+
+
+@pytest.mark.parametrize("argv", [
+    ["--validate-only"], ["--validate-only", "--pipeline", "live"], [], ["--pipeline", "stub", "--traces", "x.json"]])
+def test_embedding_index_needs_pipeline_live(tmp_path, capsys, argv):
+    root, _, _ = setup(tmp_path, [case("dev-0001")], [])
+    assert runner.main(["--partition", "development", "--embedding-index", INDEX, *argv], cases_root=root) == 1
+    assert "--embedding-index is only for --pipeline live" in capsys.readouterr().err
+
+
+def test_embedding_index_must_be_a_uuid(tmp_path, capsys):
+    root, _, _ = setup(tmp_path, [case("dev-0001")], [])
+    assert runner.main(["--partition", "development", "--pipeline", "live", "--embedding-index", "mock"], cases_root=root) == 1
+
+
+def test_live_warms_up_sends_the_override_and_records_it(tmp_path, monkeypatch):
+    bodies = []
+
+    def handler(request):
+        bodies.append(json.loads(request.content))
+        hybrid = {**VERSIONS, "embedding_index": "mock-hash-1024", "retriever": "hybrid-rrf-v1"}
+        return httpx.Response(200, json={**answer("fail", reasons=["NO_ELIGIBLE_SOURCE"]), "pipeline_versions": hybrid})
+
+    code, out = run_live(tmp_path, monkeypatch, handler, extra=["--embedding-index", INDEX])
+    assert code == 0
+    assert [b["query"] for b in bodies] == ["warm up", "q", "q"]
+    assert all(b["evaluation_embedding_index_id"] == INDEX for b in bodies)
+    versions = json.loads(out.read_text())["pipeline_versions"]
+    assert versions["embedding_index"] == "mock-hash-1024" and versions["requested_embedding_index_id"] == INDEX
+
+
+def test_live_without_override_sends_no_index_field(tmp_path, monkeypatch):
+    bodies = []
+
+    def handler(request):
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200, json=answer("fail", reasons=["NO_ELIGIBLE_SOURCE"]))
+
+    code, out = run_live(tmp_path, monkeypatch, handler)
+    assert code == 0 and all("evaluation_embedding_index_id" not in b for b in bodies)
+    assert "requested_embedding_index_id" not in json.loads(out.read_text())["pipeline_versions"]
+
+
+def test_an_index_switch_mid_run_stops_the_run(tmp_path, monkeypatch, capsys):
+    def handler(request):
+        handler.calls += 1
+        index = None if handler.calls <= 2 else "mock-hash-1024"  # warm-up and case 1 lexical, case 2 hybrid
+        return httpx.Response(200, json={**answer("fail", reasons=["NO_ELIGIBLE_SOURCE"]),
+                                         "pipeline_versions": {**VERSIONS, "embedding_index": index}})
+
+    handler.calls = 0
+    code, out = run_live(tmp_path, monkeypatch, handler)
+    assert code == 1 and not out.exists()
+    assert "dev-0002: the API switched embedding index during the run (None to mock-hash-1024)" in capsys.readouterr().err
+
+
+def test_default_timeout_is_120_seconds():
+    assert LivePipeline("http://api", "tok").client.timeout.read == 120.0

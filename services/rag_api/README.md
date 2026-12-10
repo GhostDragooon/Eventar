@@ -106,6 +106,8 @@ The script always sends `document_families: ["body_rule_source"]` and production
 
 **Any word may match.** The search joins your words with OR and ranks passages that hold more of them higher, so a sentence works: `How many points does journal reading earn?` finds the journal passage. Quotes and minus signs in the query are ignored, and common words in a sentence can pull in other passages: keep it short and read the results. The search does not correct spelling: a misspelt word is skipped, and a query made only of misspelt words gives `fail` like a missing document.
 
+**Hybrid retrieval (Stage 4).** When an embedding index is assigned to the requested families (for your organisation, or for every organisation), the API also searches by meaning and merges the two result lists (reciprocal rank fusion, k = 60). `pipeline_versions.embedding_index` then names the index and `retriever` reads `hybrid-rrf-v1`. With no assignment the search is word-only, as before: `embedding_index` is null and `retriever` reads `fts-v1`. An API that serves an assigned real index must run with the embedding packages, `uv run --group embed …`, after `embed fetch` (section Embedding indexes); otherwise every request for those families answers 503 `EMBEDDER_UNAVAILABLE`, never a silent word-only answer.
+
 `pass` means the words matched an approved, current passage and its text matches its stored hash. It does not mean the passage answers your question: read it. `pipeline_versions.gate` reads `gate-v0-uncalibrated`: the gate's thresholds are not tuned yet.
 
 Request (JSON; unknown fields are refused with 400 `INVALID_REQUEST`):
@@ -113,14 +115,15 @@ Request (JSON; unknown fields are refused with 400 `INVALID_REQUEST`):
 - `use_case`: `rule_lookup`, `source_location`, `version_comparison` or `pack_authoring_support`.
 - `document_families`: a non-empty list without repeats of `body_rule_source` and `accreditation_letter`.
 - `client_context`: optional `{"rule_pack_version_id": uuid, "relevant_date": "YYYY-MM-DD"}`. Accepted but not used yet: Stage 3 always answers for the current versions.
-- `response_mode`: `production` (default, 5 results) or `evaluation` (20 results, plus `lexical_ranks`, `stored_text_matches` and each result's `source_sha256`; `eventar_staff` only).
+- `response_mode`: `production` (default, 5 results) or `evaluation` (20 results, plus `lexical_ranks`, `vector_ranks`, `fused_ranks`, `stored_text_matches` and each result's `source_sha256`; `eventar_staff` only). Each ranks map gives chunk id to its 1-based position in that list; `vector_ranks` and `fused_ranks` are `{}` on the word-only path.
+- `evaluation_embedding_index_id`: optional uuid, `evaluation` mode only (400 `INVALID_REQUEST` otherwise). Uses that index for the request, whatever is assigned. The index must be `evaluating`, `approved` or `active`.
 
-Response (HTTP 200): `query_id`, `status` (`pass` or `fail`), `gate_reason_codes`, `resolved_scope`, `results` (empty on `fail`) and `pipeline_versions`. Each result carries the passage `text`, its `content_sha256`, the version (`declared_version`, `effective_from`, `effective_to`) and `source_location` (`page_start`, `page_end`, `section_path`). Every call that reaches the gate writes one row to `retrieval_traces` (the query is stored redacted: emails, HKID numbers and numbers of 6 or more digits are replaced).
+Response (HTTP 200): `query_id`, `status` (`pass` or `fail`), `gate_reason_codes`, `resolved_scope`, `results` (empty on `fail`) and `pipeline_versions`. Each result carries the passage `text`, its `content_sha256`, the version (`declared_version`, `effective_from`, `effective_to`) and `source_location` (`page_start`, `page_end`, `section_path`). Every call that reaches the gate writes one row to `retrieval_traces` (HTTP errors write none; the query is stored redacted: emails, HKID numbers and numbers of 6 or more digits are replaced).
 
 | `gate_reason_codes` | Meaning | Action |
 |---|---|---|
 | `NO_ACTIVE_INDEX` | No indexed document of these families is visible to you. | Ingest one (section above), or check your role and organisation with `/whoami`. |
-| `NO_ELIGIBLE_SOURCE` | No passage matched any word (also for a misspelling), or only unapproved or withdrawn versions matched. | Check the spelling; try other words; check that the version is approved. |
+| `NO_ELIGIBLE_SOURCE` | No passage matched any word (lexical-only path; also for a misspelling), or only unapproved or withdrawn versions matched. | Check the spelling; try other words; check that the version is approved. |
 | `SUPERSEDED_ONLY` | Only superseded versions matched. | Register and ingest the current version. |
 | `CROSS_ORG_CANDIDATE` | Any matching passage, even a weak one, belongs to another organisation's private document. Nothing is returned. Common words make this more likely. | Use rarer words; tell Ivan with the `query_id` if it keeps happening. |
 | `LOW_CONFIDENCE` | Matches had no rank above 0. | Rephrase. |
@@ -129,14 +132,35 @@ Response (HTTP 200): `query_id`, `status` (`pass` or `fail`), `gate_reason_codes
 | `OCR_REQUIRED` | The matched version is flagged as a scan. | No OCR path yet: tell Ivan. |
 | `EVIDENCE_TEXT_MISMATCH` | A stored passage no longer matches its hash or offsets. | Integrity problem: stop and tell Ivan with the `query_id`. |
 | `SCOPE_UNRESOLVED` | Your staff row has no organisation. | Should not happen; tell Ivan. |
+| `MIXED_INDEXES` | The requested families are served by different embedding indexes, or only some of them have one. | Ask for one family at a time. |
 
 | HTTP error | Causes |
 |---|---|
 | 400 `INVALID_REQUEST` | A field above is missing, out of range, repeated or unknown. |
 | 401 `AUTH_FAILED` | Token missing or invalid. |
 | 403 `NOT_AUTHORISED` | Not active staff, or `evaluation` mode without `eventar_staff`. |
+| 400 `INDEX_NOT_USABLE` | `evaluation_embedding_index_id` names no index, or one that is not `evaluating`, `approved` or `active`. |
+| 500 `INDEX_MISCONFIGURED` | The assigned index row has an invalid storage table. Tell Ivan. |
+| 503 `EMBEDDER_UNAVAILABLE` | An index is assigned but its model cannot load: the API runs without `--group embed`, or the weights are not fetched. |
 | 503 `TRACE_UNAVAILABLE` | The trace could not be written, so no answer is returned. Check the stack; retry. |
 | 503 `DB_UNAVAILABLE`, 500 `DATABASE_ERROR` | Database unreachable, or an error the API does not map. Check the stack; retry once; then tell Ivan. |
+
+### Embedding indexes (Stage 4)
+
+Command lines, run from `services/rag_api` with the staff sign-in of the Forms section (`eventar_staff` only):
+
+    PYTHONPATH=src uv run [--group embed] python -m rag_api.worker.embed <fetch|build|check> --index <uuid> [--version <uuid>]
+    PYTHONPATH=src uv run python -m rag_api.worker.indexes list
+    PYTHONPATH=src uv run python -m rag_api.worker.indexes status --index <uuid> --to <status> [--yes]
+    PYTHONPATH=src uv run python -m rag_api.worker.indexes assign --index <uuid> --family <family> [--organisation <uuid>]
+    PYTHONPATH=src uv run python -m rag_api.worker.indexes close --family <family> [--organisation <uuid>]
+
+- `list` prints one line per index (`id name status model`), then the open assignments (`scope family organisation index since`).
+- `status` moves an index one step (`building`, `evaluating`, `approved`, `active`, `failed`, `retired`). `failed` and `retired` cannot be undone and need `--yes`.
+- `assign` serves a family from an `approved` or `active` index: for one organisation with `--organisation`, otherwise for every organisation (`global_authority`). It prints `assigned <index> to <scope> <family>; previous <index or none>`. To roll back, `assign` the previous index. The mock index (`mock-hash-1024`) is for tests and is refused without `--organisation`.
+- `close` ends the open assignment and prints `closed <scope> <family>; now lexical only`.
+- A version ingested after `build` has no vectors until `embed build` runs again; `embed check` reports it as missing, and its passages still come back through the word search.
+- Exit codes (both commands): 0 ok; 1 invalid input; 2 not signed in, not `eventar_staff`, or not allowed; 3 other database error; 4 auth service down; 5 wrong state (a transition the index does not allow, or nothing open to close); 6 `check` found missing or changed vectors; 7 embedder unavailable or download failed; 8 index or version not found; 9 internal error.
 
 ## Evaluation (Stage 3)
 
@@ -145,7 +169,7 @@ Measures retrieval against the 24 development cases. Run from `services/rag_api`
 1. **Start the API on port 8100.** The tools call 8100 by default (the Run command above uses 8000: use `--port 8100`, or set `RAG_API_URL`): `PYTHONPATH=src uv run uvicorn rag_api.main:app --port 8100`.
 2. **Ingest the corpus:** `PYTHONPATH=src uv run python -m evaluation.tools.ingest_corpus`. It reads `<repo>/scratch-demo/rag-corpus/` (gitignored; the files and where they came from are in `docs/plans/rag/B9-S2-B.md`) and `evaluation/corpus_manifest.json`. It prints one line per file: `<file> <job status> <child chunks>`, for example `HKCP_….pdf indexed 30`. A DOCX prints `skipped (DOCX until Stage 5)`. It runs the worker inside the tool, so the API and the tool must share `RAG_STORE_DIR`. When a job fails for a reason that may pass, it waits 70 seconds between rounds, up to 5 rounds, and says so. Exit 1: a file is missing, differs from the manifest sha256, or does not end `indexed`; a private document is readable by the token. Safe to run again: nothing is registered or approved twice.
 3. **Load the cases:** `PYTHONPATH=src uv run python -m evaluation.tools.load_cases --partition development`. It writes the `evaluation_cases` table with the service-role key (local stack only). `unresolved <case id> <sha> <why>` is a warning (exit 0): `source not indexed` means that file is not ingested (a DOCX until Stage 5); `quote in no child chunk` means the text is in a parent chunk only or is split across chunks. The last line is `<n> cases loaded, <m> unresolved`.
-4. **Run the evaluation:** `PYTHONPATH=src uv run python -m evaluation.runner --partition development --pipeline live`. Each case writes one `retrieval_traces` row. It prints the report path (default `scratch-demo/rag-eval/`). Exit 1: no token, a wrong or expired token, the API unreachable, a private document readable or appearing during the run, or a blocking metric below 1.0 (the failing cases are listed on stderr). `--validate-only` prints the number of valid cases.
+4. **Run the evaluation:** `PYTHONPATH=src uv run python -m evaluation.runner --partition development --pipeline live`. Each case writes one `retrieval_traces` row. It prints the report path (default `scratch-demo/rag-eval/`). Exit 1: no token, a wrong or expired token, the API unreachable, a private document readable or appearing during the run, or a blocking metric below 1.0 (the failing cases are listed on stderr). `--validate-only` prints the number of valid cases. `--embedding-index <uuid>` (with `--pipeline live` only) runs every case on that index and records it as `pipeline_versions.requested_embedding_index_id`; the run sends one `warm up` request first and stops if the API changes `embedding_index` mid-run.
 
 Report keys: `metrics` (each at k = 5, 10 and 20, or one number); `blocking_failures`; `per_stratum` (passage recall at k = 5 over the cases of each stratum; `null` when the stratum has no answerable case); `per_case[].gate_reason_codes` (the gate's codes, table in Retrieval); `pipeline_versions` (`pipeline: live` plus the API's own labels from the first answer, empty ones dropped). A `pass` from the gate is not a correct answer: read `passage_recall_at_k` and `false_pass_rate`.
 
@@ -187,6 +211,7 @@ Also: `unlink`, `retire` and `withdraw-document` (each needs `--template-id` and
   - **These are search results, not answers.** The search matches any of your words, so a passage that appears does not state the rule. In a measured run (24 questions) the right passage was among the first 5 for about three in four. Do not stop at the first hit.
   - **Check the document title against the form's body** (the `--body` you gave `register`). `suggest` searches every body's rules; `cite` refuses another body's passage, but only after you chose it.
   - **`no passage: <CODE>`** (exit 0) means nothing was found: a wrong word, a misspelling, or a requirement that only a heading states. Try other words with `--query`. The codes are in the table in Retrieval. For `CROSS_ORG_CANDIDATE` or `EVIDENCE_TEXT_MISMATCH`, stop and give Ivan the search id. Never cite a field by guessing.
+  - **`retrieve failed: HTTP 503 EMBEDDER_UNAVAILABLE`** means an embedding index is assigned and the API runs without the `embed` group: restart it with `uv run --group embed` (section Embedding indexes).
   - **Errors.** Exit 2: token invalid, expired or not allowed (`HTTP 401` or `403`): sign in again, or ask an admin. Exit 4: the auth service is down. Exit 3: the API is not reachable (start it), or answered another error (the message names the HTTP status and code).
   - **Then cite.** `cite --field-id <id> --chunk-id <chunk id> --quote '<quote line>' --retrieval-query-id <search id>`, then `review --item citation --id <citation id> --decision approved`. The search id records which search found the passage; leave the flag out when you found the chunk another way. A message about `--retrieval-query-id` means the search id is wrong: copy the first line of `suggest` again.
   - **The database still decides.** `chunk is not an eligible source` means the passage belongs to another accrediting body or an unapproved or superseded document version: search again with the right body's words, or ask Ivan. `quote is not verbatim in the chunk` means the quote was changed: copy it exactly.

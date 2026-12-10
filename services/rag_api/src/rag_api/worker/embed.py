@@ -189,9 +189,13 @@ def run(args) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    return cli(build_parser(), argv)
+
+
+def cli(parser: Parser, argv: list[str] | None) -> int:
+    """Parses, runs args.func and maps every failure to the R5.4 item 2 exit codes. indexes.py shares it."""
     try:
-        args = build_parser().parse_args(argv)
-        run(args)
+        run(parser.parse_args(argv))
     except Exit as stop:
         if stop.message:
             print(stop.message, file=sys.stderr)

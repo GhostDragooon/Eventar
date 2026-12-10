@@ -104,6 +104,7 @@ def teardown(created):
         delete from public.document_versions where id in ({versions});
         delete from public.documents where body_id in ({B}) or id in ({D});
         delete from public.accrediting_bodies where id in ({B});
+        delete from public.retrieval_index_assignments where organisation_id in ({O});
         delete from public.organisations where id in ({O});
         """)
         left = psql(f"""select (select count(*) from public.documents where body_id in ({B}) or id in ({D}))

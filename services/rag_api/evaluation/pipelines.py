@@ -38,15 +38,29 @@ class StubPipeline:
 class LivePipeline:
     """Asks a running rag_api POST /retrieve in evaluation mode (card B9-S3-E). The token must belong to eventar_staff."""
 
-    def __init__(self, base_url: str, token: str, client: httpx.Client | None = None):
-        self.client = client or httpx.Client(timeout=30.0)
+    def __init__(self, base_url: str, token: str, embedding_index_id: str | None = None, client: httpx.Client | None = None):
+        self.client = client or httpx.Client(timeout=120.0)  # a first hybrid call loads the model (R5.4 item 20)
         self.url = base_url.rstrip("/") + "/retrieve"
         self.headers = {"Authorization": f"Bearer {token}"}
+        self.embedding_index_id = embedding_index_id
         self.pipeline_versions: dict[str, str] | None = None  # from the first response
 
-    def run(self, case: Case) -> Trace:
-        body = {"query": case.question, "use_case": case.use_case, "document_families": ["body_rule_source"],
+    def warm_up(self) -> None:
+        """One request before case 1, so model loading does not land in a case's latency. The answer is ignored."""
+        try:
+            self.client.post(self.url, json=self.body("warm up", "rule_lookup"), headers=self.headers)
+        except httpx.HTTPError:
+            pass  # case 1 reports an unreachable API with its hint
+
+    def body(self, query: str, use_case: str) -> dict:
+        body = {"query": query, "use_case": use_case, "document_families": ["body_rule_source"],
                 "response_mode": "evaluation"}
+        if self.embedding_index_id:
+            body["evaluation_embedding_index_id"] = self.embedding_index_id
+        return body
+
+    def run(self, case: Case) -> Trace:
+        body = self.body(case.question, case.use_case)
         try:
             response = self.client.post(self.url, json=body, headers=self.headers)
         except httpx.HTTPError as error:
@@ -73,6 +87,9 @@ class LivePipeline:
             raise ValueError(f"{case.case_id}: unexpected answer from the API ({type(error).__name__})") from error
         if self.pipeline_versions is None:
             self.pipeline_versions = versions
+        elif (was := self.pipeline_versions.get("embedding_index")) != (now := versions.get("embedding_index")):
+            raise ValueError(f"{case.case_id}: the API switched embedding index during the run "
+                             f"({was} to {now}): run again when no assignment is changing")
         return trace
 
 
