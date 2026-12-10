@@ -1,6 +1,6 @@
 # B9-S4-A hand-back — index functions, three embedding tables, grant tests (2026-12-10)
 
-Card: `docs/plans/2026-08-29-rag-execution-plan.md`, Revision R5, B9-S4-A, with R5.4 items 5, 6, 10, 11 and 12. Status: **DONE locally. Not committed, not pushed, not on Seoul.**
+Card: `docs/plans/2026-08-29-rag-execution-plan.md`, Revision R5, B9-S4-A, with R5.4 items 5, 6, 10, 11 and 12. Status: **DONE. Committed and pushed as `d2b35f53`. Not on Seoul.**
 
 ## Files
 - `supabase/migrations/20261211100000_rag_stage4_index_functions.sql`:
@@ -39,4 +39,4 @@ Both runs were under `scratch-demo/locks/test-rls.lock`, and each run adds perma
 
 ## Not done here
 - Seoul: the four migrations wait for Ivan's go.
-- Commit and push: wait for Ivan.
+- Commit and push: done, `d2b35f53` (Ivan, 2026-12-10).
