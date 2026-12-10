@@ -1,6 +1,6 @@
 # B9-S4-D hand-back — bake-off, activation, rollback backtest (2026-12-10)
 
-Card: `docs/plans/2026-08-29-rag-execution-plan.md`, Revision R5, B9-S4-D, with R5.4 items 21–25. Status: **bake-off, activation and rollback backtest run on the local stack. The Stage 4 reviews found two loader defects: the fixes are in this change (Review fixes), and the Qwen index was rebuilt and the bake-off re-run in float32. Not committed.**
+Card: `docs/plans/2026-08-29-rag-execution-plan.md`, Revision R5, B9-S4-D, with R5.4 items 21–25. Status: **bake-off, activation and rollback backtest run on the local stack. The Stage 4 reviews found two loader defects: the fixes are in this change (Review fixes), and the Qwen index was rebuilt and the bake-off re-run in float32. Committed (dd597542) and pushed on Ivan's go.**
 
 **Result: `Qwen/Qwen3-Embedding-0.6B` at `97b0c614` wins.** Passage recall at k = 10 is 0.85, against 0.825 for bge-m3 and 0.775 for the lexical baseline. The float32 re-run (section 4b) gave the same quality numbers.
 
