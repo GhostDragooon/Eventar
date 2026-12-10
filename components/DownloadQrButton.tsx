@@ -10,7 +10,7 @@ type State =
   | { kind: 'loading' }
   | { kind: 'error'; message: string };
 
-export default function DownloadQrButton({ eventId }: { eventId: string }) {
+export default function DownloadQrButton({ eventId, className }: { eventId: string; className?: string }) {
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [, startTransition] = useTransition();
 
@@ -39,8 +39,8 @@ export default function DownloadQrButton({ eventId }: { eventId: string }) {
 
   return (
     <div className="space-y-2">
-      <Button type="button" onClick={onClick} disabled={isLoading} className="gap-xs">
-        <Icon name="download" className="text-[calc(1.125rem*var(--text-scale))]" />
+      <Button type="button" variant="outline" onClick={onClick} disabled={isLoading} className={className ?? 'gap-xs'}>
+        <Icon name="qr_code_2" className="text-[calc(1.25rem*var(--text-scale))]" />
         {isLoading ? 'Preparing…' : 'Download QR'}
       </Button>
       {errorMessage && (

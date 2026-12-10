@@ -14,9 +14,13 @@ type State =
 export default function ExportRegistrantsButton({
   eventId,
   disabled,
+  className,
+  describedBy,
 }: {
   eventId: string;
   disabled?: boolean;
+  className?: string;
+  describedBy?: string;
 }) {
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [, startTransition] = useTransition();
@@ -46,7 +50,15 @@ export default function ExportRegistrantsButton({
 
   return (
     <div className="space-y-2">
-      <Button type="button" onClick={onClick} disabled={disabled || isLoading}>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={onClick}
+        disabled={disabled || isLoading}
+        className={className}
+        aria-describedby={describedBy}
+      >
+        <Icon name="download" className="text-[calc(1.25rem*var(--text-scale))]" />
         {isLoading ? 'Preparing…' : 'Export registrants (CSV)'}
       </Button>
       {errorMessage && (

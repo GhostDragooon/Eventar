@@ -379,21 +379,27 @@ export default async function StaffEventEditPage({
           {!writable && (
             <p className="font-body-md text-body-md text-on-surface-variant">{eventWriteRefusal(staff.role)}</p>
           )}
+          {/* B10 (Ivan's pick, 2026-12-10): the accreditation clause went; its card, with its own Save, is directly
+              above. A cancelled event offers neither link. */}
           {writable && event.status !== 'draft' && (
-            <p className="font-body-md text-body-md text-on-surface-variant">
-              Details are locked after publishing.
+            <div className="space-y-xs font-body-md text-body-md text-on-surface-variant">
+              <p className="flex items-center gap-xs">
+                <Icon name="lock" className="text-[calc(1rem*var(--text-scale))]" />
+                Details are locked after publishing.
+              </p>
               {event.status === 'published' && (
-                <>
-                  {/* Said only to a role that can set accreditation; a member was told it could, next to "Your
-                      role can't set accreditation" (user-lens 2026-11-07). */}
-                  {canAccredit ? ' You can still change accreditation above and the' : ' You can still change the'}
-                  {' '}registration close date on{' '}
-                  <Link href={`/events/${event.id}/details`} className="text-primary-ink hover:underline">Event Manager</Link>.
-                  {' '}To stop this event, cancel it from{' '}
-                  <Link href="/dashboard" className="text-primary-ink hover:underline">Events</Link>.
-                </>
+                <ul role="list" className="space-y-xs">
+                  <li>
+                    Registration close date:{' '}
+                    <Link href={`/events/${event.id}/details`} className="text-primary-ink hover:underline">Event Manager</Link>
+                  </li>
+                  <li>
+                    Cancel the event:{' '}
+                    <Link href="/dashboard" className="text-primary-ink hover:underline">Events</Link>
+                  </li>
+                </ul>
               )}
-            </p>
+            </div>
           )}
         </div>
 
@@ -406,96 +412,44 @@ export default async function StaffEventEditPage({
               per rule 12 (a condition that can never be true is worse than
               no condition; it reads as live). The draft path's own Publish
               card lives in the ternary's other branch, ~40 lines up. */}
+          {/* B10 (Ivan's pick A, 2026-12-10): one list of 44px rows, icon plus label, the details page's toolbar
+              look stacked for this column. Open check-in is the only filled row. Each card used to repeat its own
+              link in a sentence; the two lines kept here carry state (live or full) and the export reason. */}
           {event.status === 'published' && (
-            <>
-              <ActionCard
-                icon="public"
-                title="Public page"
-                body={atCapacity ? 'Live. Registration is full (capacity reached).' : 'Live and accepting registrations.'}
-              >
-                <Link
-                  href={`/events/${event.id}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-xs font-label-md text-label-md text-primary-ink hover:underline"
-                >
-                  View public page
-                  <Icon name="open_in_new" className="text-[calc(1rem*var(--text-scale))]" />
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-card p-md shadow-sm">
+              <p className="font-body-md text-label-md text-on-surface-variant mb-sm">
+                {atCapacity ? 'Live. Registration is full (capacity reached).' : 'Live and accepting registrations.'}
+              </p>
+              <div className="flex flex-col gap-sm">
+                <Link href={`/events/${event.id}/checkin`} className={`${ACTION_ROW} border-transparent bg-primary text-on-primary hover:opacity-90`}>
+                  <Icon name="how_to_reg" className="text-[calc(1.25rem*var(--text-scale))]" />Open check-in
                 </Link>
-              </ActionCard>
-
-              <ActionCard
-                icon="dashboard"
-                title="Operations"
-                body="Registration progress, attendance, and live event status."
-              >
-                <Link
-                  href={`/events/${event.id}/details`}
-                  className="inline-flex items-center gap-xs font-label-md text-label-md text-primary-ink hover:underline"
-                >
-                  View details
-                  <Icon name="arrow_forward" className="text-[calc(1rem*var(--text-scale))]" />
+                <Link href={`/events/${event.id}/details`} className={ACTION_ROW_OUTLINE}>
+                  <Icon name="dashboard" className="text-[calc(1.25rem*var(--text-scale))]" />View details
                 </Link>
-              </ActionCard>
-
-              <ActionCard
-                icon="analytics"
-                title="Analytics"
-                body="Registrations, attendance, and post-event survey results."
-              >
-                <Link
-                  href={`/events/${event.id}/analytics`}
-                  className="inline-flex items-center gap-xs font-label-md text-label-md text-primary-ink hover:underline"
-                >
-                  View analytics
-                  <Icon name="arrow_forward" className="text-[calc(1rem*var(--text-scale))]" />
+                <Link href={`/events/${event.id}`} target="_blank" rel="noreferrer" className={ACTION_ROW_OUTLINE}>
+                  <Icon name="public" className="text-[calc(1.25rem*var(--text-scale))]" />View public page
                 </Link>
-              </ActionCard>
-
-              <ActionCard
-                icon="qr_code_2"
-                title="QR code"
-                body="Anyone who scans this lands on the public registration page."
-              >
-                <div className="flex flex-wrap gap-sm items-center">
-                  <DownloadQrButton eventId={event.id} />
-                  <Link
-                    href={`/events/${event.id}/poster`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-xs font-label-md text-label-md text-primary-ink hover:underline"
-                  >
-                    View poster
-                    <Icon name="open_in_new" className="text-[calc(1rem*var(--text-scale))]" />
-                  </Link>
-                </div>
-              </ActionCard>
-
-              <ActionCard
-                icon="how_to_reg"
-                title="On-site check-in"
-                body="Tablet-friendly roster, QR scanner, manual mark-attended."
-              >
-                <Link
-                  href={`/events/${event.id}/checkin`}
-                  className="inline-flex items-center bg-primary text-on-primary font-label-md text-label-md rounded-full py-sm px-lg hover:opacity-90 transition-opacity"
-                >
-                  Open check-in
+                <Link href={`/events/${event.id}/analytics`} className={ACTION_ROW_OUTLINE}>
+                  <Icon name="analytics" className="text-[calc(1.25rem*var(--text-scale))]" />View analytics
                 </Link>
-              </ActionCard>
-
-              <ActionCard
-                icon="download"
-                title="Registrant export"
-                body={
-                  registrationClosed
-                    ? `Registration closed (${atCapacity ? 'capacity reached' : 'event ended'}).`
-                    : 'Available once registration closes.'
-                }
-              >
-                <ExportRegistrantsButton eventId={event.id} disabled={!registrationClosed} />
-              </ActionCard>
-            </>
+                <DownloadQrButton eventId={event.id} className={ACTION_ROW_BUTTON} />
+                <Link href={`/events/${event.id}/poster`} target="_blank" rel="noreferrer" className={ACTION_ROW_OUTLINE}>
+                  <Icon name="qr_code_2" className="text-[calc(1.25rem*var(--text-scale))]" />View poster
+                </Link>
+                <ExportRegistrantsButton
+                  eventId={event.id}
+                  disabled={!registrationClosed}
+                  className={ACTION_ROW_BUTTON}
+                  describedBy="export-reason"
+                />
+              </div>
+              <p id="export-reason" className="font-body-md text-label-md text-on-surface-variant mt-xs">
+                {registrationClosed
+                  ? `Registration closed (${atCapacity ? 'capacity reached' : 'event ended'}).`
+                  : 'Available once registration closes.'}
+              </p>
+            </div>
           )}
         </aside>
       </div>
@@ -663,6 +617,16 @@ function Section({
     </section>
   );
 }
+
+// B10 action rows: 44px, icon plus label, outline except the one filled action (the details page's ActionToolbar look).
+const ACTION_ROW =
+  'inline-flex w-full min-h-11 items-center gap-sm px-md py-sm rounded-lg border font-label-md text-label-md transition-colors text-left';
+const ACTION_ROW_OUTLINE = `${ACTION_ROW} border-outline-variant text-on-surface hover:bg-surface-container-high`;
+// For the two <Button>s: the same row over Button's outline variant (cn() merges, so these win).
+const ACTION_ROW_BUTTON =
+  'w-full min-h-11 justify-start gap-sm px-md rounded-lg border-outline-variant bg-transparent font-label-md text-label-md text-on-surface ' +
+  // Replace the outline variant's hover and OS-dark tints so these two rows match the five link rows.
+  'not-aria-disabled:hover:bg-surface-container-high hover:text-on-surface dark:border-outline-variant dark:bg-transparent dark:hover:bg-surface-container-high';
 
 function ActionCard({
   icon,

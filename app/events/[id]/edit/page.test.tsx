@@ -64,6 +64,8 @@ vi.mock('./updateAction', () => ({ updateEvent: vi.fn() }));
 
 import { afterEach, describe, expect, it } from 'vitest';
 import PublishDraftButton from './PublishDraftButton';
+import DownloadQrButton from '@/components/DownloadQrButton';
+import ExportRegistrantsButton from '@/components/ExportRegistrantsButton';
 import { DraftSavedBanner } from '@/components/event-form/DraftSavedBanner';
 import { Breadcrumbs } from '@/components/navigation/Breadcrumbs';
 import { CpdAccreditationSection } from '@/components/details/CpdAccreditationSection';
@@ -232,9 +234,10 @@ describe('a published or cancelled event says what is locked and what can still 
     const tree = await draftTree('organiser_admin');
     const text = textOf(tree).replace(/\s+/g, ' ');
     expect(text).toContain('Details are locked after publishing.');
-    expect(text).toContain('change accreditation above');
-    expect(text).toContain('registration close date on Event Manager.');
-    expect(text).toContain('cancel it from Events.');
+    // B10 (Ivan's pick, 2026-12-10): one short line, then the two places that still change something.
+    expect(text).toContain('Registration close date: Event Manager');
+    expect(text).toContain('Cancel the event: Events');
+    expect(text).not.toContain('change accreditation above');
     expect(text).not.toMatch(/ask an admin|isn.t available yet/i);
     expect(hrefsOf(tree)).toEqual(expect.arrayContaining(['/events/event-1/details', '/dashboard']));
   });
@@ -245,7 +248,7 @@ describe('a published or cancelled event says what is locked and what can still 
     const text = textOf(await draftTree('organiser_member')).replace(/\s+/g, ' ');
     expect(text).toContain('Details are locked after publishing');
     expect(text).not.toContain('change accreditation above');
-    expect(text).toContain('registration close date on Event Manager.');
+    expect(text).toContain('Registration close date: Event Manager');
   });
 
   it('cancelled: does not offer to cancel again or to change registration', async () => {
@@ -253,7 +256,92 @@ describe('a published or cancelled event says what is locked and what can still 
     const text = textOf(await draftTree('organiser_admin')).replace(/\s+/g, ' ');
     expect(text).toContain('Details are locked after publishing');
     expect(text).not.toMatch(/create a new event/i);
-    expect(text).not.toMatch(/cancel it from|registration close date/i);
+    expect(text).not.toMatch(/cancel the event|registration close date/i);
+  });
+});
+
+// B10 (Ivan's pick A, 2026-12-10): the six link cards, four of which repeated their own link, became one list of
+// 44px rows with one filled action. The state line and the export reason stay: they carry state, not paraphrase.
+describe('published event: one action list', () => {
+  const original = eventRow.status;
+  afterEach(() => {
+    eventRow.status = original;
+  });
+
+  function panelOf(tree: ReactNode): ReactElement {
+    const asides = findAll(tree, 'aside');
+    expect(asides, 'one action panel').toHaveLength(1);
+    return asides[0];
+  }
+  // Links and the two download buttons, in reading order.
+  function actionsOf(node: ReactNode, found: string[] = []): string[] {
+    if (Array.isArray(node)) node.forEach((n) => actionsOf(n, found));
+    else if (isValidElement(node)) {
+      const props = node.props as { href?: unknown; children?: ReactNode };
+      if (node.type === DownloadQrButton) found.push('download-qr');
+      else if (node.type === ExportRegistrantsButton) found.push('export');
+      else if (typeof props.href === 'string') found.push(props.href);
+      actionsOf(props.children, found);
+    }
+    return found;
+  }
+
+  it('lists the actions in one card, check-in first', async () => {
+    eventRow.status = 'published';
+    const panel = panelOf(await draftTree('organiser_admin'));
+    expect(actionsOf(panel)).toEqual([
+      '/events/event-1/checkin',
+      '/events/event-1/details',
+      '/events/event-1',
+      '/events/event-1/analytics',
+      'download-qr',
+      '/events/event-1/poster',
+      'export',
+    ]);
+    const text = textOf(panel);
+    expect(text).toContain('Live and accepting registrations.');
+    expect(text).not.toMatch(/Tablet-friendly|Registration progress|post-event survey|Anyone who scans/);
+  });
+
+  it('fills only Open check-in; every row is at least 44px', async () => {
+    eventRow.status = 'published';
+    const panel = panelOf(await draftTree('organiser_admin'));
+    const rows: string[] = [];
+    (function walk(n: ReactNode) {
+      if (Array.isArray(n)) return n.forEach(walk);
+      if (!isValidElement(n)) return;
+      const props = n.props as { className?: unknown; href?: unknown; children?: ReactNode };
+      if (typeof props.className === 'string' && (typeof props.href === 'string' || n.type === DownloadQrButton || n.type === ExportRegistrantsButton)) {
+        rows.push(props.className);
+      }
+      walk(props.children);
+    })(panel);
+    expect(rows).toHaveLength(7);
+    expect(rows.every((c) => /\bmin-h-11\b/.test(c))).toBe(true);
+    expect(rows.filter((c) => /\bbg-primary\b/.test(c))).toHaveLength(1);
+    expect(rows[0]).toMatch(/\bbg-primary\b/);
+  });
+
+  it.each([
+    ['2099-01-01T01:00:00.000Z', '2099-01-01T04:00:00.000Z', true, 'Available once registration closes.'],
+    ['2026-10-05T01:00:00.000Z', '2026-10-05T04:00:00.000Z', false, 'Registration closed (event ended).'],
+  ])('keeps the export reason and ties it to the button (start %s)', async (start, end, disabled, reasonText) => {
+    const times = { start: eventRow.start_time, end: eventRow.end_time };
+    eventRow.status = 'published';
+    eventRow.start_time = start;
+    eventRow.end_time = end;
+    try {
+      const panel = panelOf(await draftTree('organiser_admin'));
+      const [exp] = findAll(panel, ExportRegistrantsButton);
+      const props = exp.props as { disabled?: boolean; describedBy?: string };
+      expect(props.disabled).toBe(disabled);
+      const reason = findAll(panel, 'p').find((p) => (p.props as { id?: string }).id === props.describedBy);
+      expect(reason, 'a reason line with the id the button points at').toBeDefined();
+      expect(textOf(reason)).toBe(reasonText);
+    } finally {
+      eventRow.start_time = times.start;
+      eventRow.end_time = times.end;
+    }
   });
 });
 
