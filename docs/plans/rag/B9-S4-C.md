@@ -1,6 +1,6 @@
 # B9-S4-C hand-back — hybrid `/retrieve`, fusion, `indexes` command line (2026-12-10)
 
-Card: `docs/plans/2026-08-29-rag-execution-plan.md`, Revision R5, B9-S4-C, with R5.4 items 1, 2, 6–8, 18–20. Status: **DONE. Committed on Ivan's go (2026-12-10); the commit is the one that adds this file. Not pushed.**
+Card: `docs/plans/2026-08-29-rag-execution-plan.md`, Revision R5, B9-S4-C, with R5.4 items 1, 2, 6–8, 18–20. Status: **DONE. Committed on Ivan's go (2026-12-10); the commit is the one that adds this file (bb014b1d). Pushed on Ivan's go with d1596da9.**
 
 ## Files (all under `services/rag_api/`)
 - `src/rag_api/versions.py`: `HYBRID_RETRIEVER_VERSION = "hybrid-rrf-v1"`.
@@ -54,4 +54,4 @@ After the run: 0 open assignments, 0 rows in `emb_0b6e00f0`, 0 `B9S4C-*` organis
 
 ## State left
 - Mock index `active`, 0 rows. bge-m3 and Qwen `draft`. 0 assignments.
-- Committed, not pushed.
+- Committed and pushed (origin main at d1596da9).
