@@ -90,7 +90,7 @@ Re-running and fixing:
 | `INTERNAL_ERROR` | Any other failure. The worker's stderr line names the exception type. | Tell Ivan with the job id and that line. |
 | `LEASE_EXPIRED` | A worker stopped mid-job. | Requeued automatically; run the worker again. |
 
-## Retrieval (Stage 3)
+## Retrieval (Stages 3 and 4)
 
 `POST /retrieve` searches the indexed documents you can read and returns passages only when the gate passes. Roles: `eventar_staff` and `body_admin` (a `body_admin` sees the global documents of bodies in their own organisation). Get a token first (it expires after about an hour; sign in again when you see `AUTH_FAILED`):
 
@@ -149,24 +149,26 @@ Response (HTTP 200): `query_id`, `status` (`pass` or `fail`), `gate_reason_codes
 
 Command lines, run from `services/rag_api` with the staff sign-in of the Forms section (`eventar_staff` only):
 
-    PYTHONPATH=src uv run [--group embed] python -m rag_api.worker.embed <fetch|build|check> --index <uuid> [--version <uuid>]
+    PYTHONPATH=src uv run --group embed python -m rag_api.worker.embed <fetch|build|check> --index <uuid> [--version <uuid>]
     PYTHONPATH=src uv run python -m rag_api.worker.indexes list
     PYTHONPATH=src uv run python -m rag_api.worker.indexes status --index <uuid> --to <status> [--yes]
     PYTHONPATH=src uv run python -m rag_api.worker.indexes assign --index <uuid> --family <family> [--organisation <uuid>]
     PYTHONPATH=src uv run python -m rag_api.worker.indexes close --family <family> [--organisation <uuid>]
 
-- `list` prints one line per index (`id name status model`), then the open assignments (`scope family organisation index since`).
-- `status` moves an index one step (`building`, `evaluating`, `approved`, `active`, `failed`, `retired`). `failed` and `retired` cannot be undone and need `--yes`.
+- Index ids come from the migrations, not from a command: run `indexes list` and copy the id.
+- `fetch` is the only command that uses the network. It downloads the pinned weights into the Hugging Face cache (`~/.cache/huggingface`): about 2.3 GB for bge-m3 and 1.2 GB for Qwen3. The API and `build` then load them offline. `fetch`, `build` and `check` of a real index need `--group embed`.
+- `list` prints one line per index (`id name status model`), then the open assignments (`scope family organisation index since`). Which index serves a family: the open assignment in `list`, or `pipeline_versions.embedding_index` in any answer.
+- `status` moves an index one step along `draft` → `building` → `evaluating` → `approved` → `active` → `retired`; `failed` is reachable from `building` or `evaluating`, and `approved` may also go straight to `retired`. `failed` and `retired` cannot be undone and need `--yes`. `approved` means cleared to serve but never assigned; `assign` makes it `active`, and it stays `active` after `close`. An index with an open assignment cannot be retired: `close` first. `build` moves `draft` to `evaluating` only when run without `--version`.
 - `assign` serves a family from an `approved` or `active` index: for one organisation with `--organisation`, otherwise for every organisation (`global_authority`). It prints `assigned <index> to <scope> <family>; previous <index or none>`. To roll back, `assign` the previous index. The mock index (`mock-hash-1024`) is for tests and is refused without `--organisation`.
 - `close` ends the open assignment and prints `closed <scope> <family>; now lexical only`.
 - A version ingested after `build` has no vectors until `embed build` runs again; `embed check` reports it as missing, and its passages still come back through the word search.
-- Exit codes (both commands): 0 ok; 1 invalid input; 2 not signed in, not `eventar_staff`, or not allowed; 3 other database error; 4 auth service down; 5 wrong state (a transition the index does not allow, or nothing open to close); 6 `check` found missing or changed vectors; 7 embedder unavailable or download failed; 8 index or version not found; 9 internal error.
+- Exit codes (both commands): 0 ok; 1 invalid input; 2 not signed in, not `eventar_staff`, or not allowed; 3 other database error; 4 auth service down; 5 wrong state (a transition the index does not allow, or nothing open to close; the line names the database's reason, for example `database error: 22023: index still has an open assignment`); 6 `check` found missing or changed vectors; 7 embedder unavailable or download failed; 8 index or version not found; 9 internal error.
 
-## Evaluation (Stage 3)
+## Evaluation (Stages 3 and 4)
 
 Measures retrieval against the 24 development cases. Run from `services/rag_api`, with the three Supabase variables exported (Run, above) and `RAG_STAFF_JWT` of an `eventar_staff` user (Retrieval, above). The token lasts about an hour: get a fresh one before you start. Local runs only: create a password fixture user with an `eventar_staff` staff row (skill `eventar-fixture-leak-cleanup` gives the create and teardown order). After the run, delete its `retrieval_traces`, staff row, organisation and auth user, in that order.
 
-1. **Start the API on port 8100.** The tools call 8100 by default (the Run command above uses 8000: use `--port 8100`, or set `RAG_API_URL`): `PYTHONPATH=src uv run uvicorn rag_api.main:app --port 8100`.
+1. **Start the API on port 8100.** The tools call 8100 by default (the Run command above uses 8000: use `--port 8100`, or set `RAG_API_URL`): `PYTHONPATH=src uv run uvicorn rag_api.main:app --port 8100`. For `--embedding-index`, or when an index is assigned, start it with `uv run --group embed` after `embed fetch` (section Embedding indexes); without the group every case answers 503 `EMBEDDER_UNAVAILABLE`.
 2. **Ingest the corpus:** `PYTHONPATH=src uv run python -m evaluation.tools.ingest_corpus`. It reads `<repo>/scratch-demo/rag-corpus/` (gitignored; the files and where they came from are in `docs/plans/rag/B9-S2-B.md`) and `evaluation/corpus_manifest.json`. It prints one line per file: `<file> <job status> <child chunks>`, for example `HKCP_….pdf indexed 30`. A DOCX prints `skipped (DOCX until Stage 5)`. It runs the worker inside the tool, so the API and the tool must share `RAG_STORE_DIR`. When a job fails for a reason that may pass, it waits 70 seconds between rounds, up to 5 rounds, and says so. Exit 1: a file is missing, differs from the manifest sha256, or does not end `indexed`; a private document is readable by the token. Safe to run again: nothing is registered or approved twice.
 3. **Load the cases:** `PYTHONPATH=src uv run python -m evaluation.tools.load_cases --partition development`. It writes the `evaluation_cases` table with the service-role key (local stack only). `unresolved <case id> <sha> <why>` is a warning (exit 0): `source not indexed` means that file is not ingested (a DOCX until Stage 5); `quote in no child chunk` means the text is in a parent chunk only or is split across chunks. The last line is `<n> cases loaded, <m> unresolved`.
 4. **Run the evaluation:** `PYTHONPATH=src uv run python -m evaluation.runner --partition development --pipeline live`. Each case writes one `retrieval_traces` row. It prints the report path (default `scratch-demo/rag-eval/`). Exit 1: no token, a wrong or expired token, the API unreachable, a private document readable or appearing during the run, or a blocking metric below 1.0 (the failing cases are listed on stderr). `--validate-only` prints the number of valid cases. `--embedding-index <uuid>` (with `--pipeline live` only) runs every case on that index and records it as `pipeline_versions.requested_embedding_index_id`; the run sends one `warm up` request first and stops if the API changes `embedding_index` mid-run.

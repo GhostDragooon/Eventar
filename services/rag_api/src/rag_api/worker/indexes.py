@@ -9,6 +9,7 @@ With --organisation the scope is organisation_private, otherwise global_authorit
 previous index. Sign-in as for the forms command line (README, section Forms). Exit codes as for `embed`.
 """
 
+import argparse
 import sys
 
 from rag_api.embedders import MOCK_VERSION
@@ -78,20 +79,20 @@ def cmd_close(args, db: Db) -> None:
 
 
 def build_parser() -> Parser:
-    parser = Parser(prog="python -m rag_api.worker.indexes", description=__doc__.split("\n\n")[0])
+    parser = Parser(prog="python -m rag_api.worker.indexes", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True, parser_class=Parser)
     sub.add_parser("list").set_defaults(func=cmd_list)
     p = sub.add_parser("status")
-    p.add_argument("--index", type=uuid_arg, required=True)
+    p.add_argument("--index", type=uuid_arg, required=True, help="embedding index id, from `indexes list`")
     p.add_argument("--to", choices=STATUSES, required=True)
     p.add_argument("--yes", action="store_true", help="confirm failed or retired, which cannot be undone")
     p.set_defaults(func=cmd_status)
     for name, fn in (("assign", cmd_assign), ("close", cmd_close)):
         p = sub.add_parser(name)
         if name == "assign":
-            p.add_argument("--index", type=uuid_arg, required=True)
+            p.add_argument("--index", type=uuid_arg, required=True, help="embedding index id, from `indexes list`")
         p.add_argument("--family", choices=FAMILIES, required=True)
-        p.add_argument("--organisation", type=uuid_arg)
+        p.add_argument("--organisation", type=uuid_arg, help="organisation id; omit for global_authority (every organisation)")
         p.set_defaults(func=fn)
     return parser
 

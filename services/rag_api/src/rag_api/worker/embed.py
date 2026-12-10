@@ -10,6 +10,7 @@ Exit 0 ok; 1 invalid input; 2 not signed in, not eventar_staff, or 42501; 3 othe
 Prints ids, counts and codes only, never chunk text or a token.
 """
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -134,7 +135,8 @@ def cmd_build(args, db: Db) -> None:
         db.insert(index["storage_table"], [{"chunk_id": c["id"], "embedding": literal(v), "content_sha256": c["content_sha256"]}
                                            for c, v in zip(batch, vectors, strict=True)])
     result = reconcile(db, index, args.version)
-    if not (result["missing"] or result["hash_mismatch"]) and status == "building":
+    # Only a full build (no --version) proves the whole index, so only it moves building -> evaluating.
+    if not (result["missing"] or result["hash_mismatch"]) and status == "building" and args.version is None:
         db.set_status(index["id"], "evaluating")
         status = "evaluating"
     print(f"embedded {len(todo)} chunks into {index['name']}; status {status}")
@@ -169,13 +171,13 @@ def cmd_fetch(args, db: Db) -> None:
 
 
 def build_parser() -> Parser:
-    parser = Parser(prog="python -m rag_api.worker.embed", description=__doc__.split("\n\n")[0])
+    parser = Parser(prog="python -m rag_api.worker.embed", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True, parser_class=Parser)
     for name, fn, versioned in (("fetch", cmd_fetch, False), ("build", cmd_build, True), ("check", cmd_check, True)):
         p = sub.add_parser(name)
-        p.add_argument("--index", type=uuid_arg, required=True)
+        p.add_argument("--index", type=uuid_arg, required=True, help="embedding index id, from `indexes list`")
         if versioned:
-            p.add_argument("--version", type=uuid_arg)
+            p.add_argument("--version", type=uuid_arg, help="one document version id (not a model version); default: all")
         else:
             p.set_defaults(version=None)
         p.set_defaults(func=fn)
@@ -205,7 +207,7 @@ def cli(parser: Parser, argv: list[str] | None) -> int:
         return 7
     except PgError as error:
         code = error.code or ""
-        print(f"database error: {code or 'no code'}", file=sys.stderr)
+        print(f"database error: {code or 'no code'}" + (f": {error.message}" if error.message else ""), file=sys.stderr)
         return 2 if code == "42501" else 5 if code in ("22023", "55000", "P0002") else 3
     except Exception as error:  # noqa: BLE001 - R5.4 item 2
         print(f"internal error: {type(error).__name__}", file=sys.stderr)

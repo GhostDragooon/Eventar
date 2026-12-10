@@ -4,6 +4,7 @@
 without the `embed` dependency group."""
 
 import functools
+import threading
 from typing import Protocol
 
 DIMENSION = 1024
@@ -32,8 +33,17 @@ def checked(vectors: list[list[float]]) -> list[list[float]]:
     return vectors
 
 
-@functools.cache
+_lock = threading.Lock()
+
+
 def get(embedding_version: str) -> Embedder:
+    """One instance per version per process. The lock stops two cold requests loading the same model twice."""
+    with _lock:
+        return _load(embedding_version)
+
+
+@functools.cache
+def _load(embedding_version: str) -> Embedder:
     if embedding_version == MOCK_VERSION:
         from rag_api.embedders.mock import MockEmbedder
         return MockEmbedder()

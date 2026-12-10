@@ -4,9 +4,9 @@ import httpx
 
 
 class PgError(Exception):
-    def __init__(self, code: str | None, retriable: bool):
+    def __init__(self, code: str | None, retriable: bool, message: str | None = None):
         super().__init__(code or "no code")
-        self.code, self.retriable = code, retriable
+        self.code, self.retriable, self.message = code, retriable, message
 
 
 def send(client: httpx.Client, method: str, path: str, **kwargs):
@@ -17,10 +17,12 @@ def send(client: httpx.Client, method: str, path: str, **kwargs):
         raise PgError(None, True) from None
     if res.status_code >= 300:
         try:
-            code = res.json().get("code")
+            body = res.json()
+            code, message = body.get("code"), body.get("message")
         except (ValueError, AttributeError):
-            code = None
+            code = message = None
         code = code if isinstance(code, str) and code else None
+        message = message if isinstance(message, str) and message else None
         retriable = (code is None and res.status_code >= 500) or (code or "")[:2] in ("08", "53")
-        raise PgError(code, retriable)
+        raise PgError(code, retriable, message)
     return res.json() if res.content else None
