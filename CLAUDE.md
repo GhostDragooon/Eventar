@@ -184,6 +184,7 @@ If a previous Claude session worked on **CENA** (`/Users/ivan/Desktop/cena`), th
 
 The user-global rules in `~/.claude/CLAUDE.md` (skill-library-first, phase-completion-protocol) apply here. Eventar-specific concretions:
 
+- **ponytail-review is a gate on every code change** (Ivan, 2026-12-10; full rule in `~/.claude/CLAUDE.md` § ponytail). Run `ponytail:ponytail-review` over the whole diff, untracked files included, apply its cuts, re-run the gates, and name the result (`net -N lines`) in the hand-back before asking for a commit. Python (`services/rag_api`) and TypeScript alike.
 - **Static gates** for the phase-completion-protocol means: `pnpm exec tsc --noEmit && pnpm exec eslint . && pnpm exec vitest run && pnpm exec next build`. The vitest count + next.js route count are the running invariants; check the latest phase note for the current expected numbers.
 - **⚠️ Local stack only.** `.env.local` points at the Seoul **production** project. Never read or edit it, and never use the Supabase MCP tools, which also reach Seoul. Work against the local stack:
   - DB: `postgresql://postgres:postgres@127.0.0.1:54322/postgres` via `/opt/homebrew/opt/libpq/bin/psql`.
