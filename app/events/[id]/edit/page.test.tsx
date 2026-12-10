@@ -36,10 +36,11 @@ const eventRow = {
   longitude: 114.13,
   description: null,
   status: 'draft',
-  max_attendees: null,
+  max_attendees: null as number | null,
   created_by: 'staff-1',
   organisation_id: 'org-1',
   registration_open_at: null,
+  registration_close_at: null as string | null,
 };
 
 // A chainable stand-in for the query builder. Every method returns the chain; awaiting
@@ -66,6 +67,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import PublishDraftButton from './PublishDraftButton';
 import DownloadQrButton from '@/components/DownloadQrButton';
 import ExportRegistrantsButton from '@/components/ExportRegistrantsButton';
+import { StatusPill as LifecyclePill } from '@/components/lifecycle/StatusPill';
 import { DraftSavedBanner } from '@/components/event-form/DraftSavedBanner';
 import { Breadcrumbs } from '@/components/navigation/Breadcrumbs';
 import { CpdAccreditationSection } from '@/components/details/CpdAccreditationSection';
@@ -299,7 +301,7 @@ describe('published event: one action list', () => {
       'export',
     ]);
     const text = textOf(panel);
-    expect(text).toContain('Live and accepting registrations.');
+    expect(text).not.toContain('Live and accepting registrations.');
     expect(text).not.toMatch(/Tablet-friendly|Registration progress|post-event survey|Anyone who scans/);
   });
 
@@ -323,7 +325,7 @@ describe('published event: one action list', () => {
   });
 
   it.each([
-    ['2099-01-01T01:00:00.000Z', '2099-01-01T04:00:00.000Z', true, 'Available once registration closes.'],
+    ['2099-01-01T01:00:00.000Z', '2099-01-01T04:00:00.000Z', true, 'Available once the event ends.'],
     ['2026-10-05T01:00:00.000Z', '2026-10-05T04:00:00.000Z', false, 'Registration closed (event ended).'],
   ])('keeps the export reason and ties it to the button (start %s)', async (start, end, disabled, reasonText) => {
     const times = { start: eventRow.start_time, end: eventRow.end_time };
@@ -341,6 +343,42 @@ describe('published event: one action list', () => {
     } finally {
       eventRow.start_time = times.start;
       eventRow.end_time = times.end;
+    }
+  });
+
+  // The first line follows computeLifecycle, as the details page and the Events list do (Ivan's pick B, 2026-12-10).
+  // It used to read only "full or not", so an ended or live event said "Live and accepting registrations.".
+  const minutesFromNow = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
+  it.each([
+    ['registering', '2099-01-01T01:00:00.000Z', '2099-01-01T04:00:00.000Z', null, null, 'Registering'],
+    ['full', '2099-01-01T01:00:00.000Z', '2099-01-01T04:00:00.000Z', null, 0, 'At capacity'],
+    ['closed by date', '2099-01-01T01:00:00.000Z', '2099-01-01T04:00:00.000Z', '2026-01-01T00:00:00.000Z', null, 'Upcoming'],
+    ['live', minutesFromNow(-10), minutesFromNow(360), null, null, 'Live'],
+    ['ended', '2026-10-05T01:00:00.000Z', '2026-10-05T04:00:00.000Z', null, null, 'Completed'],
+  ] as const)('shows the lifecycle chip when %s', async (_state, start, end, closeAt, max, chip) => {
+    const saved = { ...eventRow };
+    Object.assign(eventRow, { status: 'published', start_time: start, end_time: end, registration_close_at: closeAt, max_attendees: max });
+    try {
+      const panel = panelOf(await draftTree('organiser_admin'));
+      const [pill] = findAll(panel, LifecyclePill);
+      expect(pill, 'the shared lifecycle chip').toBeDefined();
+      const rendered = (LifecyclePill as (p: unknown) => ReactElement)(pill.props);
+      expect(textOf(rendered)).toBe(chip);
+      expect(textOf(panel)).not.toContain('accepting registrations');
+    } finally {
+      Object.assign(eventRow, saved);
+    }
+  });
+
+  it('names capacity in the export reason when the event has one', async () => {
+    const saved = { ...eventRow };
+    Object.assign(eventRow, { status: 'published', start_time: '2099-01-01T01:00:00.000Z', end_time: '2099-01-01T04:00:00.000Z', max_attendees: 50 });
+    try {
+      const panel = panelOf(await draftTree('organiser_admin'));
+      const reason = findAll(panel, 'p').find((p) => (p.props as { id?: string }).id === 'export-reason');
+      expect(textOf(reason)).toBe('Available once the event ends or reaches capacity.');
+    } finally {
+      Object.assign(eventRow, saved);
     }
   });
 });

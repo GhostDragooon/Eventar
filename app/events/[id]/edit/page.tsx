@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireStaff, NotAuthorizedError, canManageEvent, canPublishEvents, canSetAccreditation, canWriteEvent } from '@/lib/auth';
-import { eventWriteRefusal } from '@/lib/lifecycle/eventLifecycle';
+import { computeLifecycle, eventWriteRefusal, type EventLifecycleRow } from '@/lib/lifecycle/eventLifecycle';
+import { StatusPill as LifecyclePill } from '@/components/lifecycle/StatusPill';
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatInTz } from '@/lib/tz';
 import { labelForBlockKind, type AgendaTopic } from '@/lib/agenda';
@@ -192,10 +193,12 @@ export default async function StaffEventEditPage({
     bodyDirectory = [...authorised.bodies, ...(missingRes.data ?? [])];
   }
 
-  const ended = new Date(event.end_time).getTime() < new Date().getTime();
+  const nowMs = new Date().getTime();
+  const ended = new Date(event.end_time).getTime() < nowMs;
   const atCapacity =
     event.max_attendees != null && (registeredCount ?? 0) >= event.max_attendees;
   const registrationClosed = ended || atCapacity;
+  const lifecycle = computeLifecycle(event as EventLifecycleRow, nowMs);
 
   return (
     <StaffShell staff={{ email: staff.email, role: staff.role }} backHref="/dashboard" backLabel="Events">
@@ -414,12 +417,14 @@ export default async function StaffEventEditPage({
               card lives in the ternary's other branch, ~40 lines up. */}
           {/* B10 (Ivan's pick A, 2026-12-10): one list of 44px rows, icon plus label, the details page's toolbar
               look stacked for this column. Open check-in is the only filled row. Each card used to repeat its own
-              link in a sentence; the two lines kept here carry state (live or full) and the export reason. */}
+              link in a sentence; what stays is the lifecycle chip above the rows and the export reason below them. */}
           {event.status === 'published' && (
             <div className="bg-surface-container-lowest border border-outline-variant rounded-card p-md shadow-sm">
-              <p className="font-body-md text-label-md text-on-surface-variant mb-sm">
-                {atCapacity ? 'Live. Registration is full (capacity reached).' : 'Live and accepting registrations.'}
-              </p>
+              {/* Ivan's pick B, 2026-12-10: the same StatusPill that StatusChip wraps on the details page and the Events list. The old
+                  sentence read only "full or not", so an ended or live event said it was accepting registrations. */}
+              <div className="mb-sm">
+                <LifecyclePill lifecycle={lifecycle} full={atCapacity} />
+              </div>
               <div className="flex flex-col gap-sm">
                 <Link href={`/events/${event.id}/checkin`} className={`${ACTION_ROW} border-transparent bg-primary text-on-primary hover:opacity-90`}>
                   <Icon name="how_to_reg" className="text-[calc(1.25rem*var(--text-scale))]" />Open check-in
@@ -447,7 +452,9 @@ export default async function StaffEventEditPage({
               <p id="export-reason" className="font-body-md text-label-md text-on-surface-variant mt-xs">
                 {registrationClosed
                   ? `Registration closed (${atCapacity ? 'capacity reached' : 'event ended'}).`
-                  : 'Available once registration closes.'}
+                  : event.max_attendees != null
+                    ? 'Available once the event ends or reaches capacity.'
+                    : 'Available once the event ends.'}
               </p>
             </div>
           )}
