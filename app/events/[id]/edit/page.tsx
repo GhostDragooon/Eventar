@@ -213,7 +213,9 @@ export default async function StaffEventEditPage({
 
       <header className="mb-lg">
         <div className="flex items-center gap-md mb-sm flex-wrap">
-          <StatusPill status={event.status} />
+          {/* Ivan's pick B, 2026-12-10: the lifecycle chip, the same one the panel and the details page show. The
+              old pill printed the stored status, so an event that had ended still read "published". */}
+          <LifecyclePill lifecycle={lifecycle} full={atCapacity} />
           {event.topic && (
             <span className="font-label-md text-label-md text-on-surface-variant">
               {event.topic}
@@ -657,19 +659,5 @@ function ActionCard({
       </div>
       <div className="mt-sm">{children}</div>
     </div>
-  );
-}
-
-function StatusPill({ status }: { status: string }) {
-  const styles: Record<string, string> = {
-    published: 'bg-primary text-on-primary',
-    draft: 'bg-surface-container-high text-on-surface-variant',
-    completed: 'bg-secondary-fixed text-on-secondary-fixed',
-  };
-  const cls = styles[status] ?? styles.draft;
-  return (
-    <span className={`font-label-md text-label-md px-sm inline-flex items-center h-8 rounded-full capitalize ${cls}`}>
-      {status}
-    </span>
   );
 }

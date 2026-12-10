@@ -385,6 +385,32 @@ describe('published event: one action list', () => {
 
 // Two Save buttons on one screen: the accreditation card's own, and the form's at the bottom. Without the line the
 // organiser cannot tell which one saves what (walk finding #27).
+// The header pill printed the stored status ("published" for an event that had ended). It now shows the lifecycle
+// chip the panel and the details page show, so the two never disagree (Ivan's pick B, 2026-12-10).
+describe('the header shows the lifecycle chip', () => {
+  it.each([
+    ['draft', '2099-01-01T01:00:00.000Z', '2099-01-01T04:00:00.000Z', 'Draft'],
+    ['published', '2099-01-01T01:00:00.000Z', '2099-01-01T04:00:00.000Z', 'Registering'],
+    ['published', '2026-10-05T01:00:00.000Z', '2026-10-05T04:00:00.000Z', 'Completed'],
+    ['cancelled', '2026-10-05T01:00:00.000Z', '2026-10-05T04:00:00.000Z', 'Cancelled'],
+    ['completed', '2026-10-05T01:00:00.000Z', '2026-10-05T04:00:00.000Z', 'Completed'],
+    // The query mock counts 0 registrations, so a capacity of 0 is full.
+    ['full', '2099-01-01T01:00:00.000Z', '2099-01-01T04:00:00.000Z', 'At capacity'],
+  ] as const)('%s event, %s to %s, reads %s', async (status, start, end, chip) => {
+    const saved = { ...eventRow };
+    const full = status === 'full';
+    Object.assign(eventRow, { status: full ? 'published' : status, start_time: start, end_time: end, max_attendees: full ? 0 : null });
+    try {
+      const [header] = findAll(await draftTree('organiser_admin'), 'header');
+      const [pill] = findAll(header, LifecyclePill);
+      expect(pill, 'the shared lifecycle chip in the header').toBeDefined();
+      expect(textOf((LifecyclePill as (p: unknown) => ReactElement)(pill.props))).toBe(chip);
+    } finally {
+      Object.assign(eventRow, saved);
+    }
+  });
+});
+
 describe('draft edit page says what the accreditation Save covers', () => {
   function textOf(node: ReactNode): string {
     if (Array.isArray(node)) return node.map(textOf).join(' ');
