@@ -453,6 +453,7 @@ export default async function EventDetailsPage({
         bodiesUnavailable={bodiesUnavailable}
         noAuthorisedBodies={noAuthorisedBodies}
         canSetAccreditation={canSetAccreditation(staff.role) && writable}
+        cancelled={event.status === 'cancelled'}
       />
 
       <MultiBodyAccreditationWizard
@@ -463,7 +464,7 @@ export default async function EventDetailsPage({
         occurrences={wizardOccurrences}
         initialGroups={wizardGroups}
         frozen={creditsIssued > 0}
-        canSetAccreditation={canSetAccreditation(staff.role) && writable}
+        canSetAccreditation={canSetAccreditation(staff.role) && writable && event.status !== 'cancelled'}
       />
 
       {/* Task 10.7 evidence export — one section per row Step 6 spec, mounted

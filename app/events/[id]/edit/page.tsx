@@ -78,7 +78,9 @@ export default async function StaffEventEditPage({
   // a published event has (the Events list labels the link "View"), with the reason on top, and no live controls.
   const writable = canWriteEvent(staff, event);
   const readOnly = event.status !== 'draft' || !writable;
-  const canAccredit = canSetAccreditation(staff.role) && writable;
+  const cancelled = event.status === 'cancelled';
+  // Option C (Ivan's pick, 2026-12-10): a cancelled event's accreditation is frozen in the database too.
+  const canAccredit = canSetAccreditation(staff.role) && writable && !cancelled;
   const canPublish = canPublishEvents(staff.role);
 
   // Read every column the form treats as full-replace input. Omitting any of
@@ -241,6 +243,7 @@ export default async function StaffEventEditPage({
           bodiesUnavailable={authorised.unavailable}
           noAuthorisedBodies={!authorised.unavailable && authorised.bodies.length === 0}
           canSetAccreditation={canAccredit}
+          cancelled={cancelled}
           secondarySave={!readOnly}
         />
         {event.status === 'draft' && canAccredit && (
@@ -379,7 +382,7 @@ export default async function StaffEventEditPage({
           )}
 
           {/* What a published event really allows (read from the code, not promised): CPD accreditation above
-              (admin, until credit is issued), registration close on the Event Manager page, cancel and create on the
+              (admin, until credit is issued or the event is cancelled), registration close on the Event Manager page, cancel and create on the
               Events page. Nobody can edit details or the agenda (UPD-01), so no "ask an admin". */}
           {!writable && (
             <p className="font-body-md text-body-md text-on-surface-variant">{eventWriteRefusal(staff.role)}</p>
@@ -390,7 +393,7 @@ export default async function StaffEventEditPage({
             <div className="space-y-xs font-body-md text-body-md text-on-surface-variant">
               <p className="flex items-center gap-xs">
                 <Icon name="lock" className="text-[calc(1rem*var(--text-scale))]" />
-                Details are locked after publishing.
+                {cancelled ? 'This event is cancelled. Its details can no longer be changed.' : 'Details are locked after publishing.'}
               </p>
               {event.status === 'published' && (
                 <ul role="list" className="space-y-xs">

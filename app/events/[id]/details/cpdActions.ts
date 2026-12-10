@@ -90,10 +90,13 @@ export async function setEventCpdConfig(
     // Translate the function's own error codes into organiser language. The
     // raw messages name internal function and constraint identifiers, which
     // are exactly what should not reach a user.
+    if (error.code === '22023' && error.details === 'event_cancelled') {
+      return { error: 'This event is cancelled, so its accreditation can no longer be changed.' };
+    }
     if (error.code === '22023') {
-      // Two different 22023s reach here: the both-or-neither guard (already
-      // caught by Zod above, so in practice this is the freeze trigger) and
-      // freeze_cpd_config_if_credited on an event that has already issued.
+      // Besides event_cancelled above, two 22023s reach here: the both-or-neither
+      // guard (already caught by Zod above, so in practice this is the freeze
+      // trigger) and freeze_cpd_config_if_credited on an event that has already issued.
       return {
         error:
           'Credits have already been issued for this event, so its accreditation can no longer be changed. Raise a correction instead.',

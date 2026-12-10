@@ -78,6 +78,13 @@ describe('setEventCpdConfig — error translation', () => {
     expect(result).toEqual({ error: expect.stringContaining('already been issued') });
   });
 
+  // User-lens 2026-12-10: a stale tab saving on a cancelled event was told credits were issued.
+  it('turns the cancelled-event freeze (22023 event_cancelled) into the cancelled reason', async () => {
+    rpcMock.mockResolvedValue({ error: { code: '22023', details: 'event_cancelled', message: 'events: ... event cancelled' } });
+    const result = await setEventCpdConfig(null, fd({ eventId: EVENT_ID, bodyId: BODY_ID, cpdHours: '3' }));
+    expect(result).toEqual({ error: 'This event is cancelled, so its accreditation can no longer be changed.' });
+  });
+
   it('turns an unclassified refusal (42501) into guidance that does not blame the event owner', async () => {
     rpcMock.mockResolvedValue({ error: { code: '42501', message: 'set_event_cpd_config: event is not in the caller organisation' } });
     const result = await setEventCpdConfig(null, fd({ eventId: EVENT_ID, bodyId: BODY_ID, cpdHours: '3' }));

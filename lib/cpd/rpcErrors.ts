@@ -18,6 +18,9 @@ export function translateCpdRpcError(error: CpdRpcError): string {
     if (error.details === 'cross_event_occurrence') {
       return 'That day belongs to a different event and cannot be linked here.';
     }
+    if (error.details === 'event_cancelled') {
+      return 'This event is cancelled, so its accreditation can no longer be changed.';
+    }
     if (error.details === 'ambiguous_schedule') {
       return 'Two schedule rows cover the exact same days — there is no way to choose between them. Change one row’s days, or remove one of them.';
     }

@@ -246,6 +246,21 @@ describe('CpdAccreditationSection — a role that cannot set accreditation', () 
     }
   });
 
+  // Option C (Ivan's pick, 2026-12-10): a cancelled event says so, even to an admin, and not "your role".
+  it('a cancelled event locks every control and gives the cancelled reason, for any role', () => {
+    for (const canSetAccreditation of [true, false]) {
+      const { unmount } = render(<CpdAccreditationSection {...props} canSetAccreditation={canSetAccreditation} cancelled />);
+      expect(screen.getByText('This event is cancelled, so its accreditation can no longer be changed.')).toBeTruthy();
+      expect(screen.queryByText(/your role cannot set accreditation/i)).toBeNull();
+      expect((screen.getByLabelText(/cpd hours/i) as HTMLInputElement).value).toBe('');
+      for (const el of [screen.getByLabelText(/accrediting body/i), screen.getByLabelText(/cpd hours/i), screen.getByRole('button', { name: /save/i })]) {
+        expect(el).toBeDisabled();
+        expect(el).toHaveAttribute('aria-describedby', 'cpd-role-why');
+      }
+      unmount();
+    }
+  });
+
   it('is unchanged when the role may set it (default and explicit true)', () => {
     const { unmount } = render(<CpdAccreditationSection {...props} />);
     expect(screen.getByLabelText(/accrediting body/i)).toBeEnabled();

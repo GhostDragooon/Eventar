@@ -58,6 +58,11 @@ export type CpdAccreditationSectionProps = {
    * caller is unchanged.
    */
   canSetAccreditation?: boolean;
+  /**
+   * The event is cancelled: the freeze triggers refuse every accreditation write (20261212000000), so the controls
+   * are disabled with that reason, which wins over the role reason (Ivan's pick C, 2026-12-10).
+   */
+  cancelled?: boolean;
   /** The draft edit page has its own filled Save changes and Publish event, so this button is an outline one there. */
   secondarySave?: boolean;
 };
@@ -108,9 +113,10 @@ export function CpdAccreditationSection({
   noAuthorisedBodies = false,
   multiBodyConfigured = false,
   canSetAccreditation = true,
+  cancelled = false,
   secondarySave = false,
 }: CpdAccreditationSectionProps) {
-  const roleBlocked = !canSetAccreditation;
+  const roleBlocked = cancelled || !canSetAccreditation;
   const [bodyId, setBodyId] = useState(currentBodyId ?? '');
   // A SAVED value always wins — the prefill fills an empty field, it never
   // recomputes over a number the organiser chose deliberately (reopening this
@@ -201,7 +207,9 @@ export function CpdAccreditationSection({
 
       {roleBlocked && (
         <p id="cpd-role-why" className="mt-md rounded-lg bg-surface-container-low px-md py-sm text-body-md text-on-surface-variant">
-          Your role cannot set accreditation. An organizer admin can add or change it from this page.
+          {cancelled
+            ? 'This event is cancelled, so its accreditation can no longer be changed.'
+            : 'Your role cannot set accreditation. An organizer admin can add or change it from this page.'}
         </p>
       )}
 

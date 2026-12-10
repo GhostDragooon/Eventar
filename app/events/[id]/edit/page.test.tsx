@@ -71,6 +71,7 @@ import { StatusPill as LifecyclePill } from '@/components/lifecycle/StatusPill';
 import { DraftSavedBanner } from '@/components/event-form/DraftSavedBanner';
 import { Breadcrumbs } from '@/components/navigation/Breadcrumbs';
 import { CpdAccreditationSection } from '@/components/details/CpdAccreditationSection';
+import { MultiBodyAccreditationWizard } from '@/components/details/MultiBodyAccreditationWizard';
 import StaffEventEditPage from './page';
 import { NOT_EVENT_WRITER, eventWriteRefusal } from '@/lib/lifecycle/eventLifecycle';
 
@@ -255,8 +256,14 @@ describe('a published or cancelled event says what is locked and what can still 
 
   it('cancelled: does not offer to cancel again or to change registration', async () => {
     eventRow.status = 'cancelled';
-    const text = textOf(await draftTree('organiser_admin')).replace(/\s+/g, ' ');
-    expect(text).toContain('Details are locked after publishing');
+    const tree = await draftTree('organiser_admin');
+    const text = textOf(tree).replace(/\s+/g, ' ');
+    // Option C (Ivan's pick, 2026-12-10): the line names the real reason, and the accreditation card and the
+    // multi-body wizard are closed even for an admin.
+    expect(text).toContain('This event is cancelled. Its details can no longer be changed.');
+    expect(text).not.toContain('Details are locked after publishing');
+    expect(findAll(tree, CpdAccreditationSection)[0].props).toMatchObject({ cancelled: true });
+    expect(findAll(tree, MultiBodyAccreditationWizard)[0].props).toMatchObject({ canSetAccreditation: false });
     expect(text).not.toMatch(/create a new event/i);
     expect(text).not.toMatch(/cancel the event|registration close date/i);
   });

@@ -33,6 +33,8 @@ import { EmailSendControls } from './EmailSendControls';
 import { AttendanceExportButton } from './AttendanceExportButton';
 import { CollegeExportButton } from './CollegeExportButton';
 import { EvidenceExportButton } from './EvidenceExportButton';
+import { CpdAccreditationSection } from '@/components/details/CpdAccreditationSection';
+import { MultiBodyAccreditationWizard } from '@/components/details/MultiBodyAccreditationWizard';
 
 const staff = (role: string, organisation_id: string) => ({
   id: 'staff-1', email: 'staff@example.test', role, full_name: null, organisation_id,
@@ -236,5 +238,28 @@ describe('/events/[id]/details: a finished event nobody checked in to', () => {
     expect(cell(tree, 'Survey')).toMatchObject({ value: 'Armed', note: 'fires 10 min after end' });
     expect(cell(tree, 'Passes sent')).toMatchObject({ note: '2 outstanding' });
     expect(reasons(tree)).toEqual([undefined, undefined, undefined]);
+  });
+});
+
+// Option C (Ivan's pick, 2026-12-10): a cancelled event's accreditation card and wizard are closed, even for an admin.
+describe('/events/[id]/details: a cancelled event', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    h.staff = staff('organiser_admin', 'org-b');
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    ['cancelled', true],
+    ['published', false],
+  ])('%s: card cancelled=%s, wizard open only when not cancelled', async (status, cancelled) => {
+    const row = eventRow({ id: 'bbbbbbbb-0000-4000-8000-000000000009', organisation_id: 'org-b', status });
+    h.tables = { events: [row] };
+    const out = await open(row.id as string);
+    expect(out.kind).toBe('render');
+    if (out.kind !== 'render') return;
+    expect(findAll(out.tree, CpdAccreditationSection)[0].props).toMatchObject({ cancelled });
+    expect(findAll(out.tree, MultiBodyAccreditationWizard)[0].props).toMatchObject({ canSetAccreditation: !cancelled });
   });
 });

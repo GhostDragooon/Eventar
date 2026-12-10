@@ -35,3 +35,11 @@ describe('translateCpdRpcError 22023 role_locked_attended', () => {
     expect(msg).not.toMatch(/accreditation/i);
   });
 });
+
+describe('translateCpdRpcError 22023 event_cancelled', () => {
+  it('says the event is cancelled, not that credits were issued', () => {
+    expect(translateCpdRpcError({ code: '22023', details: 'event_cancelled' })).toBe(
+      'This event is cancelled, so its accreditation can no longer be changed.',
+    );
+  });
+});
