@@ -404,7 +404,8 @@ export default async function EventDetailsPage({
           {/* Q51: one line, where the title is, for an account that may look but not change (user-lens 2026-11-07). */}
           {!writable && <p className="font-body-md text-body-md text-on-surface-variant mt-xs">{eventWriteRefusal(staff.role)}</p>}
         </div>
-        <ActionToolbar eventId={event.id} lifecycle={lifecycle} writable={writable} />
+        {/* Ivan's pick 1B, 2026-12-10: a cancelled event cannot be changed, so the toolbar says View. */}
+        <ActionToolbar eventId={event.id} lifecycle={lifecycle} writable={writable && event.status !== 'cancelled'} />
       </header>
 
       {/* Where Publish lands (UX-01 pick a1): `?published=1` is the one-time arrival signal, and only an event that

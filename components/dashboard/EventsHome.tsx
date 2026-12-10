@@ -548,8 +548,9 @@ function EventRow({ e, nowMs, selected, onToggle, onRestore, inBin, pending, rea
             ) : (
               <>
                 <Link href={`/events/${e.id}/details`} className={cn(buttonVariants({ variant: 'outline' }), link)}>Details</Link>
-                {/* Q51: an event this account may not change opens the same page read-only, so the label says View. */}
-                <Link href={`/events/${e.id}/edit`} className={cn(buttonVariants({ variant: 'outline' }), link)}>{e.writable === false ? 'View' : 'Edit'}</Link>
+                {/* Q51: an event this account may not change opens the same page read-only, so the label says View.
+                    Ivan's pick 1B, 2026-12-10: so does a cancelled event, which nobody can change. */}
+                <Link href={`/events/${e.id}/edit`} className={cn(buttonVariants({ variant: 'outline' }), link)}>{e.writable === false || e.lifecycle === 'cancelled' ? 'View' : 'Edit'}</Link>
                 {/* Check-in is refused on a draft until it is published, and closed on a cancelled event (checkInGateMessage). */}
                 {e.lifecycle !== 'drafted' && e.lifecycle !== 'cancelled' && (
                   // UX-R7 (Ivan picked B, 2026-11-22), UX-R8: a role that cannot check people in (auditor) gets a read-only desk,

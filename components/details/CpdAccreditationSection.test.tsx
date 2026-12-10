@@ -252,6 +252,8 @@ describe('CpdAccreditationSection — a role that cannot set accreditation', () 
       const { unmount } = render(<CpdAccreditationSection {...props} canSetAccreditation={canSetAccreditation} cancelled />);
       expect(screen.getByText('This event is cancelled, so its accreditation can no longer be changed.')).toBeTruthy();
       expect(screen.queryByText(/your role cannot set accreditation/i)).toBeNull();
+      // Ivan's pick 2C, 2026-12-10: check-in is closed, so the "earn credit when they check in" line goes.
+      expect(screen.queryByText(/earn credit automatically/i)).toBeNull();
       expect((screen.getByLabelText(/cpd hours/i) as HTMLInputElement).value).toBe('');
       for (const el of [screen.getByLabelText(/accrediting body/i), screen.getByLabelText(/cpd hours/i), screen.getByRole('button', { name: /save/i })]) {
         expect(el).toBeDisabled();
@@ -259,6 +261,18 @@ describe('CpdAccreditationSection — a role that cannot set accreditation', () 
       }
       unmount();
     }
+  });
+
+  // Ivan's pick 3B, 2026-12-10: a cancelled event shows no wizard, so the note pointing at it goes.
+  it('a cancelled multi-body event shows the cancelled line, not the wizard note', () => {
+    render(<CpdAccreditationSection {...props} multiBodyConfigured cancelled />);
+    expect(screen.getByText('This event is cancelled, so its accreditation can no longer be changed.')).toBeTruthy();
+    expect(screen.queryByText(/wizard below/i)).toBeNull();
+    // Ivan's pick D, 2026-12-10: the locked fields would show the body and hours left from before the wizard,
+    // which were never in effect, so they go; the read-only bodies list below the card is the record.
+    expect(screen.queryByLabelText(/accrediting body/i)).toBeNull();
+    expect(screen.queryByLabelText(/cpd hours/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /save/i })).toBeNull();
   });
 
   it('is unchanged when the role may set it (default and explicit true)', () => {

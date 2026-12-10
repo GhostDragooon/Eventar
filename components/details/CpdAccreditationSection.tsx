@@ -168,9 +168,12 @@ export function CpdAccreditationSection({
       <div className="flex flex-wrap items-start justify-between gap-md">
         <div>
           <h2 className="font-heading text-headline-sm text-on-surface"><Abbr term="CPD" /> accreditation</h2>
-          <p className="mt-xs text-body-md text-on-surface-variant">
-            Attendees with a verified licence at this body earn credit automatically when they check in.
-          </p>
+          {/* Ivan's pick 2C, 2026-12-10: check-in is closed on a cancelled event, so this line would be false. */}
+          {!cancelled && (
+            <p className="mt-xs text-body-md text-on-surface-variant">
+              Attendees with a verified licence at this body earn credit automatically when they check in.
+            </p>
+          )}
         </div>
         <span
           className={`inline-flex items-center gap-xs h-8 rounded-full px-md text-label-md font-semibold ${
@@ -183,7 +186,9 @@ export function CpdAccreditationSection({
         </span>
       </div>
 
-      {multiBodyConfigured && (
+      {/* Ivan's pick 3B, 2026-12-10: a cancelled event has no wizard below, only a read-only list of its bodies,
+          so the cancelled line stands alone. */}
+      {multiBodyConfigured && !cancelled && (
         <p className="mt-md rounded-lg bg-primary-container px-md py-sm text-body-md text-on-primary-container">
           This event is accredited via the multiple-body wizard below, so the field here is locked — any value it
           shows is left over from before the wizard was used and is not what is actually in effect.
@@ -226,65 +231,69 @@ export function CpdAccreditationSection({
           isn't actually in effect would contradict them, not clarify. */}
       {!locked && <PriorApprovalAdvisory startTime={startTime} body={selectedBody} />}
 
-      <form action={formAction} className="mt-lg grid gap-md sm:grid-cols-[2fr_1fr_auto] sm:items-end">
-        <input type="hidden" name="eventId" value={eventId} />
+      {/* Ivan's pick D, 2026-12-10: on a cancelled multi-body event these locked fields would show the body and hours
+          left from before the wizard, which were never in effect, so they go; the bodies list below is the record. */}
+      {!(cancelled && multiBodyConfigured) && (
+        <form action={formAction} className="mt-lg grid gap-md sm:grid-cols-[2fr_1fr_auto] sm:items-end">
+          <input type="hidden" name="eventId" value={eventId} />
 
-        <div>
-          <label htmlFor="cpd-body" className="block text-label-md font-semibold text-on-surface-variant">
-            Accrediting body
-          </label>
-          <NativeSelect
-            id="cpd-body"
-            name="bodyId"
-            value={bodyId}
-            disabled={locked || pending || bodiesUnavailable}
+          <div>
+            <label htmlFor="cpd-body" className="block text-label-md font-semibold text-on-surface-variant">
+              Accrediting body
+            </label>
+            <NativeSelect
+              id="cpd-body"
+              name="bodyId"
+              value={bodyId}
+              disabled={locked || pending || bodiesUnavailable}
+              aria-describedby={roleBlocked ? 'cpd-role-why' : undefined}
+              onChange={(e) => setBodyId(e.target.value)}
+              className="mt-xs"
+            >
+              <option value="">Not accredited</option>
+              {currentIsMissing && (
+                <option value={currentBodyId ?? ''}>Current body (no longer accepting new events)</option>
+              )}
+              {bodies.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.short_name ? `${b.short_name} — ${b.full_name}` : b.full_name}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+
+          <div>
+            <label htmlFor="cpd-hours" className="block text-label-md font-semibold text-on-surface-variant">
+              CPD hours
+            </label>
+            <input
+              id="cpd-hours"
+              name="cpdHours"
+              type="number"
+              step="0.5"
+              min="0.5"
+              max="24"
+              value={hours}
+              disabled={locked || pending || bodiesUnavailable}
+              aria-describedby={roleBlocked ? 'cpd-role-why' : undefined}
+              onChange={(e) => setHours(e.target.value)}
+              placeholder="—"
+              className="mt-xs w-full rounded-lg border border-outline bg-surface px-md py-sm text-body-md text-on-surface disabled:border-disabled-line disabled:bg-disabled-fill disabled:text-disabled-ink"
+            />
+          </div>
+
+          <Button
+            type="submit"
+            variant={secondarySave ? 'outline' : undefined}
+            disabled={locked || bodiesUnavailable}
+            pending={pending}
             aria-describedby={roleBlocked ? 'cpd-role-why' : undefined}
-            onChange={(e) => setBodyId(e.target.value)}
-            className="mt-xs"
+            className="px-lg py-sm text-label-md font-semibold"
           >
-            <option value="">Not accredited</option>
-            {currentIsMissing && (
-              <option value={currentBodyId ?? ''}>Current body (no longer accepting new events)</option>
-            )}
-            {bodies.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.short_name ? `${b.short_name} — ${b.full_name}` : b.full_name}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-
-        <div>
-          <label htmlFor="cpd-hours" className="block text-label-md font-semibold text-on-surface-variant">
-            CPD hours
-          </label>
-          <input
-            id="cpd-hours"
-            name="cpdHours"
-            type="number"
-            step="0.5"
-            min="0.5"
-            max="24"
-            value={hours}
-            disabled={locked || pending || bodiesUnavailable}
-            aria-describedby={roleBlocked ? 'cpd-role-why' : undefined}
-            onChange={(e) => setHours(e.target.value)}
-            placeholder="—"
-            className="mt-xs w-full rounded-lg border border-outline bg-surface px-md py-sm text-body-md text-on-surface disabled:border-disabled-line disabled:bg-disabled-fill disabled:text-disabled-ink"
-          />
-        </div>
-
-        <Button
-          type="submit"
-          variant={secondarySave ? 'outline' : undefined}
-          disabled={locked || bodiesUnavailable}
-          pending={pending}
-          aria-describedby={roleBlocked ? 'cpd-role-why' : undefined}
-          className="px-lg py-sm text-label-md font-semibold"
-        >
-          Save accreditation
-        </Button>
-      </form>
+            Save accreditation
+          </Button>
+        </form>
+      )}
 
       {result && (
         <p

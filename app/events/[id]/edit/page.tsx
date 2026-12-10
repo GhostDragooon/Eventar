@@ -208,7 +208,8 @@ export default async function StaffEventEditPage({
         items={[
           { label: 'Events', href: '/dashboard', icon: LayoutDashboardIcon },
           { label: event.title, href: `/events/${id}/details`, icon: CalendarDaysIcon },
-          { label: writable ? 'Edit' : 'View', icon: writable ? SquarePenIcon : EyeIcon },
+          // Ivan's pick 1B, 2026-12-10: nothing on a cancelled event can change, so the crumb says View.
+          { label: writable && !cancelled ? 'Edit' : 'View', icon: writable && !cancelled ? SquarePenIcon : EyeIcon },
         ]}
         className="mb-sm"
       />

@@ -114,7 +114,9 @@ export function EmailDeliveryStrip({
             <tr className="record-head text-label-md text-on-surface-variant">
               <th scope="col" className="text-left font-normal pr-xs sm:pr-md">Purpose</th>
               {STATUS_ORDER.map((s) => (
-                <th key={s} scope="col" className="text-right font-normal px-xs sm:px-md tabular-nums">
+                // Ivan's pick C, 2026-12-10: a fixed 6rem per count column keeps the three counts an even step apart;
+                // w-full on the table had spread them about 200px apart on a wide screen.
+                <th key={s} scope="col" className="w-24 text-right font-normal px-xs sm:px-md tabular-nums">
                   {STATUS_LABEL[s]}
                 </th>
               ))}

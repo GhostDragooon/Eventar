@@ -264,6 +264,9 @@ describe('a published or cancelled event says what is locked and what can still 
     expect(text).not.toContain('Details are locked after publishing');
     expect(findAll(tree, CpdAccreditationSection)[0].props).toMatchObject({ cancelled: true });
     expect(findAll(tree, MultiBodyAccreditationWizard)[0].props).toMatchObject({ canSetAccreditation: false });
+    // Ivan's pick 1B, 2026-12-10: nothing on the page can change, so the crumb says View.
+    const items = (findAll(tree, Breadcrumbs)[0].props as { items: { label: string }[] }).items;
+    expect(items[items.length - 1].label).toBe('View');
     expect(text).not.toMatch(/create a new event/i);
     expect(text).not.toMatch(/cancel the event|registration close date/i);
   });

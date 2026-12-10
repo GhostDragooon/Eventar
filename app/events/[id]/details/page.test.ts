@@ -84,7 +84,8 @@ function findAll(node: unknown, type: unknown, found: { props: Record<string, un
   if (Array.isArray(node)) node.forEach((n) => findAll(n, type, found));
   else if (node && typeof node === 'object') {
     const el = node as { type?: unknown; props?: { children?: unknown } & Record<string, unknown> };
-    if (el.type === type) found.push(el as { props: Record<string, unknown> });
+    // A string matches a component by name, for one this file cannot import (ActionToolbar is local to the page).
+    if (el.type === type || (typeof el.type === 'function' && el.type.name === type)) found.push(el as { props: Record<string, unknown> });
     findAll(el.props?.children, type, found);
   }
   return found;
@@ -261,5 +262,7 @@ describe('/events/[id]/details: a cancelled event', () => {
     if (out.kind !== 'render') return;
     expect(findAll(out.tree, CpdAccreditationSection)[0].props).toMatchObject({ cancelled });
     expect(findAll(out.tree, MultiBodyAccreditationWizard)[0].props).toMatchObject({ canSetAccreditation: !cancelled });
+    // Ivan's pick 1B, 2026-12-10: the toolbar says View, as it does for an event this account may not change.
+    expect(findAll(out.tree, 'ActionToolbar')[0].props).toMatchObject({ writable: !cancelled });
   });
 });

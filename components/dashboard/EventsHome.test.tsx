@@ -307,10 +307,12 @@ describe('EventsHome', () => {
   });
 
   describe('what the page says about itself (follow-ups 1 to 4 and 6, 2026-11-01)', () => {
-    it('a cancelled event offers Details and Edit but no Check-in (the desk is closed for it)', () => {
+    // Ivan's pick 1B, 2026-12-10: a cancelled event cannot be changed, so its card says View, not Edit.
+    it('a cancelled event offers Details and View but no Check-in (the desk is closed for it)', () => {
       renderManage([event({ id: 'x1', title: 'Called Off', lifecycle: 'cancelled' })], { initialTab: 'cancelled' });
       expect(screen.getByRole('link', { name: /^details$/i })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /^edit$/i })).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /^edit$/i })).toBeNull();
+      expect(screen.getByRole('link', { name: /^view$/i })).toHaveAttribute('href', '/events/x1/edit');
       expect(screen.queryByRole('link', { name: /^check-in$/i })).toBeNull();
     });
 
