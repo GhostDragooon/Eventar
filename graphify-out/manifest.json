@@ -3235,8 +3235,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/tests/conftest.py": {
-    "mtime": 1796827592.3330436,
-    "ast_hash": "cca8a1371a20d8d51e01c2f4cc8d2219",
+    "mtime": 1796985987.6721678,
+    "ast_hash": "b34bb429c2c78c737f51d38d398ef181",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_api.py": {
@@ -4165,8 +4165,8 @@
     "semantic_hash": ""
   },
   "supabase/seed.sql": {
-    "mtime": 1796882276.5368373,
-    "ast_hash": "7c313b160189a9595367452d816af5c8",
+    "mtime": 1796973896.3916903,
+    "ast_hash": "cb6b96bf59566528c45471ce6303fcb6",
     "semantic_hash": ""
   },
   "tests/accountCompleteness.test.ts": {
@@ -4445,8 +4445,8 @@
     "semantic_hash": ""
   },
   "tests/rls/rag_audited_table_writes.rls.test.ts": {
-    "mtime": 1796882474.9445426,
-    "ast_hash": "c4eff5e4ead8d3989324025fa74b5e0f",
+    "mtime": 1796973896.3921213,
+    "ast_hash": "e25b9df53ac186e2173104575c2f26b7",
     "semantic_hash": ""
   },
   "tests/rls/rag_read_scope.rls.test.ts": {
@@ -5570,8 +5570,8 @@
     "semantic_hash": ""
   },
   ".claude/skills/eventar-card-git-workflow/SKILL.md": {
-    "mtime": 1796940409.1670568,
-    "ast_hash": "311c71f80bfb5022f4d8f6b7c051f92e",
+    "mtime": 1796995981.9044952,
+    "ast_hash": "63fdbe1a24ef79afaa5114e66a767d87",
     "semantic_hash": ""
   },
   ".claude/skills/eventar-card-git-workflow/references/evidence-0889a1de.md": {
@@ -5660,8 +5660,8 @@
     "semantic_hash": ""
   },
   ".claude/skills/eventar-db-state-review/SKILL.md": {
-    "mtime": 1796907163.0163295,
-    "ast_hash": "11b2e320ff9f0025f5a17753878dc5c4",
+    "mtime": 1796986698.9735746,
+    "ast_hash": "d230416bc409fe77a0b6eb38af049153",
     "semantic_hash": ""
   },
   ".claude/skills/eventar-db-state-review/references/db-review-queries.md": {
@@ -5875,8 +5875,8 @@
     "semantic_hash": ""
   },
   ".claude/skills/eventar-grant-guard-proof/SKILL.md": {
-    "mtime": 1796883624.1967406,
-    "ast_hash": "11209391c3979a9bf6d0908a09845f33",
+    "mtime": 1796974557.8994992,
+    "ast_hash": "5097919f325469e244a3ab87603658d6",
     "semantic_hash": ""
   },
   ".claude/skills/eventar-grant-guard-proof/references/evidence-0e57bc75.md": {
@@ -6490,8 +6490,8 @@
     "semantic_hash": ""
   },
   ".claude/skills/eventar-static-gates/SKILL.md": {
-    "mtime": 1796912565.6318164,
-    "ast_hash": "3ad9b35f758d9e867727c6c73767e5e1",
+    "mtime": 1796995981.9266062,
+    "ast_hash": "a54164ba2daa085a24411b6a2a21829c",
     "semantic_hash": ""
   },
   ".claude/skills/eventar-static-gates/references/evidence-0188c1b6.md": {
@@ -6750,8 +6750,8 @@
     "semantic_hash": ""
   },
   ".claude/skills/rag-engine-planning/SKILL.md": {
-    "mtime": 1796913677.725204,
-    "ast_hash": "43ee0cbc97d33bd68ad9a91ac052db7a",
+    "mtime": 1797009845.8442287,
+    "ast_hash": "bb9aa9c16d399cf3414dfe947f10d4c6",
     "semantic_hash": ""
   },
   ".claude/skills/rag-engine-planning/references/evidence-19ffd5fc.md": {
@@ -6985,8 +6985,8 @@
     "semantic_hash": ""
   },
   "docs/db/SCHEMA_SUMMARY.md": {
-    "mtime": 1796907354.0815005,
-    "ast_hash": "d96e291944035311a6e37a7f2f1731ae",
+    "mtime": 1796986444.6711342,
+    "ast_hash": "44bdd55e7761213694ca59ddd0495fe9",
     "semantic_hash": ""
   },
   "docs/demo/essential-tier-walkthrough.md": {
@@ -7375,8 +7375,8 @@
     "semantic_hash": ""
   },
   "docs/plans/PROJECT_STATE.md": {
-    "mtime": 1796961819.6749604,
-    "ast_hash": "e5c683141d1bcbbcca2bf571ac86a9d3",
+    "mtime": 1797010227.6362567,
+    "ast_hash": "34bcfa9ec599ec83b0849096e291703b",
     "semantic_hash": ""
   },
   "docs/plans/STAGES.md": {
@@ -8635,8 +8635,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/README.md": {
-    "mtime": 1796911635.8835442,
-    "ast_hash": "cac4748a4b34ecccb82e9cfcfaccd277",
+    "mtime": 1796983019.7257833,
+    "ast_hash": "c474ea6333f44a8320dd5f30c65c1a63",
     "semantic_hash": ""
   },
   "skills/eventar-evidence/README.md": {
@@ -9485,8 +9485,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/metrics/registry.py": {
-    "mtime": 1796037834.02515,
-    "ast_hash": "6a8b523c9d796f2f6bdec804e4274387",
+    "mtime": 1796967189.5694764,
+    "ast_hash": "ba06b4614f6d04f50c1a9b555595a72a",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/pipelines.py": {
@@ -9495,28 +9495,28 @@
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/runner.py": {
-    "mtime": 1796900669.1810713,
-    "ast_hash": "08778b670737dd634969d25c588abc1a",
+    "mtime": 1796986431.7432396,
+    "ast_hash": "306a0f77b0b41e115e4c8405fa47ef9d",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/schema.py": {
-    "mtime": 1796812331.620097,
-    "ast_hash": "066e53c6f85f665a5efa695a7fba1b77",
+    "mtime": 1796966300.345392,
+    "ast_hash": "58403defda1079624a20d1b85164e8e3",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_case_schema.py": {
-    "mtime": 1796037794.3537338,
-    "ast_hash": "6498e015f4727b9bbaa10f81e8ba26b3",
+    "mtime": 1796966344.633301,
+    "ast_hash": "0f7899f93c4152b3f308668f0dcfd08d",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_metrics.py": {
-    "mtime": 1796036408.5584428,
-    "ast_hash": "c9c6d2e0f6e208713f672b6b0d83d081",
+    "mtime": 1796967189.571393,
+    "ast_hash": "442ad9a592273db9441d3534bd908fff",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_runner.py": {
-    "mtime": 1796812380.508166,
-    "ast_hash": "b14a1595730f1cb23668180da018b221",
+    "mtime": 1796966305.4101207,
+    "ast_hash": "d119fc960407740dbcda083629487766",
     "semantic_hash": ""
   },
   "supabase/migrations/20261126100000_rag_forms_schema.sql": {
@@ -10385,8 +10385,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/chunkers/hierarchical.py": {
-    "mtime": 1796676106.9077296,
-    "ast_hash": "6ed4a5db9169d75ed7bc051aaf5689d7",
+    "mtime": 1797003399.5228422,
+    "ast_hash": "2c1449852c76b6d43a66626aea55f157",
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/parsers/__init__.py": {
@@ -10395,23 +10395,23 @@
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/parsers/pdf.py": {
-    "mtime": 1796676044.4703014,
-    "ast_hash": "74f93134ba1dc64b6f5d1e981e076eca",
+    "mtime": 1797004167.1703258,
+    "ast_hash": "c593c1f625a2a84c5f0b13d70fb5967b",
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/versions.py": {
-    "mtime": 1796900023.983557,
-    "ast_hash": "27af3176b64993eff72cb736bf92918f",
+    "mtime": 1797003520.0733972,
+    "ast_hash": "c40b4d7c6169a85dd061c0c33d1ad8b0",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_chunker.py": {
-    "mtime": 1796787452.975529,
-    "ast_hash": "0ac2e8f330afd434bdeb47b2bddaa5f2",
+    "mtime": 1797004167.1708238,
+    "ast_hash": "591d0cc4714b294a0ef30a94adbd0ac9",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_parser_pdf.py": {
-    "mtime": 1796676189.2956932,
-    "ast_hash": "2c90f203640c88057f1e1f7c4393bf50",
+    "mtime": 1797004167.1714225,
+    "ast_hash": "056f682ef1b50f12e38188232e37410a",
     "semantic_hash": ""
   },
   "supabase/migrations/20261208100000_rag_stage3_lexical_and_jobs.sql": {
@@ -10460,8 +10460,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/worker/ingest.py": {
-    "mtime": 1796788077.6840112,
-    "ast_hash": "50268de3344f51cf20c88fa1a9d5bd1c",
+    "mtime": 1797002402.17872,
+    "ast_hash": "ff984c63e190ddf773c33d04139b6948",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_ingest_integration.py": {
@@ -10490,8 +10490,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_worker_ingest.py": {
-    "mtime": 1796788071.3881738,
-    "ast_hash": "064d6a00e47b42ffa0c01f11752aaf24",
+    "mtime": 1797002402.1872,
+    "ast_hash": "ce2e4e787d18f65dd705926f2cf0b635",
     "semantic_hash": ""
   },
   "docs/plans/handoff_20261209-b9-stage3-abc.md": {
@@ -10515,8 +10515,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/gate.py": {
-    "mtime": 1796806608.8913598,
-    "ast_hash": "fa83bc40175a5a8bbf05fa81ffd78c2f",
+    "mtime": 1796967181.0652907,
+    "ast_hash": "90289460b68ff2f79ea3a781f02bf653",
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/redact.py": {
@@ -10540,8 +10540,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_gate.py": {
-    "mtime": 1796806599.9457796,
-    "ast_hash": "05be0e3c70b1eb5a746ebe8a375c67f6",
+    "mtime": 1796967179.5394592,
+    "ast_hash": "0d7ed48f42aa37935cdcd1864c034511",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_redact.py": {
@@ -10555,8 +10555,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_retrieve_integration.py": {
-    "mtime": 1796900245.436328,
-    "ast_hash": "4a06be00747866ec75aa019fa4fc3840",
+    "mtime": 1796986431.740417,
+    "ast_hash": "f695a0afcfc49e0da69c7da00fd34480",
     "semantic_hash": ""
   },
   "docs/plans/handoff_20261209-b9-s3d.md": {
@@ -10610,8 +10610,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_forms_suggest_integration.py": {
-    "mtime": 1796825910.6438334,
-    "ast_hash": "8dfd72b23efeda7784b184e8f48afff1",
+    "mtime": 1796986431.7394648,
+    "ast_hash": "cba2b413beea18c8c42943fe466f1046",
     "semantic_hash": ""
   },
   "docs/adr/0004-attendee-social-layer-opt-in.md": {
@@ -10670,8 +10670,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/.claude/autoharness/last_run.json": {
-    "mtime": 1796911275.2420871,
-    "ast_hash": "6b21256f2b87af21e4aef4f04b884ae2",
+    "mtime": 1797002706.8564918,
+    "ast_hash": "370574ebae164e421e55a23d835678d9",
     "semantic_hash": ""
   },
   "services/rag_api/.claude/autoharness/runs/b89de2aa-f583-4004-b7b0-a8fdfadcb068-100.json": {
@@ -10680,8 +10680,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/.claude/autoharness/runs/b89de2aa-f583-4004-b7b0-a8fdfadcb068-65.json": {
-    "mtime": 1796911275.241931,
-    "ast_hash": "e3cfe02700730d32191693a00077975c",
+    "mtime": 1796963762.4661152,
+    "ast_hash": "be043272e08727a06f82ec4ef5cbcf9f",
     "semantic_hash": ""
   },
   "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/templates/staff_fixture.py": {
@@ -10690,18 +10690,18 @@
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/embedders/__init__.py": {
-    "mtime": 1796911672.487161,
-    "ast_hash": "b0f2f63fb418801eebd20b890e1bdae5",
+    "mtime": 1796985987.6713188,
+    "ast_hash": "b2ee080e2086c83ad5c2f8d6785c5818",
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/embedders/local.py": {
-    "mtime": 1796911670.7065978,
-    "ast_hash": "318fa5a4bce33db53c7e227ba2887146",
+    "mtime": 1796985987.6716685,
+    "ast_hash": "02afb73532dc14d367c9e2b32594ea3a",
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/embedders/mock.py": {
-    "mtime": 1796886962.3004348,
-    "ast_hash": "e830ea965437302d4953c280cfa9f6bd",
+    "mtime": 1796966191.2532253,
+    "ast_hash": "bcdb38f248d7bcdd195d2b218000f691",
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/retrievers/fusion.py": {
@@ -10715,8 +10715,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/worker/embed.py": {
-    "mtime": 1796911671.5971262,
-    "ast_hash": "6b59cde5f12cf820e52453a1b8e75967",
+    "mtime": 1796986431.7395406,
+    "ast_hash": "fe352c2d496a2a45cc598fa27d5a0b35",
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/worker/indexes.py": {
@@ -10725,8 +10725,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/tests/helpers_stage4.py": {
-    "mtime": 1796886899.5823398,
-    "ast_hash": "7024327d62171ece0eecec776ab06d3b",
+    "mtime": 1796985987.6724079,
+    "ast_hash": "47585833d7021160b5d34a54ff1a0706",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_embed_integration.py": {
@@ -10735,8 +10735,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_embedders.py": {
-    "mtime": 1796911663.9491642,
-    "ast_hash": "36d02761ea7bf311565428320de7e971",
+    "mtime": 1796986431.7603555,
+    "ast_hash": "5be4e8c928d1d8c3005f547ff5de43c5",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_fusion.py": {
@@ -10745,8 +10745,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_hybrid_integration.py": {
-    "mtime": 1796900257.7874634,
-    "ast_hash": "7692b9e56fc1829dd8d3cb3adaa0b2d9",
+    "mtime": 1796986431.7396028,
+    "ast_hash": "943625602c15174c1a72596e65261148",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_retrieve_hybrid.py": {
@@ -10785,8 +10785,8 @@
     "semantic_hash": ""
   },
   "tests/rls/rag_stage4.rls.test.ts": {
-    "mtime": 1796882336.1065166,
-    "ast_hash": "eda58e5229799ab8b67458f126824451",
+    "mtime": 1796973896.3923695,
+    "ast_hash": "8952239e9c07793a11995ae50ef03b81",
     "semantic_hash": ""
   },
   ".claude/skills/eventar-auth-session-guards/references/evidence-d3d928f3.md": {
@@ -10925,8 +10925,8 @@
     "semantic_hash": ""
   },
   "docs/plans/handoff_20261211-cancelled-event-truth-glass-nav.md": {
-    "mtime": 1796961819.6741686,
-    "ast_hash": "867a310e02ddc6b099a3bb653ba4e176",
+    "mtime": 1796986242.6942322,
+    "ast_hash": "af2a2a59421adc9c5c5d02d8ff886263",
     "semantic_hash": ""
   },
   "docs/plans/rag/B9-S4-A.md": {
@@ -10945,13 +10945,13 @@
     "semantic_hash": ""
   },
   "docs/plans/rag/B9-S4-D.md": {
-    "mtime": 1796914491.792154,
-    "ast_hash": "d5421aedfa52478ada1be3eaaf2f9334",
+    "mtime": 1797004964.468121,
+    "ast_hash": "86ddd48152ae0c845bac982d8cf381c3",
     "semantic_hash": ""
   },
   "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/SKILL.md": {
-    "mtime": 1796911275.241374,
-    "ast_hash": "a2625642dac0bca4c79eaa4fc0ff6aa7",
+    "mtime": 1796982655.1668756,
+    "ast_hash": "8424cf9c8473b0adf72255a54bdfd1e8",
     "semantic_hash": ""
   },
   "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/references/bakeoff-gates.md": {
@@ -10977,6 +10977,321 @@
   "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/references/evidence-d58f01f0.md": {
     "mtime": 1796911275.2388225,
     "ast_hash": "cd0cdfc39080a7f41a56950c29f846ea",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/autoharness/runs/b89de2aa-f583-4004-b7b0-a8fdfadcb068-127.json": {
+    "mtime": 1796976694.9565246,
+    "ast_hash": "9f8789d201c5dcf9fcfc348693cda3e1",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/autoharness/runs/b89de2aa-f583-4004-b7b0-a8fdfadcb068-60.json": {
+    "mtime": 1796967552.3293111,
+    "ast_hash": "2764949bc5ca5682feeee880c3f1c8a8",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/autoharness/runs/b89de2aa-f583-4004-b7b0-a8fdfadcb068-73.json": {
+    "mtime": 1796966573.1161876,
+    "ast_hash": "8e55e2cfb013adc58c9b710f668c96cd",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/autoharness/runs/b89de2aa-f583-4004-b7b0-a8fdfadcb068-75.json": {
+    "mtime": 1797002706.856322,
+    "ast_hash": "101eae07975383a25da7567fdff0b475",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/autoharness/runs/b89de2aa-f583-4004-b7b0-a8fdfadcb068-84.json": {
+    "mtime": 1796987403.8952732,
+    "ast_hash": "33ebe86dac6f63b90d436c92307efb51",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/autoharness/runs/b89de2aa-f583-4004-b7b0-a8fdfadcb068-87.json": {
+    "mtime": 1796982655.1809618,
+    "ast_hash": "0901d7896ef0a3526531dfc80a6fee74",
+    "semantic_hash": ""
+  },
+  "services/rag_api/src/rag_api/parsers/docx.py": {
+    "mtime": 1797004904.540273,
+    "ast_hash": "bad0a28b3c100d6051d28560df03d501",
+    "semantic_hash": ""
+  },
+  "services/rag_api/tests/test_parser_docx.py": {
+    "mtime": 1797004904.543899,
+    "ast_hash": "6f4a0ecbf6cb26a3c013aec5aca20dcb",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261212010000_rag_emb_0b6e0003_arctic_l_v2.sql": {
+    "mtime": 1796963320.396161,
+    "ast_hash": "5d15bbcad68695b13e67a29915d8636a",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261212020000_rag_emb_0b6e0004_e5_large_instruct.sql": {
+    "mtime": 1796963320.3977866,
+    "ast_hash": "85205a286a1609c5bf747fce23ff194a",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261212030000_rag_emb_0b6e0005_harrier_oss_v1_0_6b.sql": {
+    "mtime": 1796973896.3913991,
+    "ast_hash": "d6c9f2cf177dd3d34bfc8ee2bc3b95c7",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261212040000_rag_assignment_test_run_tag.sql": {
+    "mtime": 1796976652.6137428,
+    "ast_hash": "96b0e6dbdbae2687558a8d3b7678ca20",
+    "semantic_hash": ""
+  },
+  ".claude/skills/eventar-card-git-workflow/references/evidence-4d9dbd42.md": {
+    "mtime": 1796985703.8282428,
+    "ast_hash": "a37a183d241214e529544a6138b0e437",
+    "semantic_hash": ""
+  },
+  ".claude/skills/eventar-card-git-workflow/references/evidence-91e71314.md": {
+    "mtime": 1796995981.904284,
+    "ast_hash": "302b35500150df929e5f454bff47bf90",
+    "semantic_hash": ""
+  },
+  ".claude/skills/eventar-card-git-workflow/references/evidence-a058dc5d.md": {
+    "mtime": 1796985703.81819,
+    "ast_hash": "914c0c3b6cec59e23eecba68c1635775",
+    "semantic_hash": ""
+  },
+  ".claude/skills/eventar-card-git-workflow/references/evidence-a50bfe28.md": {
+    "mtime": 1796986698.9851089,
+    "ast_hash": "ef42faed1b539e6f0da03ec2b033c2f4",
+    "semantic_hash": ""
+  },
+  ".claude/skills/eventar-card-git-workflow/references/evidence-f40293c8.md": {
+    "mtime": 1796985703.8234928,
+    "ast_hash": "e5dd28c5e716046b00523ec68658be02",
+    "semantic_hash": ""
+  },
+  ".claude/skills/eventar-db-state-review/references/evidence-883cb617.md": {
+    "mtime": 1796986698.9732337,
+    "ast_hash": "ec91551c93d18a9a88f18164d78b1df1",
+    "semantic_hash": ""
+  },
+  ".claude/skills/eventar-grant-guard-proof/references/evidence-2d8a8109.md": {
+    "mtime": 1796974557.8993433,
+    "ast_hash": "7570ef9f4f62ad603e893822abd3103b",
+    "semantic_hash": ""
+  },
+  ".claude/skills/eventar-static-gates/references/evidence-b2f59ccd.md": {
+    "mtime": 1796995981.9264445,
+    "ast_hash": "c910e2737eacf4ae9b4d4c18f4c1faf2",
+    "semantic_hash": ""
+  },
+  ".claude/skills/rag-engine-planning/references/evidence-3a5ee9cf.md": {
+    "mtime": 1796975733.8804865,
+    "ast_hash": "d5fe4a3fbaf0dec9176bd3608b03cdca",
+    "semantic_hash": ""
+  },
+  ".claude/skills/rag-engine-planning/references/evidence-42ff597f.md": {
+    "mtime": 1797009845.844039,
+    "ast_hash": "6a9a2bc5845636b8bfe49997aa609109",
+    "semantic_hash": ""
+  },
+  ".claude/skills/rag-engine-planning/references/evidence-4d875581.md": {
+    "mtime": 1796995981.9105768,
+    "ast_hash": "b82e1bf5cebfceaa1ae7f4d24296d4bc",
+    "semantic_hash": ""
+  },
+  ".claude/skills/rag-engine-planning/references/evidence-5ba180b2.md": {
+    "mtime": 1797009845.8363166,
+    "ast_hash": "79a396a41dcef23c6aa76f3b7bd2addc",
+    "semantic_hash": ""
+  },
+  ".claude/skills/rag-engine-planning/references/evidence-5e1eeb82.md": {
+    "mtime": 1796974557.8954232,
+    "ast_hash": "d8764a3f97b5dbc51f36b50b27ef019f",
+    "semantic_hash": ""
+  },
+  ".claude/skills/rag-engine-planning/references/evidence-6ab7f0c7.md": {
+    "mtime": 1796995981.9155626,
+    "ast_hash": "021970542e4c22360d448ec6108a2cbe",
+    "semantic_hash": ""
+  },
+  ".claude/skills/rag-engine-planning/references/evidence-805afd55.md": {
+    "mtime": 1796975733.9048007,
+    "ast_hash": "1c0610263ececeab72724d06b121127a",
+    "semantic_hash": ""
+  },
+  ".claude/skills/rag-engine-planning/references/evidence-80c7bec0.md": {
+    "mtime": 1796965480.961897,
+    "ast_hash": "ff649ddbd558bc82dc232d9e120f3c7c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/rag-engine-planning/references/evidence-82647c7b.md": {
+    "mtime": 1796974557.8833964,
+    "ast_hash": "1f9980b87160847caff6ac6420d8ef95",
+    "semantic_hash": ""
+  },
+  ".claude/skills/rag-engine-planning/references/evidence-919d881a.md": {
+    "mtime": 1796985703.8075294,
+    "ast_hash": "142e2853ea4c4496d4a069009a33969f",
+    "semantic_hash": ""
+  },
+  ".claude/skills/rag-engine-planning/references/evidence-ad01a85e.md": {
+    "mtime": 1796975733.8912096,
+    "ast_hash": "b67d6c32f57f6b315c6c46987750beff",
+    "semantic_hash": ""
+  },
+  ".claude/skills/rag-engine-planning/references/evidence-b6bc6cef.md": {
+    "mtime": 1796975733.897642,
+    "ast_hash": "3e9552aa68b3dd0e21eae03b4902b8d4",
+    "semantic_hash": ""
+  },
+  ".claude/skills/rag-engine-planning/references/evidence-c06888e9.md": {
+    "mtime": 1796965480.966666,
+    "ast_hash": "981b2ecccfefee1162d6f9c9ae29bd06",
+    "semantic_hash": ""
+  },
+  ".claude/skills/rag-engine-planning/references/evidence-cadf531a.md": {
+    "mtime": 1796985703.8134444,
+    "ast_hash": "6c1b8d08f348e37f25ac6952fdb0e251",
+    "semantic_hash": ""
+  },
+  ".claude/skills/rag-engine-planning/references/evidence-d2e3c514.md": {
+    "mtime": 1796975733.8860393,
+    "ast_hash": "b36bcb05d5ec8838f8ff2965cad2bc6b",
+    "semantic_hash": ""
+  },
+  ".claude/skills/rag-engine-planning/references/evidence-e1cc6473.md": {
+    "mtime": 1796974557.8913934,
+    "ast_hash": "5856d614f9a4b3a92179047b38f1c700",
+    "semantic_hash": ""
+  },
+  ".claude/skills/rag-engine-planning/references/evidence-f26bb509.md": {
+    "mtime": 1796974557.8876395,
+    "ast_hash": "6da69082d588b292f95dbf3c496ded71",
+    "semantic_hash": ""
+  },
+  "docs/plans/handoff_20261212-b9-stage5-parser-frozen-drafts.md": {
+    "mtime": 1797010194.071532,
+    "ast_hash": "66e195d5c63a1a500560f68eb789d3cc",
+    "semantic_hash": ""
+  },
+  "docs/plans/rag/B9-ISSUES.md": {
+    "mtime": 1797004964.4674654,
+    "ast_hash": "b518214cb06c606f2ba7220159e3015e",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/public-remote-pre-push-scan/SKILL.md": {
+    "mtime": 1797002706.8551047,
+    "ast_hash": "6b0b8a9a021f5a3b5e8f0a7990806b6d",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/public-remote-pre-push-scan/references/evidence-6728cc0b.md": {
+    "mtime": 1797002706.854979,
+    "ast_hash": "b8ed4fb8515cf11874ecebbdeb5d5bf1",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/references/evidence-051f4dbe.md": {
+    "mtime": 1796966573.106189,
+    "ast_hash": "8bb402fd79dec7b44e30e5baf0adbff5",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/references/evidence-07c9afef.md": {
+    "mtime": 1796967552.3170855,
+    "ast_hash": "8726f788439e8c91b02f216969877269",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/references/evidence-07e995a2.md": {
+    "mtime": 1796967552.3268702,
+    "ast_hash": "43c093bada62b4c99af74f45ee20890d",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/references/evidence-1b76b17a.md": {
+    "mtime": 1796967552.323706,
+    "ast_hash": "938092aace9e39056014eb5cc9486723",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/references/evidence-7a6fbc85.md": {
+    "mtime": 1796966573.1133342,
+    "ast_hash": "72f7bb2dc28b4bc7ef9ec8060562d577",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/references/evidence-99ecaec8.md": {
+    "mtime": 1796967552.307734,
+    "ast_hash": "06a0d3cb975744f9a1cc72f700a78475",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/references/evidence-9d8f6481.md": {
+    "mtime": 1796966573.110534,
+    "ast_hash": "8474e1599fadacf37b3791c810261c43",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/references/evidence-aa44ef96.md": {
+    "mtime": 1796982655.165515,
+    "ast_hash": "4bbc84e9bc204aa0d4bfce955951ffbd",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/references/evidence-b080eeab.md": {
+    "mtime": 1796963762.4625616,
+    "ast_hash": "1aa431a05ede7a8a7db9228d1a632f5d",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/references/evidence-b2de7c2c.md": {
+    "mtime": 1796967552.313604,
+    "ast_hash": "dfa840ed6c296a1caf6bfc90691a5e92",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/references/evidence-bba2f58c.md": {
+    "mtime": 1796963762.4538326,
+    "ast_hash": "a1bdf266cb9ddc71dfa73a2bb25bfd14",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/references/evidence-de573600.md": {
+    "mtime": 1796963762.4569724,
+    "ast_hash": "613437edd1b4f22c751cecf2e312fed1",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/references/evidence-f23c7c31.md": {
+    "mtime": 1796963762.4473093,
+    "ast_hash": "ba220e12a4b706ae9f56dd829d9c29d9",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-embedding-index-bakeoff/references/evidence-f7f778c7.md": {
+    "mtime": 1796967552.3201635,
+    "ast_hash": "db02c92e3502319ff5f9b0800baae986",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-pdf-heading-and-chunk-coverage/SKILL.md": {
+    "mtime": 1797002706.852635,
+    "ast_hash": "77d90a0d71476deaea2e139f84e51930",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-pdf-heading-and-chunk-coverage/references/evidence-334e6fbe.md": {
+    "mtime": 1797002706.8524973,
+    "ast_hash": "793aca32d42ad8a83921851822c1d4d5",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-pdf-heading-and-chunk-coverage/references/evidence-6026d970.md": {
+    "mtime": 1796982655.178381,
+    "ast_hash": "a2db74279bebcbfb7f2958568041a3e5",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/rag-pdf-heading-and-chunk-coverage/references/wrap-rule-prototypes.md": {
+    "mtime": 1797002706.8522449,
+    "ast_hash": "c62af14415a0353c4c1e2a02502e2577",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/shared-local-stack-test-hygiene/SKILL.md": {
+    "mtime": 1797002706.8433075,
+    "ast_hash": "ce602bfda74ca42d2f048a8d4e8388a4",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/shared-local-stack-test-hygiene/references/evidence-008a8169.md": {
+    "mtime": 1797002706.843016,
+    "ast_hash": "41a933df4a19c35ba479f818dde6f96d",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/shared-local-stack-test-hygiene/references/evidence-39b17ecd.md": {
+    "mtime": 1796982655.1488523,
+    "ast_hash": "d139390cc9bfc1b552e36c94778d3c40",
+    "semantic_hash": ""
+  },
+  "services/rag_api/.claude/skills/shared-local-stack-test-hygiene/references/evidence-a1844062.md": {
+    "mtime": 1796976694.9552178,
+    "ast_hash": "7110cf4987f807184a2529f7d263ecf9",
     "semantic_hash": ""
   }
 }
