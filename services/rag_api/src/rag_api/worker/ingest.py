@@ -27,6 +27,7 @@ from rag_api.chunkers.hierarchical import (
     canonical_text,
     chunk,
     coverage,
+    path_flags,
     qc_chunks,
     section_paths,
 )
@@ -230,7 +231,7 @@ def process(db: Db, worker_id: str, job_id: str, version_id: str, beat) -> None:
     passed, chunk_code = qc_chunks(chunks, canonical_text(result.elements))
     if not passed:
         raise JobFail(chunk_code, False, "QcFailure")
-    gaps, skipped = coverage(result.elements, chunks)
+    gaps, skipped = coverage(result.elements, chunks, doc["source_sha256"].removeprefix("\\x"))
     if gaps:  # ordinals and the run id only: no source text in the job record (Hard Rule 10)
         db.patch("parse_runs", {"quality_results": {**quality, "skipped_blocks": skipped, "coverage_gaps": gaps}},
                  id=f"eq.{run_id}")
@@ -243,7 +244,8 @@ def process(db: Db, worker_id: str, job_id: str, version_id: str, beat) -> None:
     db.patch("parse_runs", {"status": "superseded"}, document_version_id=f"eq.{version_id}",
              status="eq.approved", id=f"neq.{run_id}")
     approved = db.patch("parse_runs", {"status": "approved", "approved_by": None,
-                                       "quality_results": {**quality, "skipped_blocks": skipped},
+                                       "quality_results": {**quality, "skipped_blocks": skipped,
+                                                           "path_flags": path_flags(result.elements, chunks)},
                                        "approved_at": datetime.datetime.now(datetime.UTC).isoformat()},
                         returning=True, id=f"eq.{run_id}", status="eq.qc_passed")
     if not approved:  # a newer attempt already rejected this run

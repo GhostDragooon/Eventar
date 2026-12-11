@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import io
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from pypdf import PdfReader
 
@@ -64,6 +64,10 @@ DIGITS = re.compile(r"\d+")
 # A numbered line holding a finite verb whose sentence wraps onto the next line is a clause, not a heading
 # (dev-0017: "6.1 The minimum CME/CPD requirement is 90 Points in each three-year" / "Cycle."). Ivan, 2026-12-11.
 CLAUSE_VERB = re.compile(r"\b(is|are|was|were|be|must|should|may|will|can|shall)\b")
+# A numbered line ending on one of these words, or on a hyphen, whose next line is unnumbered, wraps: it is not a
+# heading (HKCP Operational p5, clause 6). Ivan, 2026-12-11.
+FUNCTION_WORDS = ("of", "for", "the", "and", "to", "in", "on", "a", "an", "with", "by", "or", "at", "from", "as", "per")
+WRAP_END = re.compile(r"(\b(" + "|".join(FUNCTION_WORDS) + r")|-)\s*$", re.IGNORECASE)
 
 
 @dataclass
@@ -174,23 +178,28 @@ def parse_pdf(data: bytes) -> ParseResult:
 
     elements: list[Element] = []
     last_item_number: str | None = None  # last list_item since the last heading or clause
+    unwrapped: list[tuple[int, str]] = []  # (element index, reason) for each line kept from being a heading
     for lines in pages:
         n = len(lines)
         match = [_match_heading(ln.text) for ln in lines]
         start = [False] * n
         candidate = [False] * n
+        wrap: list[str | None] = [None] * n
         for i, ln in enumerate(lines):
             if match[i] is not None:
                 start[i] = i == 0 or lines[i - 1].text.endswith(SENTENCE_END) or candidate[i - 1]
-            wrapped_clause = i + 1 < n and match[i + 1] is None and CLAUSE_VERB.search(ln.text) is not None
-            if (start[i] and match[i][0] <= 7 and _is_short(ln.text) and not ln.text.endswith(NO_HEADING_END)
-                    and not wrapped_clause):
+            if i + 1 < n and match[i + 1] is None:
+                wrap[i] = ("wrapped_clause_verb" if CLAUSE_VERB.search(ln.text)
+                           else "wrapped_trailing_word" if WRAP_END.search(ln.text) else None)
+            if start[i] and match[i][0] <= 7 and _is_short(ln.text) and not ln.text.endswith(NO_HEADING_END):
                 # The next line is a start line whenever it matches a row: this
                 # line, if a candidate, satisfies its "previous line" test.
                 nxt = lines[i + 1].text if i + 1 < n else None
-                candidate[i] = (
-                    nxt is None or match[i + 1] is not None or nxt[0].isupper() or nxt[0].isdigit()
-                )
+                heading = nxt is None or match[i + 1] is not None or nxt[0].isupper() or nxt[0].isdigit()
+                candidate[i] = heading and not wrap[i]
+                wrap[i] = wrap[i] if heading else None  # a reason code only where a heading was prevented
+            else:
+                wrap[i] = None
 
         i = 0
         while i < n:
@@ -216,13 +225,67 @@ def parse_pdf(data: bytes) -> ParseResult:
                 element_type = "paragraph"
                 level, number = match[i]
                 last_item_number = None
+                if wrap[i]:
+                    unwrapped.append((len(elements), wrap[i]))
             else:
                 element_type = "paragraph"
             elements.append(
                 Element(len(elements), element_type, text, block[0].page, block[0].number, block[-1].number, level, number)
             )
             i = j
-    return ParseResult(elements, warnings, len(pages), empty_pages)
+    occ = occurrences(elements)
+    warnings += [{"code": "heading_reclassified", "reason": r, "page": elements[k].page,
+                  "text_sha256": hashlib.sha256(elements[k].text.encode()).hexdigest(), "occurrence": occ[k]}
+                 for k, r in unwrapped]
+    return ParseResult(_sibling_items(elements, warnings), warnings, len(pages), empty_pages)
+
+
+def _sibling(a: str | None, b: str | None) -> bool:
+    """b is a's next numbered sibling: "8.1" then "8.2"."""
+    if not (a and b and "." in a and "." in b):
+        return False
+    (pa, _, ka), (pb, _, kb) = a.rpartition("."), b.rpartition(".")
+    return pa == pb and ka.isdigit() and kb.isdigit() and int(kb) - int(ka) == 1
+
+
+def occurrences(elements: list[Element]) -> list[int]:
+    """Per element, 1 + how many earlier elements on its page have the same text: with the file hash, page and text,
+    a key that survives a re-parse which only shifts ordinals."""
+    seen: dict[tuple[int, str], int] = {}
+    out = []
+    for e in elements:
+        seen[e.page, e.text] = seen.get((e.page, e.text), 0) + 1
+        out.append(seen[e.page, e.text])
+    return out
+
+
+def _sibling_items(elements: list[Element], warnings: list[dict]) -> list[Element]:
+    """Rule B (Ivan, 2026-12-11, narrow): a run of at least 2 consecutive numbered sibling headings, each with no body
+    and no child, is a list. HKCP Guidelines 8 Exclusions: 8.1 to 8.10 parsed as back-to-back headings, so no chunk
+    held them. No body: the next element is a heading or the next sibling. No child: the next element is not numbered
+    under it (2.2 then 2.2.1). Each change is a warning with its reason code, keyed by page, text hash and
+    occurrence (no source text in the job record)."""
+    def bodyless(i: int) -> bool:
+        e, nxt = elements[i], elements[i + 1] if i + 1 < len(elements) else None
+        if e.element_type != "heading" or not e.number or "." not in e.number:
+            return False
+        if nxt is not None and (nxt.number or "").startswith(e.number + "."):
+            return False
+        return nxt is None or nxt.element_type == "heading" or _sibling(e.number, nxt.number)
+
+    out, i, occ = list(elements), 0, occurrences(elements)
+    while i < len(elements):
+        j = i
+        while j + 1 < len(elements) and bodyless(j) and bodyless(j + 1) and \
+                _sibling(elements[j].number, elements[j + 1].number):
+            j += 1
+        for k in range(i, j + 1) if j > i else ():
+            out[k] = replace(elements[k], element_type="list_item")
+            e = elements[k]
+            warnings.append({"code": "heading_reclassified", "reason": "rule_b_bodyless_numbered_sibling", "page": e.page,
+                             "text_sha256": hashlib.sha256(e.text.encode()).hexdigest(), "occurrence": occ[k]})
+        i = j + 1
+    return out
 
 
 def qc_parse(result: ParseResult) -> tuple[bool, str | None, dict, list[dict]]:

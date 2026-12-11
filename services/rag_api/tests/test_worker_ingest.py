@@ -149,6 +149,7 @@ def test_happy_path_step_order():
     assert approve["row"]["status"] == "approved" and approve["status"] == "eq.qc_passed"  # only a run still ours
     skipped = approve["row"]["quality_results"]["skipped_blocks"]  # the coverage manifest is stored with the run
     assert skipped and all(m["reason"] == "heading_in_section_path" for m in skipped)
+    assert approve["row"]["quality_results"]["path_flags"] == []  # flags only; this fixture has none
     patch_version = db.calls[18][2]
     assert patch_version["row"]["processing_status"] == "indexed" and patch_version["row"]["active_parse_run_id"] == RUN
     run_row = db.calls[5][2]
@@ -187,7 +188,7 @@ def test_error_codes(monkeypatch, setup, code, retriable, detail):
     if setup == "no_text":
         monkeypatch.setattr(ingest, "parse_pdf", lambda _d: ParseResult([], [], 1, []))
     if setup == "coverage":
-        monkeypatch.setattr(ingest, "coverage", lambda _e, _c: ([4, 9], []))
+        monkeypatch.setattr(ingest, "coverage", lambda _e, _c, _sha: ([4, 9], []))
     if setup == "chunk_qc":
         monkeypatch.setattr(ingest, "qc_chunks", lambda _c, _t: (False, "QC_CHUNK_INVARIANT"))
     if setup == "db_down":

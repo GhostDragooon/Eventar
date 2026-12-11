@@ -1,18 +1,21 @@
 import dataclasses
+import hashlib
 import json
 from pathlib import Path
 
 import pytest
 
 from rag_api.chunkers.hierarchical import (
+    KNOWN_GAPS,
     canonical_text,
     chunk,
     coverage,
+    path_flags,
     qc_chunks,
     section_paths,
     token_count,
 )
-from rag_api.parsers.pdf import Element, parse_pdf, qc_parse
+from rag_api.parsers.pdf import Element, occurrences, parse_pdf, qc_parse
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CORPUS = REPO_ROOT / "scratch-demo" / "rag-corpus"
@@ -227,6 +230,32 @@ def test_coverage_a_heading_with_no_body_is_a_gap_not_a_skip():
     assert [m["ordinal"] for m in manifest] == [0, 3]
 
 
+def test_a_known_gap_is_excused_only_for_its_own_file_page_text_and_occurrence(monkeypatch):
+    import rag_api.chunkers.hierarchical as h
+    els = build(("heading", "1 Fees", 1, "1"), ("paragraph", words(20), None, None), ("heading", "25 Points", 2, "25"),
+                ("heading", "2 Other", 1, "2"), ("paragraph", words(20), None, None))
+    out = chunk(els, **META)
+    page = els[2].page
+    monkeypatch.setattr(h, "KNOWN_GAPS", {("ab" * 32, page, "25 Points", 1): "known_gap_coverage"})
+    assert coverage(els, out, "ab" * 32)[0] == []
+    assert {"ordinal": 2, "reason": "known_gap_coverage", "expires": "stage-5-signoff"} in coverage(els, out, "ab" * 32)[1]
+    assert coverage(els, out, "cd" * 32)[0] == [2]  # another file
+    assert coverage(els, out)[0] == [2]  # no file named
+    monkeypatch.setattr(h, "KNOWN_GAPS", {("ab" * 32, page, "25 Points", 2): "known_gap_coverage"})
+    assert coverage(els, out, "ab" * 32)[0] == [2]  # another occurrence
+
+
+def test_path_flags_flag_only_suspect_segments():
+    els = build(("heading", "1 Award of", 1, "1"), ("paragraph", "Body " + words(20), None, None),
+                ("heading", "2 Self-", 1, "2"), ("paragraph", "Body " + words(20), None, None),
+                ("heading", "3 Ab", 1, "3"), ("paragraph", "Body " + words(20), None, None),
+                ("heading", "4 " + words(10, "x"), 1, "4"), ("paragraph", "Body " + words(20), None, None),
+                ("heading", "5 Fees", 1, "5"), ("paragraph", "lowercase " + words(20), None, None),
+                ("heading", "6 Registry", 1, "6"), ("paragraph", "2.1", None, "2.1"), ("paragraph", "Body " + words(20), None, None))
+    flags = {tuple(f["flags"]) for f in path_flags(els, chunk(els, **META))}
+    assert flags == {("function_word_end",), ("hyphen_end",), ("short_fragment",), ("long",), ("next_lowercase",)}
+
+
 def test_coverage_a_repeated_heading_text_cannot_excuse_another():
     # Dev review: "Notes" with no body must stay a gap even though a later "Notes" is in a section path.
     els = build(("heading", "Notes", 1, None), ("heading", "2 Fees", 1, "2"), ("paragraph", words(20), None, None),
@@ -252,33 +281,53 @@ def test_dev_0017_clause_is_in_a_child_chunk():
     assert any(want in " ".join(c.text.split()) for c in children(out))
 
 
-# The 12 coverage losses found on 2026-12-11. The wrapped-clause fix does not close them (Ivan asked whether the page 8
-# table losses close with it: they do not). strict xfail: each test fails today, and turns red the day it is fixed,
-# so the expectation gets updated then.
-LOSSES = [("HKCP_CME_Operational_guidelines_2026-2028.pdf", t) for t in
-          ("25 Points", "30  Points", "25 Points#2", "25 Points#3", "25 Points#4")] + \
-         [("HKCP_Guidelines_on_CME_CPD_2026-2028.pdf", t) for t in
-          ("8.1 Acting as Examiner in Medical School/Institute examinations", "8.2 Research", "8.3 Research Grant Application",
-           "8.4 Development of New Technologies", "8.8 Thesis or treatise", "8.9 Self study by reading books",
-           "8.10 Clinical audit, Mortality and Morbidity Meetings")]
+# The 12 coverage losses found on 2026-12-11: rule B places the HKCP Guidelines 8.x exclusions in a chunk; the 10
+# HKCP Operational page 8 cells are in the known gap register until Stage 5 sign-off. Pinned by text, not ordinal.
+GUIDELINES, OPERATIONAL = "HKCP_Guidelines_on_CME_CPD_2026-2028.pdf", "HKCP_CME_Operational_guidelines_2026-2028.pdf"
 
 
-@pytest.mark.corpus
-@pytest.mark.xfail(strict=True, reason="page 8 table cells and the bodyless 8.x exclusions: not wrapped clauses")
-@pytest.mark.parametrize(("filename", "text"), LOSSES)
-def test_coverage_loss_is_closed(filename, text):
+def corpus_coverage(filename: str):
+    path = CORPUS / filename
     els, out = corpus_children(filename)
-    bare, _, nth = text.partition("#")
-    matches = [e for e in els if e.text == bare]
-    element = matches[int(nth or 1) - 1]
-    gaps, _ = coverage(els, out)
-    assert element.ordinal not in gaps
+    return els, coverage(els, out, hashlib.sha256(path.read_bytes()).hexdigest())
 
 
 @pytest.mark.corpus
-def test_the_corpus_has_exactly_these_12_gaps():
-    found = []
-    for filename in sorted({f for f, _ in LOSSES}):
-        els, out = corpus_children(filename)
-        found += [(filename, els[g].text) for g in coverage(els, out)[0]]
-    assert sorted(found) == sorted((f, t.partition("#")[0]) for f, t in LOSSES)
+def test_rule_b_puts_the_exclusions_in_the_8_exclusions_chunk():
+    els, _ = corpus_coverage(GUIDELINES)
+    assert [e.number for e in els if e.element_type == "list_item" and (e.number or "").startswith("8.")] == \
+        ["8.1", "8.2", "8.3", "8.4", "8.5", "8.8", "8.9", "8.10"]
+
+
+@pytest.mark.corpus
+def test_the_register_holds_the_10_page_8_cells_5_gaps_and_5_unusable():
+    els, (_, manifest) = corpus_coverage(OPERATIONAL)
+    occ = occurrences(els)
+    found = {(els[m["ordinal"]].page, els[m["ordinal"]].text, occ[m["ordinal"]]): m["reason"]
+             for m in manifest if m["reason"].startswith("known_gap")}
+    assert found == {(p, t, n): r for (_, p, t, n), r in KNOWN_GAPS.items()}
+    assert sorted(found.values()) == ["known_gap_coverage"] * 5 + ["known_gap_unusable"] * 5
+
+
+@pytest.mark.corpus
+def test_no_child_chunk_spans_a_register_cell_so_recall_counts_each_as_a_miss():
+    els, out = corpus_children(OPERATIONAL)
+    starts = [sum(len(e.text) + 1 for e in els[:i]) for i in range(len(els))]
+    occ = occurrences(els)
+    cells = [i for i, e in enumerate(els) if any(k[1:] == (e.page, e.text, occ[i]) for k in KNOWN_GAPS)]
+    assert len(cells) == 10
+    for o in cells:
+        assert not any(c.character_start < starts[o] + len(els[o].text) and starts[o] < c.character_end
+                       for c in out if c.parent_key is not None), o
+
+
+@pytest.mark.xfail(strict=True, reason="expires at Stage 5 sign-off: remove this mark then")
+def test_known_gaps_are_empty_at_stage_5_signoff():
+    assert KNOWN_GAPS == {}
+
+
+@pytest.mark.corpus
+def test_the_four_corpus_pdfs_have_no_gap():
+    for m in json.loads(MANIFEST.read_text()):
+        if m["file_type"] == "pdf":
+            assert corpus_coverage(m["filename"])[1][0] == [], m["filename"]

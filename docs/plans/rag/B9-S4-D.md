@@ -1279,3 +1279,11 @@ The Decisions Log entry and the register row are written here as text only. Each
 
 ## Seoul
 Seoul gets the four Stage 4 migrations only on Ivan's go. The hosted tables stay empty until Stage 9.
+
+## Stage 5 item 7: path fix notes (2026-12-11)
+- HKCP Operational, page 7, the retrospective-application note: clauses 1 to 3 parse as one paragraph element, so they share one citation unit. Clauses 2 and 3 were already inline in that paragraph before the path fix. Kept as it is (Ivan, 2026-12-11).
+- HKCP Operational, pages 5 and 6: the two speaker clauses share their opening words but are two clauses; the page 6 one adds a sentence. After the fix each sits in exactly one child chunk.
+- Two headings flagged `long` only, unchanged by the rule: HKCP Guidelines 3.2 (page 1) and HKAM 6.14 (page 5). Each is an 11-word line whose sentence continues on the next line.
+- Seoul: all nine migrations up to `20261212040000` were applied on 2026-12-11; the section above predates that.
+- Lexical effect of the path fix: emulated lexical passage recall at k = 10, found over expected, goes from 17/24 to 18/24 (dev-0014 is found after the fix). This is an emulation of `rag_lexical_search` over the re-parsed child chunks in a session temp table, not a live API run.
+- Ponytail on the path-fix additions: net −4 possible (compute the wrap reason once inside the heading branch). Recorded, not applied (Ivan, 2026-12-11).

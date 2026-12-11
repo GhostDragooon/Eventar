@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from rag_api.parsers.pdf import Element
+from rag_api.parsers.pdf import FUNCTION_WORDS, Element, occurrences
 
 TOKEN = re.compile(r"[A-Za-z0-9]+|[一-鿿]|[^\sA-Za-z0-9]")
 SENTENCE_END = frozenset(".!?;。！？；")
@@ -189,7 +189,21 @@ def chunk(
     return out
 
 
-def coverage(elements: list[Element], chunks: list[Chunk]) -> tuple[list[int], list[dict]]:
+# Known gap register (Ivan, 2026-12-11): the 10 points-table cells on HKCP Operational page 8, split from their row
+# and column labels. 5 are coverage gaps; 5 are headings excused only because they head a section path, so unusable.
+# All 10 lie outside every child chunk's span, so end-to-end recall can never credit them: each counts as a miss.
+# Expires at Stage 5 sign-off. Keyed by source sha256, page, text and occurrence on that page (not ordinal), so a
+# parser change that only shifts ordinals keeps the key; one that changes the cell makes it a gap again.
+_OP = "00919b631591ae81cc116cda0116bf0be83018bf3066afabb3f7c64b2ee25ae0"
+KNOWN_GAPS = {(_OP, 8, t, n): reason for t, n, reason in (
+    ("25 Points", 1, "known_gap_coverage"), ("30  Points", 1, "known_gap_coverage"),
+    ("45 Points", 1, "known_gap_unusable"), ("60 Points", 1, "known_gap_unusable"),
+    ("25 Points", 2, "known_gap_coverage"), ("25 Points", 3, "known_gap_coverage"),
+    ("25 Points", 4, "known_gap_coverage"), ("45 Points", 2, "known_gap_unusable"),
+    ("45 Points", 3, "known_gap_unusable"), ("45 Points", 4, "known_gap_unusable"))}
+
+
+def coverage(elements: list[Element], chunks: list[Chunk], source_sha256: str | None = None) -> tuple[list[int], list[dict]]:
     """Ingest coverage (Ivan, 2026-12-11). Every non-whitespace character of every parsed element must sit inside a
     child chunk (what is embedded, searched and cited), or its element must be in the skipped-block manifest with a
     reason code. Element-type agnostic: a table's cells are held to the same rule. Returns (ordinals with a gap,
@@ -201,14 +215,44 @@ def coverage(elements: list[Element], chunks: list[Chunk]) -> tuple[list[int], l
             covered[c.character_start : c.character_end] = b"\1" * (c.character_end - c.character_start)
     in_paths = {tuple(c.section_path[:k]) for c in chunks if c.parent_key is not None for k in range(1, len(c.section_path) + 1)}
     gaps, manifest, pos = [], [], 0
-    for e, path in zip(elements, section_paths(elements)):
+    for e, path, n in zip(elements, section_paths(elements), occurrences(elements)):
         if any(not ch.isspace() and not covered[pos + i] for i, ch in enumerate(e.text)):
-            if e.element_type == "heading" and tuple(path) in in_paths:
+            if (key := (source_sha256, e.page, e.text, n)) in KNOWN_GAPS:
+                manifest.append({"ordinal": e.ordinal, "reason": KNOWN_GAPS[key], "expires": "stage-5-signoff"})
+            elif e.element_type == "heading" and tuple(path) in in_paths:
                 manifest.append({"ordinal": e.ordinal, "reason": "heading_in_section_path"})
             else:
                 gaps.append(e.ordinal)
         pos += len(e.text) + 1
     return gaps, manifest
+
+
+_CLAUSE_NUMBER = re.compile(r"\s*(\d+(\.\d+)*\.?|\([a-z0-9]+\))\s*", re.IGNORECASE)
+
+
+def path_flags(elements: list[Element], chunks: list[Chunk]) -> list[dict]:
+    """Flags only, nothing is blocked (Ivan, 2026-12-11): a section path segment that may be a wrapped or truncated
+    heading. Per child chunk (by position among children) and path depth: ends on a function word or a hyphen, a
+    short fragment (under 4 characters after its number), long (10 or more words, near the 12-word heading limit),
+    or its heading's next element starts lowercase. A bare clause number ("2.1", "(a)") is a path segment by design."""
+    follows = {e.text: elements[i + 1].text for i, e in enumerate(elements[:-1]) if e.element_type == "heading"}
+    out = []
+    for n, c in enumerate(c for c in chunks if c.parent_key is not None):
+        for depth, seg in enumerate(c.section_path):
+            if _CLAUSE_NUMBER.fullmatch(seg):
+                continue
+            words = seg.split()
+            rest = _CLAUSE_NUMBER.sub("", seg, count=1) if _CLAUSE_NUMBER.match(seg) else seg
+            flags = [name for name, hit in (
+                ("function_word_end", words[-1].lower() in FUNCTION_WORDS),
+                ("hyphen_end", seg.rstrip().endswith("-")),
+                ("short_fragment", len(rest.strip()) < 4),
+                ("long", len(words) >= 10),
+                ("next_lowercase", follows.get(seg, " ")[:1].islower()),
+            ) if hit]
+            if flags:
+                out.append({"chunk": n, "depth": depth, "flags": flags})
+    return out
 
 
 def qc_chunks(chunks: list[Chunk], canonical: str) -> tuple[bool, str | None]:

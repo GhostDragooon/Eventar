@@ -6,6 +6,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.pdfgen import canvas
 
+from rag_api.chunkers.hierarchical import chunk, coverage
 from rag_api.parsers.pdf import ParseError, parse_pdf, qc_parse
 
 pdfmetrics.registerFont(UnicodeCIDFont("MSung-Light"))
@@ -119,6 +120,74 @@ def test_a_short_heading_without_a_verb_stays_a_heading_before_a_sentence():
     # The fix is limited to the clause: "8 Exclusions" has no verb, so it stays a heading (its next line has one).
     out = parse_pdf(make_pdf([["8 Exclusions", "Participation in the following activities will not be awarded CME Points."]]))
     assert shape(out) == [("heading", 3, "8"), ("paragraph", None, None)]
+
+
+def test_rule_b_bodyless_numbered_siblings_are_list_items():
+    # Rule B (Ivan, 2026-12-11): 8.1 and 8.2 have no body and sit next to their sibling, so they are list items.
+    out = parse_pdf(make_pdf([["8 Exclusions", "Activities below earn no Points.", "8.1 Examiner duty", "8.2 Research",
+                               "9 Registry", "The College keeps the record."]]))
+    assert shape(out) == [("heading", 3, "8"), ("paragraph", None, None), ("list_item", 4, "8.1"),
+                          ("list_item", 4, "8.2"), ("heading", 3, "9"), ("paragraph", None, None)]
+
+
+def test_a_numbered_line_ending_on_a_function_word_wraps_with_a_reason_code():
+    r = parse_pdf(make_pdf([["5 Visitors", "6. Visitors giving short talks related to", "Clinical Practice at events.",
+                             "7 Fees", "The College sets the fee."]]))
+    assert [(t, n) for t, _, n in shape(r)] == [("heading", "5"), ("paragraph", "6"), ("heading", "7"),
+                                                ("paragraph", None)]
+    assert r.elements[1].text == "6. Visitors giving short talks related to Clinical Practice at events."
+    assert [(w["reason"], w["page"], w["occurrence"]) for w in r.warnings if w["code"] == "heading_reclassified"] == [
+        ("wrapped_trailing_word", 1, 1)]
+
+
+def test_a_numbered_heading_ending_on_a_noun_before_an_unnumbered_line_stays_a_heading():
+    r = parse_pdf(make_pdf([["3 Registry", "The College keeps the record.", "4 Appeals", "Appeals go to the Board."]]))
+    assert [(t, n) for t, _, n in shape(r)] == [("heading", "3"), ("paragraph", None), ("heading", "4"),
+                                                ("paragraph", None)]
+    assert not [w for w in r.warnings if w["code"] == "heading_reclassified"]
+
+
+def test_rule_b_after_a_contents_page_and_its_reason_codes():
+    # The contents entries for 8.1 and 8.2 are removed first; only the body copies are reclassified, each with a reason.
+    r = parse_pdf(make_pdf([["Contents", "8.1 Examiner duty ........ 4", "8.2 Research ........ 5", "9 Registry ........ 6"],
+                            ["8 Exclusions", "Activities below earn no Points.", "8.1 Examiner duty", "8.2 Research",
+                             "9 Registry", "The College keeps the record."]]))
+    assert shape(r) == [("heading", 3, "8"), ("paragraph", None, None), ("list_item", 4, "8.1"),
+                        ("list_item", 4, "8.2"), ("heading", 3, "9"), ("paragraph", None, None)]
+    assert [(w["reason"], w["page"], w["text_sha256"], w["occurrence"]) for w in r.warnings
+            if w["code"] == "heading_reclassified"] == [
+        ("rule_b_bodyless_numbered_sibling", 2, hashlib.sha256(t.encode()).hexdigest(), 1)
+        for t in ("8.1 Examiner duty", "8.2 Research")]
+
+
+def test_rule_b_leaves_consecutive_headings_whose_sections_have_subsections():
+    out = parse_pdf(make_pdf([["2 Scope", "2.1 Background", "2.1.1 History", "The College began in 1990.",
+                               "2.2 Purpose", "2.2.1 Who", "Every member."]]))
+    assert [(t, n) for t, _, n in shape(out)] == [("heading", "2"), ("heading", "2.1"), ("heading", "2.1.1"),
+                                                  ("paragraph", None), ("heading", "2.2"), ("heading", "2.2.1"),
+                                                  ("paragraph", None)]
+
+
+def test_rule_b_keeps_a_heading_with_a_child_and_a_lone_bodyless_sibling():
+    # 2.2 has a child (2.2.1), so it is not bodyless; that leaves 2.1 alone, and a run needs at least 2.
+    out = parse_pdf(make_pdf([["2 Scope", "2.1 Background", "2.2 Purpose", "2.2.1 Who it covers",
+                               "Every member on the register.", "3 Cycle", "Three years."]]))
+    assert [(t, n) for t, _, n in shape(out)][:4] == [("heading", "2"), ("heading", "2.1"), ("heading", "2.2"),
+                                                      ("heading", "2.2.1")]
+    assert not [w for w in out.warnings if w["code"] == "heading_reclassified"]
+
+
+@pytest.mark.xfail(strict=True, reason="deliberate (Ivan, 2026-12-11): 2.1 heads an empty section, so it is a coverage "
+                                       "gap and the file fails ingest; held for the bodyless-heading ruling")
+def test_a_lone_heading_over_an_empty_section_reaches_coverage():
+    els = parse_pdf(make_pdf([["2 Scope", "2.1 Background", "2.2 Purpose", "2.2.1 Who it covers",
+                               "Every member on the register.", "3 Cycle", "Three years."]])).elements
+    assert coverage(els, chunk(els, body_short_name="X", source_title="t", declared_version="v", effective_from=None))[0] == []
+
+
+def test_rule_b_leaves_a_dotted_heading_with_a_body():
+    out = parse_pdf(make_pdf([["8.1 Examiner duty", "Each session earns one Point.", "8.2 Research", "Grants earn none."]]))
+    assert shape(out) == [("heading", 4, "8.1"), ("paragraph", None, None), ("heading", 4, "8.2"), ("paragraph", None, None)]
 
 
 def test_roman_i_rule():
