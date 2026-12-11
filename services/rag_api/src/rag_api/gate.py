@@ -8,7 +8,10 @@ first failure. Never imports rag_api.privileged.
 import hashlib
 from pathlib import Path
 
-RESULTS = {"production": 5, "evaluation": 20}
+from rag_api.retrievers.fusion import KEEP
+
+# Evaluation returns the whole fused pool, so recall can be scored at the Stage 7 reranker input (P3, 2026-12-11).
+RESULTS = {"production": 5, "evaluation": KEEP}
 _OCR = {"suspected", "required"}
 _RETIRED = {"superseded", "withdrawn", "archived"}
 
@@ -69,6 +72,21 @@ def stored_text_matches(row: dict) -> bool:
 
 
 def check_results(chunk_ids: list[str], rows: list[dict], candidates: list[dict]) -> list[dict]:
+    """Steps 6 to 9. The pass or fail decision reads the first RESULTS["production"] ids, in every mode, so evaluation
+    and production gate alike. Deeper ids (evaluation's Stage 7 pool) are kept only when each passes the same checks
+    alone: a bad row past the production depth is left out of the results, never a failed case."""
+    head = _check(chunk_ids[:RESULTS["production"]], rows, candidates)
+    return head + [r for i in chunk_ids[RESULTS["production"]:] if (r := _alone(i, rows, candidates))]
+
+
+def _alone(chunk_id: str, rows: list[dict], candidates: list[dict]) -> dict | None:
+    try:
+        return _check([chunk_id], rows, candidates)[0]
+    except GateFail:
+        return None
+
+
+def _check(chunk_ids: list[str], rows: list[dict], candidates: list[dict]) -> list[dict]:
     """Steps 6 to 9 on the second read. `rows` are the fetched chunks; `candidates` the eligible ones.
     Returns the rows in `chunk_ids` order."""
     by_id = {str(r["id"]): r for r in rows}

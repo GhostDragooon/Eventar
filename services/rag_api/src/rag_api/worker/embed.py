@@ -15,7 +15,7 @@ import json
 import sys
 from pathlib import Path
 
-from rag_api.embedders import MOCK_VERSION, EmbedderError, get
+from rag_api.embedders import MOCK_VERSION, PINNED_PROMPTS, EmbedderError, cached_config, get
 from rag_api.postgrest import PgError, send
 from rag_api.worker.forms import Exit, Parser, session, uuid_arg
 
@@ -24,8 +24,10 @@ IN_LIST = 100
 INSERT_BATCH = 64
 INSERT = {"Prefer": "return=minimal,resolution=ignore-duplicates"}
 ROLE = "eventar_staff"
-# Approved weight file per model (R5.4 item 16). bge-m3 also ships onnx/model.onnx_data, which is not approved.
-WEIGHTS = {"BAAI/bge-m3": "pytorch_model.bin", "Qwen/Qwen3-Embedding-0.6B": "model.safetensors"}
+# Approved weight file per model (R5.4 item 16). The onnx/ weights that bge-m3, Arctic and e5 also ship are not approved.
+WEIGHTS = {"BAAI/bge-m3": "pytorch_model.bin", "Qwen/Qwen3-Embedding-0.6B": "model.safetensors",
+           "Snowflake/snowflake-arctic-embed-l-v2.0": "model.safetensors",
+           "intfloat/multilingual-e5-large-instruct": "model.safetensors", "microsoft/harrier-oss-v1-0.6b": "model.safetensors"}
 SMALL_FILES = ["*.json", "*.txt", "*.model", "1_Pooling/*"]
 EXTRA_LIMIT = 100 * 1024 * 1024
 INDEX_COLS = "id,name,model,embedding_version,chunk_version,storage_table,status"
@@ -116,19 +118,36 @@ def cmd_check(args, db: Db) -> None:
     report(reconcile(db, read_index(db, args.index), args.version))
 
 
+def check_prompts(version: str) -> None:
+    """Before any build: the cached prompt config must equal the pinned fixture, or the query strings differ."""
+    try:
+        config = cached_config(version)
+    except (ImportError, OSError, ValueError):
+        raise Exit(7, f"embedder unavailable: no cached config for {version}; run fetch") from None
+    if config.get("prompts") != PINNED_PROMPTS[version] or config.get("default_prompt_name") is not None:
+        raise Exit(10, f"prompt mismatch: cached prompt config for {version} differs from the pinned fixture, nothing embedded")
+
+
 def cmd_build(args, db: Db) -> None:
     index = read_index(db, args.index)
     status = index["status"]
     if status in ("retired", "failed"):
         raise Exit(5, f"wrong state: index {index['name']} is {status}")
     versions = scope_versions(db, args.version)
-    if status == "draft":
-        db.set_status(index["id"], "building")
-        status = "building"
     chunks = scope_chunks(db, index, versions, "id,text_for_embedding,content_sha256")
     have = stored(db, index, [c["id"] for c in chunks])
     todo = [c for c in chunks if c["id"] not in have]
+    if todo and index["embedding_version"] in PINNED_PROMPTS:
+        check_prompts(index["embedding_version"])
     embedder = get(index["embedding_version"]) if todo else None
+    # Checked before any insert or status change: a chunk the model would cut gets a vector of the wrong text (P6).
+    if todo and (long := embedder.over_limit([c["text_for_embedding"] for c in todo])):
+        worst = ", ".join(f"{todo[i]['id']} ({n} of {limit} tokens)" for i, n, limit in long[:5])
+        raise Exit(1, f"invalid input: {len(long)} chunk(s) longer than {index['name']} reads, nothing embedded, "
+                      f"status unchanged: {worst}. Re-chunk those versions smaller, or use a model that reads longer input.")
+    if status == "draft":
+        db.set_status(index["id"], "building")
+        status = "building"
     for i in range(0, len(todo), INSERT_BATCH):
         batch = todo[i:i + INSERT_BATCH]
         vectors = embedder.embed_documents([c["text_for_embedding"] for c in batch])

@@ -87,6 +87,7 @@ def test_report_and_exit_zero(tmp_path):
     assert list(report) == [
         "dataset_version", "partition", "pipeline_versions", "case_count", "rejected_case_count",
         "cases_per_stratum", "metrics", "blocking_failures", "per_stratum", "per_case",
+        "per_stratum_counts", "counts",
     ]
     assert report["dataset_version"] == "2026-11-v1"
     assert report["partition"] == "development"
@@ -94,7 +95,11 @@ def test_report_and_exit_zero(tmp_path):
     assert report["case_count"] == 3
     assert report["rejected_case_count"] == 0
     assert report["cases_per_stratum"] == {"narrative": 2, "unanswerable": 1}
-    assert report["metrics"]["passage_recall_at_k"] == {"5": 0.5, "10": 0.5, "20": 0.5}
+    assert report["metrics"]["passage_recall_at_k"] == {"1": 0.5, "3": 0.5, "5": 0.5, "10": 0.5, "20": 0.5, "100": 0.5}
+    # Every rate carries [count, denominator]: 1 of 2 answerable cases found its passage; 0 false passes in 3 cases.
+    assert report["counts"]["passage_recall_at_k"]["10"] == [1, 2]
+    assert report["counts"]["false_pass_rate"] == [0, 3]
+    assert report["per_stratum_counts"] == {"narrative": [1, 2], "unanswerable": None}
     assert report["metrics"]["false_pass_rate"] == 0.0
     assert report["blocking_failures"] == []
     assert report["per_stratum"] == {"narrative": 0.5, "unanswerable": None}

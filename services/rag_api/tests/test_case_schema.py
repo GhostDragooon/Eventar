@@ -117,7 +117,7 @@ def test_valid_trace_loads():
         trace(stored_text_matches=[1]),
         trace(gate_status="fail"),
         trace(results=[], stored_text_matches=[]),
-        trace(results=[result()] * 21, stored_text_matches=[True] * 21),
+        trace(results=[result()] * 101, stored_text_matches=[True] * 101),
         trace(results=[result(source_sha256="A" * 64)]),
         trace(results=[result(source_location="page 1")]),
     ],

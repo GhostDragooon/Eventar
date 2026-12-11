@@ -27,7 +27,7 @@ const PERMISSION_DENIED = '42501';
 const INVALID = '22023';
 const NOT_FOUND = 'P0002';
 const MOCK = '0b6e00f0-0000-4000-8000-000000000000';
-const TABLES = ['emb_0b6e00f0', 'emb_0b6e0001', 'emb_0b6e0002'];
+const TABLES = ['emb_0b6e00f0', 'emb_0b6e0001', 'emb_0b6e0002', 'emb_0b6e0003', 'emb_0b6e0004', 'emb_0b6e0005'];
 const ORDER = ['draft', 'building', 'evaluating', 'approved', 'active'];
 const unit = () => Array.from({ length: 1024 }, (_, i) => (i === 0 ? 1 : 0));
 const vectorText = () => `[${unit().join(',')}]`;

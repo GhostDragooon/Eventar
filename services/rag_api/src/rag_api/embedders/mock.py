@@ -19,6 +19,9 @@ def vector(text: str) -> list[float]:
 
 
 class MockEmbedder:
+    def over_limit(self, texts: list[str]) -> list[tuple[int, int, int]]:
+        return []  # no input limit
+
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
         return checked([vector(t) for t in texts])
 

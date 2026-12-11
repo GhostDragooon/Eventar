@@ -34,7 +34,7 @@ from evaluation.pipelines import LivePipeline, StubPipeline, private_versions
 from evaluation.schema import Case, CaseOutcome, Partition, Report
 
 CASES_ROOT = Path(__file__).resolve().parent / "cases"
-KS = (5, 10, 20)
+KS = (1, 3, 5, 10, 20, 100)  # 100: the Stage 7 reranker input, the whole fused pool
 
 
 class Invalid(Exception):
@@ -109,13 +109,20 @@ def run_live(cases: list[Case], embedding_index_id: str | None = None) -> tuple[
     return pairs, {"pipeline": "live", **(pipeline.pipeline_versions or {}), **requested}
 
 
+def tally(rate) -> list | None:
+    """[count, denominator] of a metric value. Recall counts are sums of per-case fractions, so they can be 18.5."""
+    return None if rate is None else [round(rate.numerator, 4), rate.denominator]
+
+
 def build_report(partition: str, pairs: list, rejected: int = 0, pipeline_versions: dict | None = None) -> Report:
-    metrics, blocking_failures = {}, []
+    metrics, counts, blocking_failures = {}, {}, []
     for name, metric in REGISTRY.items():
         if metric.by_k:
             metrics[name] = {str(k): metric.fn(pairs, k) for k in KS}
+            counts[name] = {k: tally(v) for k, v in metrics[name].items()}
             continue
         metrics[name] = value = metric.fn(pairs)
+        counts[name] = tally(value)
         if metric.blocking and value is not None and value < 1.0:
             blocking_failures.append(name)
     strata = {s for case, _ in pairs for s in case.strata}
@@ -139,7 +146,9 @@ def build_report(partition: str, pairs: list, rejected: int = 0, pipeline_versio
         cases_per_stratum=Counter(s for case, _ in pairs for s in set(case.strata)),
         metrics=metrics,
         blocking_failures=blocking_failures,
-        per_stratum={s: passage_recall_at_k([p for p in pairs if s in p[0].strata], 5) for s in sorted(strata)},
+        per_stratum=(per_stratum := {s: passage_recall_at_k([p for p in pairs if s in p[0].strata], 5) for s in sorted(strata)}),
+        per_stratum_counts={s: tally(v) for s, v in per_stratum.items()},
+        counts=counts,
         per_case=outcomes,
     )
 

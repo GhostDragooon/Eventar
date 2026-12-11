@@ -133,3 +133,18 @@ def test_no_eligible_case_gives_none():
     assert REGISTRY["source_location_present"].fn(only_fail) is None
     assert REGISTRY["citation_exact_match"].fn(only_fail) is None
     assert REGISTRY["abstention_sensitivity"].fn(only_fail) is None
+
+
+def test_metrics_without_k_score_only_the_top_20():
+    # P3: the evaluation response is the 100-candidate pool; metrics without k still read the top 20, as before.
+    deep = [(case(5, [(A, P1)]), trace(5, [res(A)] * 20 + [res(A, P1, location=False)], [True] * 20 + [False]))]
+    assert REGISTRY["source_location_present"].fn(deep) == 1.0
+    assert REGISTRY["citation_exact_match"].fn(deep) == 1.0
+    assert REGISTRY["false_pass_rate"].fn(deep) == 1.0  # the passage at rank 21 does not save the pass
+    assert REGISTRY["passage_recall_at_k"].fn(deep, 100) == 1.0
+
+
+def test_every_rate_keeps_count_and_denominator():
+    recall = REGISTRY["passage_recall_at_k"].fn(PAIRS, 10)
+    assert (recall.numerator, recall.denominator) == pytest.approx((1, 3))
+    assert (REGISTRY["false_pass_rate"].fn(PAIRS).numerator, REGISTRY["false_pass_rate"].fn(PAIRS).denominator) == (2, 4)

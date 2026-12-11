@@ -82,9 +82,9 @@ def test_superseded_only():
 
 def test_pick_orders_by_rank_then_chunk_id_and_caps_by_mode():
     a, b = sorted([str(uuid.uuid4()), str(uuid.uuid4())])
-    cs = [cand(rank=0.1, cid=b), cand(rank=0.1, cid=a), cand(rank=0.9)] + [cand(rank=0.01) for _ in range(30)]
+    cs = [cand(rank=0.1, cid=b), cand(rank=0.1, cid=a), cand(rank=0.9)] + [cand(rank=0.01) for _ in range(110)]
     assert gate.pick(cs, "production")[:3] == [cs[2]["chunk_id"], a, b]
-    assert len(gate.pick(cs, "production")) == 5 and len(gate.pick(cs, "evaluation")) == 20
+    assert len(gate.pick(cs, "production")) == 5 and len(gate.pick(cs, "evaluation")) == 100
 
 
 # Steps 6 to 9.
@@ -162,3 +162,13 @@ def test_result_shape_hex_shas_and_evaluation_extra():
     assert out["source_location"] == {"page_start": 2, "page_end": 2, "section_path": ["2. Requirements"]}
     assert "source_sha256" not in out
     assert gate.result(r, "evaluation")["source_sha256"] == "ab" * 32
+
+
+def test_gate_decides_on_production_depth_and_drops_bad_deeper_rows():
+    # P3 review fix: evaluation returns up to 100 rows, but must gate exactly as production (first 5).
+    rows = [row(str(uuid.uuid4())) for _ in range(7)]
+    rows[5] = row(rows[5]["id"], page=None)  # 6th row: no source location
+    ids = [r["id"] for r in rows]
+    assert gate.check_results(ids, rows, [cand()]) == rows[:5] + rows[6:]
+    rows[2] = row(rows[2]["id"], page=None)  # inside the production depth: the case fails
+    assert code(gate.check_results, ids, rows, [cand()]) == "MISSING_SOURCE_LOCATION"

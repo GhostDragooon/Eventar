@@ -1303,7 +1303,7 @@ describe.skipIf(!process.env.RLS_TESTS)('B9 RAG audited-table write guard', () =
     }
     // B9-S4-A (R5.4 item 11): the embedding tables, in the same block. service_role keeps
     // insert and delete, so its own statement revokes update only.
-    for (const t of ['emb_0b6e00f0', 'emb_0b6e0001', 'emb_0b6e0002']) {
+    for (const t of ['emb_0b6e00f0', 'emb_0b6e0001', 'emb_0b6e0002', 'emb_0b6e0003', 'emb_0b6e0004', 'emb_0b6e0005']) {
       it(`${t}: revoked from anon and authenticated; update revoked from service_role`, () => {
         expect(has(stmt('anon'), t)).toBe(true);
         expect(has(stmt('authenticated'), t)).toBe(true);

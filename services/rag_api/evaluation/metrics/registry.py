@@ -23,8 +23,21 @@ def _hit(result: Result, case: Case) -> bool:
     return any(contains(result, p) for p in case.expected_passages)
 
 
+# Metrics without k score the top 20, as before the evaluation response grew to the 100-candidate pool (P3).
+TOP = 20
+
+
+class Rate(float):
+    """A rate that keeps its count and denominator, so a report can print 18.5 / 20 beside 0.925."""
+
+    def __new__(cls, total: float, count: int):
+        rate = super().__new__(cls, total / count)
+        rate.numerator, rate.denominator = total, count
+        return rate
+
+
 def _ratio(total: float, count: int) -> float | None:
-    return total / count if count else None
+    return Rate(total, count) if count else None
 
 
 def _mean(pairs: Pairs, k: int, value: Callable[[Case, list[Result]], float]) -> float | None:
@@ -56,12 +69,12 @@ def reciprocal_rank(pairs: Pairs, k: int = 10) -> float | None:
 
 
 def source_location_present(pairs: Pairs) -> float | None:
-    results = [r for _, t in pairs if t.gate_status == "pass" for r in t.results]
+    results = [r for _, t in pairs if t.gate_status == "pass" for r in t.results[:TOP]]
     return _ratio(sum(bool(r.source_location) for r in results), len(results))
 
 
 def citation_exact_match(pairs: Pairs) -> float | None:
-    matches = [m for _, t in pairs if t.gate_status == "pass" for m in t.stored_text_matches]
+    matches = [m for _, t in pairs if t.gate_status == "pass" for m in t.stored_text_matches[:TOP]]
     return _ratio(sum(matches), len(matches))
 
 
@@ -77,7 +90,7 @@ def abstention_specificity(pairs: Pairs) -> float | None:
 
 def false_pass_rate(pairs: Pairs) -> float | None:
     # An unanswerable case has no expected passage, so any pass on it counts.
-    wrong = sum(t.gate_status == "pass" and not any(_hit(r, c) for r in t.results) for c, t in pairs)
+    wrong = sum(t.gate_status == "pass" and not any(_hit(r, c) for r in t.results[:TOP]) for c, t in pairs)
     return _ratio(wrong, len(pairs))
 
 

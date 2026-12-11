@@ -83,7 +83,7 @@ class Trace(_Model):
     case_id: str
     gate_status: GateStatus
     gate_reason_codes: list[str]
-    results: list[Result] = Field(max_length=20)
+    results: list[Result] = Field(max_length=100)  # the fused pool, rag_api.retrievers.fusion.KEEP
     stored_text_matches: list[StrictBool]
 
     @model_validator(mode="after")
@@ -114,3 +114,5 @@ class Report(_Model):
     blocking_failures: list[str]
     per_stratum: dict[str, float | None] = {}
     per_case: list[CaseOutcome]
+    per_stratum_counts: dict[str, list[float] | None] = {}
+    counts: dict[str, list[float] | None | dict[str, list[float] | None]] = {}
