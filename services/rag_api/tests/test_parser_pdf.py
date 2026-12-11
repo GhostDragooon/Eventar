@@ -84,8 +84,8 @@ def test_each_heading_regex_row():
 
 
 def test_twelve_words_is_a_heading_thirteen_is_a_clause():
-    twelve = "3 One two three four five six seven eight nine ten eleven"
-    thirteen = "3 One two three four five six seven eight nine ten eleven twelve"
+    twelve = "3 One Two Three Four Five Six Seven Eight Nine Ten Eleven"
+    thirteen = "3 One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve"
     assert shape(parse_pdf(make_pdf([[twelve, "Body follows."]])))[0] == ("heading", 3, "3")
     assert shape(parse_pdf(make_pdf([[thirteen, "Body follows."]])))[0] == ("paragraph", 3, "3")
 
@@ -128,6 +128,22 @@ def test_rule_b_bodyless_numbered_siblings_are_list_items():
                                "9 Registry", "The College keeps the record."]]))
     assert shape(out) == [("heading", 3, "8"), ("paragraph", None, None), ("list_item", 4, "8.1"),
                           ("list_item", 4, "8.2"), ("heading", 3, "9"), ("paragraph", None, None)]
+
+
+def test_a_long_mostly_lowercase_numbered_line_wraps_with_a_reason_code():
+    r = parse_pdf(make_pdf([["3 The Term", "3.2 The second Term starts right after the board approves each new",
+                             "Member once the scheme is running.", "4 Fees", "The College sets the fee."]]))
+    assert [(t, n) for t, _, n in shape(r)] == [("heading", "3"), ("paragraph", "3.2"), ("heading", "4"),
+                                                ("paragraph", None)]
+    assert [w["reason"] for w in r.warnings if w["code"] == "heading_reclassified"] == ["wrapped_long_line"]
+
+
+def test_a_long_title_case_numbered_heading_before_an_unnumbered_line_stays_a_heading():
+    r = parse_pdf(make_pdf([["6 Activities", "6.14 Reviewers of Regional Science Bulletins, Newsletters of Partner",
+                             "Societies, and Trade Bulletins Reviewing articles counts as an activity.",
+                             "7 Fees", "The College sets the fee."]]))
+    assert [(t, n) for t, _, n in shape(r)][:2] == [("heading", "6"), ("heading", "6.14")]
+    assert not [w for w in r.warnings if w["code"] == "heading_reclassified"]
 
 
 def test_a_numbered_line_ending_on_a_function_word_wraps_with_a_reason_code():

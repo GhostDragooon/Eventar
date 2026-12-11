@@ -189,18 +189,22 @@ def chunk(
     return out
 
 
-# Known gap register (Ivan, 2026-12-11): the 10 points-table cells on HKCP Operational page 8, split from their row
+# Known gap register (Ivan, 2026-12-11). HKCP Operational page 8: the 10 points-table cells, split from their row
 # and column labels. 5 are coverage gaps; 5 are headings excused only because they head a section path, so unusable.
 # All 10 lie outside every child chunk's span, so end-to-end recall can never credit them: each counts as a miss.
-# Expires at Stage 5 sign-off. Keyed by source sha256, page, text and occurrence on that page (not ordinal), so a
-# parser change that only shifts ordinals keeps the key; one that changes the cell makes it a gap again.
+# They expire at Stage 5 sign-off. HKAM page 12: the tier 1 points cell, a heading split from its row, excused but
+# unusable, and a miss; it expires at the plan line 722 table ruling. Keyed by source sha256, page, the plain cell
+# label and its occurrence on that page (not ordinal), so a parser change that only shifts ordinals keeps the key;
+# one that changes the cell makes it a gap again. Value: (reason, expiry).
 _OP = "00919b631591ae81cc116cda0116bf0be83018bf3066afabb3f7c64b2ee25ae0"
-KNOWN_GAPS = {(_OP, 8, t, n): reason for t, n, reason in (
+_HKAM = "fe6c07b3c32c48f1a42397087e765bd8066fba1eec089170b2097467333e57be"
+KNOWN_GAPS = {(_OP, 8, t, n): (reason, "stage-5-signoff") for t, n, reason in (
     ("25 Points", 1, "known_gap_coverage"), ("30  Points", 1, "known_gap_coverage"),
     ("45 Points", 1, "known_gap_unusable"), ("60 Points", 1, "known_gap_unusable"),
     ("25 Points", 2, "known_gap_coverage"), ("25 Points", 3, "known_gap_coverage"),
     ("25 Points", 4, "known_gap_coverage"), ("45 Points", 2, "known_gap_unusable"),
-    ("45 Points", 3, "known_gap_unusable"), ("45 Points", 4, "known_gap_unusable"))}
+    ("45 Points", 3, "known_gap_unusable"), ("45 Points", 4, "known_gap_unusable"))} | {
+    (_HKAM, 12, "1 – 2 points", 1): ("known_gap_unusable", "plan-722-ruling")}
 
 
 def coverage(elements: list[Element], chunks: list[Chunk], source_sha256: str | None = None) -> tuple[list[int], list[dict]]:
@@ -218,7 +222,8 @@ def coverage(elements: list[Element], chunks: list[Chunk], source_sha256: str | 
     for e, path, n in zip(elements, section_paths(elements), occurrences(elements)):
         if any(not ch.isspace() and not covered[pos + i] for i, ch in enumerate(e.text)):
             if (key := (source_sha256, e.page, e.text, n)) in KNOWN_GAPS:
-                manifest.append({"ordinal": e.ordinal, "reason": KNOWN_GAPS[key], "expires": "stage-5-signoff"})
+                reason, expires = KNOWN_GAPS[key]
+                manifest.append({"ordinal": e.ordinal, "reason": reason, "expires": expires})
             elif e.element_type == "heading" and tuple(path) in in_paths:
                 manifest.append({"ordinal": e.ordinal, "reason": "heading_in_section_path"})
             else:

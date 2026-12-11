@@ -236,12 +236,12 @@ def test_a_known_gap_is_excused_only_for_its_own_file_page_text_and_occurrence(m
                 ("heading", "2 Other", 1, "2"), ("paragraph", words(20), None, None))
     out = chunk(els, **META)
     page = els[2].page
-    monkeypatch.setattr(h, "KNOWN_GAPS", {("ab" * 32, page, "25 Points", 1): "known_gap_coverage"})
+    monkeypatch.setattr(h, "KNOWN_GAPS", {("ab" * 32, page, "25 Points", 1): ("known_gap_coverage", "stage-5-signoff")})
     assert coverage(els, out, "ab" * 32)[0] == []
     assert {"ordinal": 2, "reason": "known_gap_coverage", "expires": "stage-5-signoff"} in coverage(els, out, "ab" * 32)[1]
     assert coverage(els, out, "cd" * 32)[0] == [2]  # another file
     assert coverage(els, out)[0] == [2]  # no file named
-    monkeypatch.setattr(h, "KNOWN_GAPS", {("ab" * 32, page, "25 Points", 2): "known_gap_coverage"})
+    monkeypatch.setattr(h, "KNOWN_GAPS", {("ab" * 32, page, "25 Points", 2): ("known_gap_coverage", "stage-5-signoff")})
     assert coverage(els, out, "ab" * 32)[0] == [2]  # another occurrence
 
 
@@ -285,6 +285,7 @@ def test_dev_0017_clause_is_in_a_child_chunk():
 # The 12 coverage losses found on 2026-12-11: rule B places the HKCP Guidelines 8.x exclusions in a chunk; the 10
 # HKCP Operational page 8 cells are in the known gap register until Stage 5 sign-off. Pinned by text, not ordinal.
 GUIDELINES, OPERATIONAL = "HKCP_Guidelines_on_CME_CPD_2026-2028.pdf", "HKCP_CME_Operational_guidelines_2026-2028.pdf"
+HKAM = "HKAM_CME_CPD_Guidelines_2026-28.pdf"
 
 
 def corpus_coverage(filename: str):
@@ -300,24 +301,33 @@ def test_rule_b_puts_the_exclusions_in_the_8_exclusions_chunk():
         ["8.1", "8.2", "8.3", "8.4", "8.5", "8.8", "8.9", "8.10"]
 
 
+def register(filename: str) -> dict:
+    sha = hashlib.sha256((CORPUS / filename).read_bytes()).hexdigest()
+    return {k[1:]: v for k, v in KNOWN_GAPS.items() if k[0] == sha}
+
+
 @pytest.mark.corpus
-def test_the_register_holds_the_10_page_8_cells_5_gaps_and_5_unusable():
-    els, (_, manifest) = corpus_coverage(OPERATIONAL)
+@pytest.mark.parametrize(("filename", "reasons"), [
+    (OPERATIONAL, ["known_gap_coverage"] * 5 + ["known_gap_unusable"] * 5), (HKAM, ["known_gap_unusable"])])
+def test_the_register_matches_its_cells_10_operational_and_1_hkam(filename, reasons):
+    els, (_, manifest) = corpus_coverage(filename)
     occ = occurrences(els)
-    found = {(els[m["ordinal"]].page, els[m["ordinal"]].text, occ[m["ordinal"]]): m["reason"]
+    found = {(els[m["ordinal"]].page, els[m["ordinal"]].text, occ[m["ordinal"]]): (m["reason"], m["expires"])
              for m in manifest if m["reason"].startswith("known_gap")}
-    assert found == {(p, t, n): r for (_, p, t, n), r in KNOWN_GAPS.items()}
-    assert sorted(found.values()) == ["known_gap_coverage"] * 5 + ["known_gap_unusable"] * 5
+    assert found == register(filename)
+    assert sorted(r for r, _ in found.values()) == reasons
 
 
 @pytest.mark.corpus
-def test_no_child_chunk_spans_a_register_cell_so_recall_counts_each_as_a_miss():
-    els, out = corpus_children(OPERATIONAL)
+@pytest.mark.parametrize(("filename", "cells"), [(OPERATIONAL, 10), (HKAM, 1)])
+def test_no_child_chunk_spans_a_register_cell_so_recall_counts_each_as_a_miss(filename, cells):
+    els, out = corpus_children(filename)
     starts = [sum(len(e.text) + 1 for e in els[:i]) for i in range(len(els))]
     occ = occurrences(els)
-    cells = [i for i, e in enumerate(els) if any(k[1:] == (e.page, e.text, occ[i]) for k in KNOWN_GAPS)]
-    assert len(cells) == 10
-    for o in cells:
+    keys = register(filename)
+    hit = [i for i, e in enumerate(els) if (e.page, e.text, occ[i]) in keys]
+    assert len(hit) == cells
+    for o in hit:
         assert not any(c.character_start < starts[o] + len(els[o].text) and starts[o] < c.character_end
                        for c in out if c.parent_key is not None), o
 

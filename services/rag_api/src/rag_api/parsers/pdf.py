@@ -66,6 +66,9 @@ DIGITS = re.compile(r"\d+")
 CLAUSE_VERB = re.compile(r"\b(is|are|was|were|be|must|should|may|will|can|shall)\b")
 # A numbered line ending on one of these words, or on a hyphen, whose next line is unnumbered, wraps: it is not a
 # heading (HKCP Operational p5, clause 6). Ivan, 2026-12-11.
+# A numbered line of 10 or more words, mostly lowercase after its number, whose next line is unnumbered, is a
+# wrapped sentence, not a heading (HKCP Guidelines p1, clause 3.2). A long title-case line stays a heading and keeps
+# its "long" path flag (HKAM p5, 6.14: a known issue). Ivan, 2026-12-11.
 FUNCTION_WORDS = ("of", "for", "the", "and", "to", "in", "on", "a", "an", "with", "by", "or", "at", "from", "as", "per")
 WRAP_END = re.compile(r"(\b(" + "|".join(FUNCTION_WORDS) + r")|-)\s*$", re.IGNORECASE)
 
@@ -191,6 +194,9 @@ def parse_pdf(data: bytes) -> ParseResult:
             if i + 1 < n and match[i + 1] is None:
                 wrap[i] = ("wrapped_clause_verb" if CLAUSE_VERB.search(ln.text)
                            else "wrapped_trailing_word" if WRAP_END.search(ln.text) else None)
+                words = ln.text.split()[1:]
+                if wrap[i] is None and len(words) >= 9 and sum(w[0].isupper() for w in words) * 2 < len(words):
+                    wrap[i] = "wrapped_long_line"
             if start[i] and match[i][0] <= 7 and _is_short(ln.text) and not ln.text.endswith(NO_HEADING_END):
                 # The next line is a start line whenever it matches a row: this
                 # line, if a candidate, satisfies its "previous line" test.

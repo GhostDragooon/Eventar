@@ -469,6 +469,7 @@ A reviewer accepts each hit as an alternate passage or rejects it, and the decis
 - A frozen item is never edited; a correction is a new dataset version.
 - The frozen set is never used to tune anything. The development set is for that.
 - Ivan approves the final set (R2.8).
+- Needed cases from parser findings: `B9-ISSUES.md` §3 (added 2026-12-11).
 
 ### Checks and review fixes for this round
 | Check | Result |
@@ -1286,4 +1287,5 @@ Seoul gets the four Stage 4 migrations only on Ivan's go. The hosted tables stay
 - Two headings flagged `long` only, unchanged by the rule: HKCP Guidelines 3.2 (page 1) and HKAM 6.14 (page 5). Each is an 11-word line whose sentence continues on the next line.
 - Seoul: all nine migrations up to `20261212040000` were applied on 2026-12-11; the section above predates that.
 - Lexical effect of the path fix: emulated lexical passage recall at k = 10, found over expected, goes from 17/24 to 18/24 (dev-0014 is found after the fix). This is an emulation of `rag_lexical_search` over the re-parsed child chunks in a session temp table, not a live API run.
+- Correction (2026-12-12): the 17/24 → 18/24 line above came from an emulator with placeholder chunk metadata. With live metadata it is 18/24 → 19/24 (case mean 15.5 → 16.5 / 20); see `B9-ISSUES.md` §2 and I-16.
 - Ponytail on the path-fix additions: net −4 possible (compute the wrap reason once inside the heading branch). Recorded, not applied (Ivan, 2026-12-11).
