@@ -223,7 +223,7 @@ def test_coverage_finds_a_dropped_table_cell():
 def test_coverage_a_heading_with_no_body_is_a_gap_not_a_skip():
     # The HKCP Guidelines 8 Exclusions pattern: back-to-back headings, so 8.1 is in no child and no section path.
     els = build(("heading", "8 Exclusions", 1, "8"), ("paragraph", words(20), None, None),
-                ("heading", "8.1 Acting as Examiner", 2, "8.1"), ("heading", "8.2 Research", 2, "8.2"),
+                ("heading", "8.1 Acting as Assessor", 2, "8.1"), ("heading", "8.2 Study", 2, "8.2"),
                 ("paragraph", words(20), None, None))
     gaps, manifest = coverage(els, chunk(els, **META))
     assert gaps == [2]
@@ -276,9 +276,10 @@ def corpus_children(filename: str):
 
 @pytest.mark.corpus
 def test_dev_0017_clause_is_in_a_child_chunk():
-    _, out = corpus_children("HKCP_Guidelines_on_CME_CPD_2026-2028.pdf")
-    want = "The minimum CME/CPD requirement is 90 Points in each three-year Cycle."
-    assert any(want in " ".join(c.text.split()) for c in children(out))
+    els, out = corpus_children("HKCP_Guidelines_on_CME_CPD_2026-2028.pdf")
+    clause = " ".join(next(e.text for e in els if e.number == "6.1").split())  # HKCP Guidelines p5, clause 6.1
+    assert hashlib.sha256(clause.encode()).hexdigest() == "f465248772cdbae01b31c121d6e84f17c7a2521b62d2ec801edc8b38e8f07dee"
+    assert any(clause in " ".join(c.text.split()) for c in children(out))
 
 
 # The 12 coverage losses found on 2026-12-11: rule B places the HKCP Guidelines 8.x exclusions in a chunk; the 10

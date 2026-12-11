@@ -62,7 +62,7 @@ NO_HEADING_END = tuple(".;:,。；：，")
 CJK = re.compile(r"[一-鿿]")
 DIGITS = re.compile(r"\d+")
 # A numbered line holding a finite verb whose sentence wraps onto the next line is a clause, not a heading
-# (dev-0017: "6.1 The minimum CME/CPD requirement is 90 Points in each three-year" / "Cycle."). Ivan, 2026-12-11.
+# (dev-0017: HKCP Guidelines p5, clause 6.1). Ivan, 2026-12-11.
 CLAUSE_VERB = re.compile(r"\b(is|are|was|were|be|must|should|may|will|can|shall)\b")
 # A numbered line ending on one of these words, or on a hyphen, whose next line is unnumbered, wraps: it is not a
 # heading (HKCP Operational p5, clause 6). Ivan, 2026-12-11.

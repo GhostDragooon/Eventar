@@ -107,24 +107,24 @@ def test_lower_case_next_line_makes_a_clause_not_a_heading():
 
 
 def test_wrapped_clause_with_a_verb_is_a_paragraph_not_a_heading():
-    # dev-0017 (Ivan, 2026-12-11): pypdf wraps clause 6.1 after "three-year"; it was a heading and "Cycle." its body.
-    out = parse_pdf(make_pdf([["6 Minimum CME/CPD Requirement",
-                               "6.1 The minimum CME/CPD requirement is 90 Points in each three-year",
-                               "Cycle.",
-                               "6.2 The minimum annual CME/CPD requirement is 10 Points."]]))
+    # dev-0017 (Ivan, 2026-12-11): pypdf wraps HKCP Guidelines clause 6.1 (p5); it was a heading and its last word the body.
+    out = parse_pdf(make_pdf([["6 Minimum Audit Count",
+                               "6.1 The minimum audit count is 40 Units in each two-year",
+                               "Term.",
+                               "6.2 The minimum yearly audit count is 8 Units."]]))
     assert shape(out) == [("heading", 3, "6"), ("paragraph", 4, "6.1"), ("paragraph", 4, "6.2")]
-    assert out.elements[1].text == "6.1 The minimum CME/CPD requirement is 90 Points in each three-year Cycle."
+    assert out.elements[1].text == "6.1 The minimum audit count is 40 Units in each two-year Term."
 
 
 def test_a_short_heading_without_a_verb_stays_a_heading_before_a_sentence():
     # The fix is limited to the clause: "8 Exclusions" has no verb, so it stays a heading (its next line has one).
-    out = parse_pdf(make_pdf([["8 Exclusions", "Participation in the following activities will not be awarded CME Points."]]))
+    out = parse_pdf(make_pdf([["8 Exclusions", "Members in the groups below will not be given extra Units."]]))
     assert shape(out) == [("heading", 3, "8"), ("paragraph", None, None)]
 
 
 def test_rule_b_bodyless_numbered_siblings_are_list_items():
     # Rule B (Ivan, 2026-12-11): 8.1 and 8.2 have no body and sit next to their sibling, so they are list items.
-    out = parse_pdf(make_pdf([["8 Exclusions", "Activities below earn no Points.", "8.1 Examiner duty", "8.2 Research",
+    out = parse_pdf(make_pdf([["8 Exclusions", "Activities below earn no Points.", "8.1 Examiner duty", "8.2 Study",
                                "9 Registry", "The College keeps the record."]]))
     assert shape(out) == [("heading", 3, "8"), ("paragraph", None, None), ("list_item", 4, "8.1"),
                           ("list_item", 4, "8.2"), ("heading", 3, "9"), ("paragraph", None, None)]
@@ -149,15 +149,15 @@ def test_a_numbered_heading_ending_on_a_noun_before_an_unnumbered_line_stays_a_h
 
 def test_rule_b_after_a_contents_page_and_its_reason_codes():
     # The contents entries for 8.1 and 8.2 are removed first; only the body copies are reclassified, each with a reason.
-    r = parse_pdf(make_pdf([["Contents", "8.1 Examiner duty ........ 4", "8.2 Research ........ 5", "9 Registry ........ 6"],
-                            ["8 Exclusions", "Activities below earn no Points.", "8.1 Examiner duty", "8.2 Research",
+    r = parse_pdf(make_pdf([["Contents", "8.1 Examiner duty ........ 4", "8.2 Study ........ 5", "9 Registry ........ 6"],
+                            ["8 Exclusions", "Activities below earn no Points.", "8.1 Examiner duty", "8.2 Study",
                              "9 Registry", "The College keeps the record."]]))
     assert shape(r) == [("heading", 3, "8"), ("paragraph", None, None), ("list_item", 4, "8.1"),
                         ("list_item", 4, "8.2"), ("heading", 3, "9"), ("paragraph", None, None)]
     assert [(w["reason"], w["page"], w["text_sha256"], w["occurrence"]) for w in r.warnings
             if w["code"] == "heading_reclassified"] == [
         ("rule_b_bodyless_numbered_sibling", 2, hashlib.sha256(t.encode()).hexdigest(), 1)
-        for t in ("8.1 Examiner duty", "8.2 Research")]
+        for t in ("8.1 Examiner duty", "8.2 Study")]
 
 
 def test_rule_b_leaves_consecutive_headings_whose_sections_have_subsections():
@@ -186,7 +186,7 @@ def test_a_lone_heading_over_an_empty_section_reaches_coverage():
 
 
 def test_rule_b_leaves_a_dotted_heading_with_a_body():
-    out = parse_pdf(make_pdf([["8.1 Examiner duty", "Each session earns one Point.", "8.2 Research", "Grants earn none."]]))
+    out = parse_pdf(make_pdf([["8.1 Examiner duty", "Each session earns one Point.", "8.2 Study", "Grants earn none."]]))
     assert shape(out) == [("heading", 4, "8.1"), ("paragraph", None, None), ("heading", 4, "8.2"), ("paragraph", None, None)]
 
 
