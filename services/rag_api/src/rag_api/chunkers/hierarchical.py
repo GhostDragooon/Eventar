@@ -189,6 +189,28 @@ def chunk(
     return out
 
 
+def coverage(elements: list[Element], chunks: list[Chunk]) -> tuple[list[int], list[dict]]:
+    """Ingest coverage (Ivan, 2026-12-11). Every non-whitespace character of every parsed element must sit inside a
+    child chunk (what is embedded, searched and cited), or its element must be in the skipped-block manifest with a
+    reason code. Element-type agnostic: a table's cells are held to the same rule. Returns (ordinals with a gap,
+    manifest). The only reason code today: a heading whose own full path starts some child's section_path. The full
+    path, not the bare text, so a repeated heading such as "Notes" cannot excuse another one with no body."""
+    covered = bytearray(sum(len(e.text) + 1 for e in elements))
+    for c in chunks:
+        if c.parent_key is not None:
+            covered[c.character_start : c.character_end] = b"\1" * (c.character_end - c.character_start)
+    in_paths = {tuple(c.section_path[:k]) for c in chunks if c.parent_key is not None for k in range(1, len(c.section_path) + 1)}
+    gaps, manifest, pos = [], [], 0
+    for e, path in zip(elements, section_paths(elements)):
+        if any(not ch.isspace() and not covered[pos + i] for i, ch in enumerate(e.text)):
+            if e.element_type == "heading" and tuple(path) in in_paths:
+                manifest.append({"ordinal": e.ordinal, "reason": "heading_in_section_path"})
+            else:
+                gaps.append(e.ordinal)
+        pos += len(e.text) + 1
+    return gaps, manifest
+
+
 def qc_chunks(chunks: list[Chunk], canonical: str) -> tuple[bool, str | None]:
     parents = {c.key for c in chunks if c.parent_key is None}
     children = [c for c in chunks if c.parent_key is not None]

@@ -12,7 +12,14 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 from helpers_stage4 import MOCK_INDEX, mock_ready
-from test_retrieve_integration import approve_and_ingest, lexical_only, pdf, psql, register, teardown  # noqa: F401 - lexical_only is autouse
+from test_retrieve_integration import (  # noqa: F401 - lexical_only is autouse
+    approve_and_ingest,
+    lexical_only,
+    pdf,
+    psql,
+    register,
+    teardown,
+)
 
 from rag_api import settings
 from rag_api.postgrest import send
@@ -21,7 +28,7 @@ from rag_api.worker import embed, indexes
 
 pytestmark = pytest.mark.integration
 
-from rag_api.main import app  # noqa: E402 - test_retrieve_integration already skipped a unit run
+from rag_api.main import app
 
 REP = {"Prefer": "return=representation"}
 

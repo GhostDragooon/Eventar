@@ -105,6 +105,22 @@ def test_lower_case_next_line_makes_a_clause_not_a_heading():
     assert shape(upper) == [("heading", 3, "5"), ("paragraph", None, None)]
 
 
+def test_wrapped_clause_with_a_verb_is_a_paragraph_not_a_heading():
+    # dev-0017 (Ivan, 2026-12-11): pypdf wraps clause 6.1 after "three-year"; it was a heading and "Cycle." its body.
+    out = parse_pdf(make_pdf([["6 Minimum CME/CPD Requirement",
+                               "6.1 The minimum CME/CPD requirement is 90 Points in each three-year",
+                               "Cycle.",
+                               "6.2 The minimum annual CME/CPD requirement is 10 Points."]]))
+    assert shape(out) == [("heading", 3, "6"), ("paragraph", 4, "6.1"), ("paragraph", 4, "6.2")]
+    assert out.elements[1].text == "6.1 The minimum CME/CPD requirement is 90 Points in each three-year Cycle."
+
+
+def test_a_short_heading_without_a_verb_stays_a_heading_before_a_sentence():
+    # The fix is limited to the clause: "8 Exclusions" has no verb, so it stays a heading (its next line has one).
+    out = parse_pdf(make_pdf([["8 Exclusions", "Participation in the following activities will not be awarded CME Points."]]))
+    assert shape(out) == [("heading", 3, "8"), ("paragraph", None, None)]
+
+
 def test_roman_i_rule():
     after_h = parse_pdf(make_pdf([["1 Items", "(g) seven.", "(h) eight.", "(i) nine.", "(ii) roman two."]]))
     assert shape(after_h)[1:] == [

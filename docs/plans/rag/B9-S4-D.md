@@ -981,6 +981,206 @@ A first, after your confirmation; B separately; Stage 5 work in neither (it goes
   - **Fail-first proof:** with the parser change stashed, the 2 dev-0017 tests fail. With it, 32 pass and 12 xfail.
 - The DB is not re-ingested yet. That waits for items 8 to 11, then the one rebuild (item 5).
 
+## Ivan's fifth message: commit A, lint, commit B checks, reports (2026-12-11)
+
+Nothing is approved, assigned or retired. One commit was made: commit A, approved on conditions. It is not pushed.
+
+### 1. Commit A: `8ad7c89a` (local, not pushed)
+- **Gate:** I built commit A's exact tree in a clean worktree and ran the full suite with the local stack: **787 passed, 4 skipped**.
+  - 3 skips are the `pypdfium2` tests.
+  - 1 skip is the corpus test, because the PDFs are gitignored and absent from a fresh worktree. With the PDFs linked in, the corpus, chunker and parser tests passed: 24 of 24.
+  - 0 assignments were open after the run.
+- **Files (22):**
+  - docs: `docs/db/SCHEMA_SUMMARY.md`, this file;
+  - rag_api: `README.md` (without the `QC_COVERAGE_GAP` row and commit B's test lines), `evaluation/metrics/registry.py`, `evaluation/runner.py`, `evaluation/schema.py`, `src/rag_api/embedders/__init__.py`, `embedders/local.py`, `embedders/mock.py`, `gate.py`, `worker/embed.py`;
+  - rag_api tests: `test_case_schema.py`, `test_embedders.py`, `test_gate.py`, `test_metrics.py`, `test_runner.py`;
+  - supabase: `seed.sql`, and migrations `20261212010000` (Arctic), `20261212020000` (e5) and `20261212030000` (Harrier);
+  - RLS tests: `tests/rls/rag_audited_table_writes.rls.test.ts`, `tests/rls/rag_stage4.rls.test.ts`.
+- **Prompt fixtures are in:** `PINNED_PROMPTS` and `cached_config` are in `embedders/__init__.py`, the pre-build check (exit 10) is in `worker/embed.py`, and their tests are in `test_embedders.py`.
+- **No assignment state is in:** no assignment row is in `seed.sql`, and no assignment migration, `conftest.py` or test helper is in the commit.
+- **Commit message:** "Lint not run (ruff not installed)."
+- **Note:** this file went in as it stood, so its fourth-message section describes the Stage 5 heading fix. The fix's code (`parsers/pdf.py`, its tests) is not in commit A.
+
+### 2. Lint
+- ruff **0.17.7** is installed with `uv tool install`, outside the repo. No project file changed.
+- The wheel `ruff-0.17.7-py3-none-macosx_11_0_arm64.whl` was downloaded from PyPI. Its sha256 `3a1bbc782cf763ebb988372c60d63ec789b57909acbe755e68d1c1a797f0c90e` equals PyPI's published digest, and it was checked before install.
+- **Not run yet.** The single pass runs over the commit A files, the commit B files and the Stage 5 changes before the Stage 5 commit. It cannot run before commit B, because the Stage 5 changes do not exist yet. So commit B's message will say "lint not run".
+
+### 3. Commit B: reviews and non-local refusal
+- **Dev review (read-only):** no critical or high findings. Fixed:
+  - **Medium.** A real key with the stack down made every unit test error at setup. The check now exits with "local stack unreachable".
+  - **Low.** The refusal checked the host only, so a tunnel such as `127.0.0.1:6543` passed. It now requires port 54321.
+  - **Low.** One query with `limit 200` served all families, so a busy family could hide another's latest event. The orphan check now runs one query per family with `limit 1`.
+  - **Low.** "Killed" was wrong for a run still in progress elsewhere. The message now says "killed, or is still running".
+  - **Confirmed by the reviewer:** the migration bodies match the earlier definitions except the tag merge; the grant self-check covers both signatures; the audit insert is last; restore-to-none is not a false positive.
+- **User review:** fixed:
+  - The README did not mention the pause side effect, the variable or the start checks. It now has two lines.
+  - The undeclared message did not say that declaring lets the run close the assignment. It now does, tells the reader to wait for another session instead, and prints `family=index`.
+  - The orphan message had no runnable command. It now prints the full `indexes assign` command for each family and says the new row has no approver.
+  - The refusal did not show the rejected host. It now shows the URL and `RAG_ENV`.
+- **Refusal of a non-local database:** the check runs when `conftest.py` is imported, before any test module loads the app or opens a client. With a real key, it requires `SUPABASE_URL` host `127.0.0.1`, port `54321` and `RAG_ENV` unset or `local`.
+  - The psql helpers in the integration modules are hard-coded to `127.0.0.1:54322`.
+  - pytest reports an exit at conftest import as a usage error: **exit code 4, no test runs**. This is fail-closed.
+- **Proven:**
+  - `https://abc.supabase.co` refused, exit 4;
+  - `http://127.0.0.1:6543` refused, exit 4;
+  - `RAG_ENV=production` with the local URL refused;
+  - unit runs with the placeholder key unaffected;
+  - the 3 commit B modules: 10 passed;
+  - orphan query `{}`, open assignments `{}`.
+- **Not executed:** the "stack unreachable" exit, because proving it needs the shared stack stopped.
+- **Commit B is now 7 files:** the migration, `helpers_stage4.py`, `conftest.py`, the 3 integration modules, and the 2 README test lines. The README is split from the uncommitted coverage row.
+- **Held:** commit B waits for your go.
+
+### 4. CI
+- **CI does not run** (`.github/workflows/rag-api.yml`: `uv sync --frozen`, then `uv run pytest -q -m "not integration"`):
+  - the 24 stack tests (7 modules skip at import with no stack key);
+  - commit B's tests (they are in 3 of those modules) and its suite-start check (it returns early on the placeholder key);
+  - the real-corpus tests (`corpus` marker), because the PDFs are gitignored. These are `test_corpus_pdfs_parse_and_chunk`, the dev-0017 test, the 12 strict-xfail losses and the 12-gap pin;
+  - the prefix integration check (`integration` marker).
+- **P6 real-tokenizer test** (`test_513_tokens_fails_e5_passes_bge_and_512_passes_both`): **not run in CI.** `uv sync --frozen` installs the default `dev` group only, so `sentence-transformers` is absent and `importorskip` skips it. It would also need cached weights.
+  - The unit tests of the over-limit refusal (`test_build_over_limit_exits_1_and_inserts_nothing`) use a fake model and do run in CI.
+- **New rule:** before every commit, the full local run with the stack must pass, and its counts are reported in the hand-back and the commit message. CI's unit run does not replace it.
+- **Proposal, not built: a CI job with the stack.**
+  1. A second job in `rag-api.yml` on `ubuntu-latest`:
+     - `supabase/setup-cli` pinned to the CLI version in use;
+     - `supabase start` (applies all migrations and `seed.sql`);
+     - export the local URL and keys from `supabase status -o env`;
+     - `uv sync --frozen --group embed --group corpus`;
+     - `uv run pytest -q -m "not corpus"`.
+  2. The models (about 1 to 5 GB each) are not downloaded in CI. The real-tokenizer and prefix checks run against tokenizer and config files only: `hf_hub_download` of the tokenizer and config files at the pinned commits, cached by `actions/cache` keyed on `PINNED_PROMPTS`.
+  3. The corpus stays local. The PDFs are not ours to publish, so the corpus tests remain a local gate.
+  4. **Cost:** about 4 to 6 minutes a run, mostly `supabase start`. About half a day to build.
+  5. **Risks:**
+     - the stack image version must match local;
+     - the job holds no secrets beyond the local stack's demo keys;
+     - the suite-start check prevents assignment drift.
+
+### 5. `embed build` exit codes
+Prompt mismatch now has its own code, 10. A missing cached config stays 7. Changed:
+- `worker/embed.py`;
+- the test (`test_build_refuses_when_the_cached_prompt_config_differs` asserts 10);
+- the README exit-code row.
+
+| Code | Meaning for `embed build` |
+|---|---|
+| 0 | Done: every chunk of the chosen versions has a vector with the right hash. |
+| 1 | Invalid input: a chunk is longer than the model reads (P6; ids and token counts named, nothing embedded), or bad arguments. |
+| 2 | Not signed in, not `eventar_staff`, or not allowed (SQLSTATE 42501). |
+| 3 | Other database error. |
+| 4 | Auth service down. |
+| 5 | Wrong state: the index status does not allow a build, or the database refused a transition (22023, 55000, P0002). |
+| 6 | After the build, vectors are missing or a stored hash differs from the chunk's. |
+| 7 | Embedder unavailable: the `embed` group is not installed, the weights are not fetched, or there is no cached prompt config (run `embed fetch`). |
+| 8 | Index or version not found. |
+| 9 | Internal error. |
+| 10 | Prompt mismatch: the cached prompt config differs from the pinned fixture (`PINNED_PROMPTS`). Nothing is embedded. |
+
+### 6. Heading fix: details
+- **Clause verb list:** `is`, `are`, `was`, `were`, `be`, `must`, `should`, `may`, `will`, `can`, `shall`. These are whole words, case-sensitive and lowercase.
+- **The three wrapped clauses:**
+
+| Clause | Text, as parsed | Now | In a child chunk? |
+|---|---|---|---|
+| 5.6 | first line (examiner duties, 63 characters) + its continuation | paragraph (`can`) | **Yes**: its text is in 1 child chunk. |
+| 3.2 | first line (start of the Cycle, 69 characters) | still a heading: its verb is not in the list | **No** as body: excused as `heading_in_section_path`, so it is only in section paths, and its sentence is split from its continuation. |
+| 5.5 | first line (setting questions, 77 characters) | still a heading: no listed verb | **No** as body: excused the same way. |
+
+- **A true heading that contains a verb:**
+  - When the next line is not a heading row, the rule demotes the heading. Its text then joins the next sentence as one paragraph.
+  - When the next line is a numbered row, the heading stays.
+  - Synthetic proof:
+    - `4 What is CME` followed by `Continuing medical education keeps skills current.` becomes one paragraph, "4 What is CME Continuing medical education keeps skills current.";
+    - `4 What is CME` followed by `4.1 Scope of the term.` stays a heading;
+    - `4 Points that may be claimed` followed by a sentence becomes one paragraph.
+  - **In the 4 corpus PDFs, no true heading is affected.** Only 6.1 and 5.6 changed, and both are clauses. A future document with question-style headings ("What is …") followed by prose would lose those headings. That is the cost of the limited rule.
+
+### 7. Exclusions and gaps (report only; the parser is unchanged)
+**Every numbered line classed as a heading with no body text** (the next element is a heading, or the end of the document), in the 4 PDFs:
+
+| File | Ordinal | Page | Text | Length | Status |
+|---|---|---|---|---|---|
+| HKCP Operational | 79 | 8 | `25 Points` | 9 | loss |
+| HKCP Operational | 80 | 8 | `30  Points` | 10 | loss |
+| HKCP Operational | 81 | 8 | `45 Points` | 9 | excused |
+| HKCP Operational | 88 | 8 | `25 Points` | 9 | loss |
+| HKCP Operational | 89 | 8 | `25 Points` | 9 | loss |
+| HKCP Operational | 90 | 8 | `25 Points` | 9 | loss |
+| HKCP Operational | 91 | 8 | `45 Points` | 9 | excused |
+| HKCP Operational | 92 | 8 | `45 Points` | 9 | excused |
+| HKCP Guidelines | 61 | 6 | 8.1 (examiner duties) | 63 | loss |
+| HKCP Guidelines | 62 | 6 | `8.2 Research` | 12 | loss |
+| HKCP Guidelines | 63 | 6 | `8.3 Research Grant Application` | 30 | loss |
+| HKCP Guidelines | 64 | 6 | `8.4 Development of New Technologies` | 35 | loss |
+| HKCP Guidelines | 68 | 6 | `8.8 Thesis or treatise` | 22 | loss |
+| HKCP Guidelines | 69 | 6 | `8.9 Self study by reading books` | 31 | loss |
+| HKCP Guidelines | 70 | 7 | 8.10 (audit meetings) | 53 | loss |
+
+HKAM and MCHK have none.
+- **The 7 exclusions** are the HKCP Guidelines rows: 8.1, 8.2, 8.3, 8.4, 8.8, 8.9 and 8.10. 8.5 is a heading too, but 8.6 (a paragraph) sits under it as body, so it is excused.
+- **The other 5 gaps** are HKCP Operational page 8 table cells, at ordinals 79, 80, 88, 89 and 90: `25 Points`, `30  Points`, `25 Points`, `25 Points` and `25 Points`. They are cells of the points table. The parser reads the leading number as a section number.
+- **No development case quotes text from these 12 elements.** A grep over the 24 development case files found 3 cases on the same topics (dev-0003, dev-0009, dev-0011). All 3 quote body sentences.
+
+**Proposed rules (prototyped on a scratch copy; not in the parser):**
+- **Rule A, a number plus a unit is a table cell.** A heading candidate whose whole text is `<number> [CME/CPD] Point(s)|Hour(s)` becomes a paragraph.
+  - **Changes exactly 10 elements, all in HKCP Operational:** ordinals 79 to 82 and 88 to 93 (`25`, `30`, `45`, `60`, `25`, `25`, `25`, `45`, `45`, `45` Points).
+  - Operational gaps go from 5 to 0, and excused headings from 11 to 6.
+  - Nothing else in the 4 PDFs changes.
+- **Rule B, numbered siblings with no body are list items.** A dotted heading (`8.1`) with no body becomes a list item when its previous or next element is its numbered sibling (`8.0` or `8.2`).
+  - "No body" means the next element is a heading or that sibling.
+  - **Changes exactly 8 elements, all in HKCP Guidelines:** 61 to 65 and 68 to 70 (8.1 to 8.5, 8.8 to 8.10).
+  - Guidelines gaps go from 7 to 0, and excused headings from 13 to 12.
+  - Nothing else in the 4 PDFs changes.
+- **Both together:** 12 gaps become 0. HKAM and MCHK do not change.
+- **Your ruling is needed** on A, on B, on both, or on the known-gap option below.
+
+**Known-gap manifest option (write-up only, not implemented):**
+- **Entry:** a constant list in `chunkers/hierarchical.py`, `KNOWN_GAPS`. Each entry holds the source file's sha256, the element ordinal, the element text, the reason code `known_gap` and `expires: "stage-5-signoff"`.
+- **Coverage:**
+  - `coverage()` lists a matching element in the skipped-block manifest with reason `known_gap`, so ingest passes.
+  - An entry matches only when the sha256, the ordinal and the text all match. A re-parse that moves or changes the element makes the entry stale, and the gap fails again.
+  - An entry that matches nothing fails the test suite, so the list cannot rot.
+- **Expiry:**
+  - Stage 5 sign-off gets a checklist line: "`KNOWN_GAPS` is empty".
+  - One test asserts the list is empty, marked strict xfail with reason "expires at Stage 5 sign-off". At sign-off the mark is removed, so the test fails while any entry remains.
+- **Recall:**
+  - Known-gap elements are in no chunk, so no retriever can return them.
+  - A case whose gold quote sits in one counts as a **miss**. It is not dropped from the denominator.
+  - The report adds a line "n of N misses are known-gap", so the cause is visible.
+  - Today no development case quotes a gap element (text check above), so n is 0.
+
+### 10. Assignment guard
+- **Approved in principle. Not built.** It is built just before the first assignment, and not before then.
+- **Spec as ruled:**
+  - `indexes assign --ruling` is required for every assignment, active indexes included;
+  - the value is stored in a new `retrieval_index_assignments.ruling_ref` column and in the audit event;
+  - the 7 existing rows get `pre-ruling-ref`.
+- **Format check:**
+  - `Q<number>`;
+  - or `R<number>` with optional dotted parts (`R2.6`, `R2.8`);
+  - `local-eval` is accepted only when `RAG_ENV=local`, and its audit event carries a flag.
+- **The check confirms the format, not that the ruling exists.**
+- **Until it ships, nobody runs `assign`.** Today `assign` accepts any `approved` or `active` index, with no ruling reference. bge-m3 and Qwen3-0.6B are `active`, so one command would assign either.
+- The test helper `set_global` calls the assign RPC to restore a paused assignment. Under the guard it would pass the snapshot's `ruling_ref`.
+
+### 11. Traces
+- **Index: recorded.** `rag_record_retrieval_trace` stores `pipeline_versions`. It holds `embedding_index` (the index name, unique) and `retriever` (the hybrid retriever version, or the lexical one).
+- **Lexical only: recorded.** A lexical-only request stores `embedding_index: null` with the lexical retriever version.
+  - The only way to reach null is "no open assignment for the families", or no evaluation index requested. A mixed or partial set of assignments raises `MIXED_INDEXES` and is not served.
+  - So "lexical only because no assignment is open" can be read from the trace. It is not stored as an explicit reason.
+- **Not recorded:**
+  - **`response_mode`.** An evaluation request (`response_mode: evaluation`, with or without `evaluation_embedding_index_id`) looks the same as a production request with the same index. Its trace does not say the index came from the evaluation override rather than an assignment.
+  - The **index id**; only the name is stored. The name is unique, so this is lower risk.
+- **Noted for Stage 6:**
+  - add `response_mode`;
+  - add an explicit `index_source` (`assignment`, `evaluation_override`, `none`) to the trace.
+
+### 12. Still held
+- Stage 7;
+- Part 3;
+- Q57 rule 10;
+- plan line 722.
+
 ## Decisions Log entry text (next free number: Q57)
 
 Rewritten 2026-12-11, a fourth time, on Ivan's second ruling: "Nothing is locked. Qwen is not chosen, Harrier is not chosen, and no index is approved." Rules 9 to 12 are held while Ivan revises rule 10.

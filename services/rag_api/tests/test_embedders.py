@@ -4,12 +4,24 @@ import math
 import os
 import subprocess
 import sys
+from typing import ClassVar
 
 import pytest
 
-from rag_api.embedders import (ARCTIC_VERSION as ARCTIC, BGE_M3_VERSION as BGE_M3, E5_VERSION as E5,
-                                HARRIER_VERSION as HARRIER, LOCAL, MOCK_VERSION, PINNED_PROMPTS, PROMPTS,
-                                QWEN3_VERSION as QWEN3, EmbedderError, cached_config, get)
+from rag_api.embedders import ARCTIC_VERSION as ARCTIC
+from rag_api.embedders import BGE_M3_VERSION as BGE_M3
+from rag_api.embedders import E5_VERSION as E5
+from rag_api.embedders import HARRIER_VERSION as HARRIER
+from rag_api.embedders import (
+    LOCAL,
+    MOCK_VERSION,
+    PINNED_PROMPTS,
+    PROMPTS,
+    EmbedderError,
+    cached_config,
+    get,
+)
+from rag_api.embedders import QWEN3_VERSION as QWEN3
 from rag_api.embedders.mock import vector
 from rag_api.worker import embed
 
@@ -71,7 +83,7 @@ def test_bad_arguments_exit_1(argv):
 # Review fixes after the S4-D bake-off: float32, offline Hub, RuntimeError, one load per version, the database reason.
 
 class FakeST:
-    calls = []
+    calls: ClassVar[list] = []
 
     def __init__(self, model, **kwargs):
         FakeST.calls.append((model, kwargs, os.environ.get("HF_HUB_OFFLINE")))

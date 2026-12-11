@@ -147,6 +147,8 @@ def test_happy_path_step_order():
     assert db.outcome == {"job_id": JOB, "status": "indexed", "error_code": None, "detail": None}
     approve = db.calls[17][2]
     assert approve["row"]["status"] == "approved" and approve["status"] == "eq.qc_passed"  # only a run still ours
+    skipped = approve["row"]["quality_results"]["skipped_blocks"]  # the coverage manifest is stored with the run
+    assert skipped and all(m["reason"] == "heading_in_section_path" for m in skipped)
     patch_version = db.calls[18][2]
     assert patch_version["row"]["processing_status"] == "indexed" and patch_version["row"]["active_parse_run_id"] == RUN
     run_row = db.calls[5][2]
@@ -169,6 +171,7 @@ def test_happy_path_step_order():
     ("parse", "PARSE_ERROR", False, "ParseError"),
     ("no_text", "QC_NO_TEXT", False, "QcFailure"),
     ("chunk_qc", "QC_CHUNK_INVARIANT", False, "QcFailure"),
+    ("coverage", "QC_COVERAGE_GAP", False, "QcFailure: 2 element(s) in no chunk, first ordinal 4, parse run run-new"),
     ("db_down", "DB_UNAVAILABLE", True, "PgError"),
     ("db_check", "INTERNAL_ERROR", False, "PgError"),
     ("bug", "INTERNAL_ERROR", False, "RuntimeError"),
@@ -183,6 +186,8 @@ def test_error_codes(monkeypatch, setup, code, retriable, detail):
         monkeypatch.setattr(ingest, "parse_pdf", lambda _d: (_ for _ in ()).throw(ParseError("text from the file")))
     if setup == "no_text":
         monkeypatch.setattr(ingest, "parse_pdf", lambda _d: ParseResult([], [], 1, []))
+    if setup == "coverage":
+        monkeypatch.setattr(ingest, "coverage", lambda _e, _c: ([4, 9], []))
     if setup == "chunk_qc":
         monkeypatch.setattr(ingest, "qc_chunks", lambda _c, _t: (False, "QC_CHUNK_INVARIANT"))
     if setup == "db_down":
@@ -194,6 +199,9 @@ def test_error_codes(monkeypatch, setup, code, retriable, detail):
     run(db)
     call = fail_call(db)
     assert (call["p_error_code"], call["p_retriable"], call["p_error_detail_redacted"]) == (code, retriable, detail)
+    if setup == "coverage":  # the failed run keeps its gaps and manifest for the operator
+        saved = [c[2]["row"]["quality_results"] for c in db.calls if c[:2] == ("patch", "parse_runs") and "quality_results" in c[2]["row"]]
+        assert saved == [{**saved[0], "skipped_blocks": [], "coverage_gaps": [4, 9]}]
     # A terminal status is copied to the version.
     labels = db.labels()
     assert labels[labels.index("rpc rag_fail_processing_job") + 1] == 'patch document_versions {"processing_status": "processing_failed"}'

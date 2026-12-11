@@ -7,6 +7,7 @@ import pytest
 from rag_api.chunkers.hierarchical import (
     canonical_text,
     chunk,
+    coverage,
     qc_chunks,
     section_paths,
     token_count,
@@ -16,7 +17,7 @@ from rag_api.parsers.pdf import Element, parse_pdf, qc_parse
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CORPUS = REPO_ROOT / "scratch-demo" / "rag-corpus"
 MANIFEST = Path(__file__).resolve().parents[1] / "evaluation" / "corpus_manifest.json"
-META = dict(body_short_name="HKCP", source_title="T", declared_version="v1", effective_from=None)
+META = {"body_short_name": "HKCP", "source_title": "T", "declared_version": "v1", "effective_from": None}
 
 
 def words(n: int, tag: str = "w") -> str:
@@ -198,3 +199,86 @@ def test_corpus_pdfs_parse_and_chunk():
             f"headings={quality['heading_count']} parents={len(parents(chunks))} children={len(children(chunks))} "
             f"max_child_tokens={max(c.token_count for c in children(chunks))} warnings={codes}"
         )
+
+
+# Ingest coverage (Ivan, 2026-12-11): every parsed character in a child chunk, or a manifest entry with a reason.
+def test_coverage_full_document_has_no_gap_and_lists_headings_with_a_reason():
+    els = build(("heading", "1 Scope", 1, "1"), ("paragraph", words(80), None, None),
+                ("table", "Category | Points\nA4 Certificate course | 10", None, None))
+    gaps, manifest = coverage(els, chunk(els, **META))
+    assert gaps == []
+    assert manifest == [{"ordinal": 0, "reason": "heading_in_section_path"}]
+
+
+def test_coverage_finds_a_dropped_table_cell():
+    els = build(("heading", "1 Fees", 1, "1"), ("table", "Category | Points\nA4 Certificate course | 10", None, None))
+    out = chunk(els, **META)
+    cut = [dataclasses.replace(c, character_end=c.character_end - 2) if c.parent_key is not None else c for c in out]
+    assert coverage(els, cut) == ([1], [{"ordinal": 0, "reason": "heading_in_section_path"}])  # the "10" cell is lost
+
+
+def test_coverage_a_heading_with_no_body_is_a_gap_not_a_skip():
+    # The HKCP Guidelines 8 Exclusions pattern: back-to-back headings, so 8.1 is in no child and no section path.
+    els = build(("heading", "8 Exclusions", 1, "8"), ("paragraph", words(20), None, None),
+                ("heading", "8.1 Acting as Examiner", 2, "8.1"), ("heading", "8.2 Research", 2, "8.2"),
+                ("paragraph", words(20), None, None))
+    gaps, manifest = coverage(els, chunk(els, **META))
+    assert gaps == [2]
+    assert [m["ordinal"] for m in manifest] == [0, 3]
+
+
+def test_coverage_a_repeated_heading_text_cannot_excuse_another():
+    # Dev review: "Notes" with no body must stay a gap even though a later "Notes" is in a section path.
+    els = build(("heading", "Notes", 1, None), ("heading", "2 Fees", 1, "2"), ("paragraph", words(20), None, None),
+                ("heading", "Notes", 2, None), ("paragraph", words(20), None, None))
+    gaps, manifest = coverage(els, chunk(els, **META))
+    assert gaps == [0]
+    assert [m["ordinal"] for m in manifest] == [1, 3]
+
+
+# Regression over the real corpus (gitignored; skipped like test_corpus_pdfs_parse_and_chunk when it is absent).
+def corpus_children(filename: str):
+    path = CORPUS / filename
+    if not path.is_file():
+        pytest.skip(f"no {filename} in {CORPUS}")
+    els = parse_pdf(path.read_bytes()).elements
+    return els, chunk(els, **META)
+
+
+@pytest.mark.corpus
+def test_dev_0017_clause_is_in_a_child_chunk():
+    _, out = corpus_children("HKCP_Guidelines_on_CME_CPD_2026-2028.pdf")
+    want = "The minimum CME/CPD requirement is 90 Points in each three-year Cycle."
+    assert any(want in " ".join(c.text.split()) for c in children(out))
+
+
+# The 12 coverage losses found on 2026-12-11. The wrapped-clause fix does not close them (Ivan asked whether the page 8
+# table losses close with it: they do not). strict xfail: each test fails today, and turns red the day it is fixed,
+# so the expectation gets updated then.
+LOSSES = [("HKCP_CME_Operational_guidelines_2026-2028.pdf", t) for t in
+          ("25 Points", "30  Points", "25 Points#2", "25 Points#3", "25 Points#4")] + \
+         [("HKCP_Guidelines_on_CME_CPD_2026-2028.pdf", t) for t in
+          ("8.1 Acting as Examiner in Medical School/Institute examinations", "8.2 Research", "8.3 Research Grant Application",
+           "8.4 Development of New Technologies", "8.8 Thesis or treatise", "8.9 Self study by reading books",
+           "8.10 Clinical audit, Mortality and Morbidity Meetings")]
+
+
+@pytest.mark.corpus
+@pytest.mark.xfail(strict=True, reason="page 8 table cells and the bodyless 8.x exclusions: not wrapped clauses")
+@pytest.mark.parametrize(("filename", "text"), LOSSES)
+def test_coverage_loss_is_closed(filename, text):
+    els, out = corpus_children(filename)
+    bare, _, nth = text.partition("#")
+    matches = [e for e in els if e.text == bare]
+    element = matches[int(nth or 1) - 1]
+    gaps, _ = coverage(els, out)
+    assert element.ordinal not in gaps
+
+
+@pytest.mark.corpus
+def test_the_corpus_has_exactly_these_12_gaps():
+    found = []
+    for filename in sorted({f for f, _ in LOSSES}):
+        els, out = corpus_children(filename)
+        found += [(filename, els[g].text) for g in coverage(els, out)[0]]
+    assert sorted(found) == sorted((f, t.partition("#")[0]) for f, t in LOSSES)

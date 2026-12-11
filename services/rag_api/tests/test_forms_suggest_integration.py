@@ -23,7 +23,7 @@ if os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "unit-test-placeholder") == "unit
 def test_suggest_then_cite_stores_the_trace_id(ctx, global_doc, tmp_path, capsys, monkeypatch):  # noqa: F811
     token = ctx["auth"]["A"]["Authorization"].removeprefix("Bearer ")
     monkeypatch.setenv("RAG_STAFF_JWT", token)
-    post = lambda url, **kw: ctx["client"].post(url.removeprefix("http://127.0.0.1:8100"), json=kw["json"], headers=kw["headers"])  # noqa: E731
+    post = lambda url, **kw: ctx["client"].post(url.removeprefix("http://127.0.0.1:8100"), json=kw["json"], headers=kw["headers"])
     monkeypatch.setattr(forms, "httpx", types.SimpleNamespace(post=post, HTTPError=httpx.HTTPError))  # only the CLI sees the TestClient
 
     def cli(*argv):

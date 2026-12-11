@@ -15,7 +15,13 @@ import json
 import sys
 from pathlib import Path
 
-from rag_api.embedders import MOCK_VERSION, PINNED_PROMPTS, EmbedderError, cached_config, get
+from rag_api.embedders import (
+    MOCK_VERSION,
+    PINNED_PROMPTS,
+    EmbedderError,
+    cached_config,
+    get,
+)
 from rag_api.postgrest import PgError, send
 from rag_api.worker.forms import Exit, Parser, session, uuid_arg
 

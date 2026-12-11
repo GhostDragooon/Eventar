@@ -22,7 +22,7 @@ pytestmark = pytest.mark.integration
 if os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "unit-test-placeholder") == "unit-test-placeholder":
     pytest.skip("needs the local Supabase stack (export the three variables, see README.md)", allow_module_level=True)
 
-from rag_api.main import app  # noqa: E402 - after the skip, so a unit run never builds the app against placeholders
+from rag_api.main import app
 
 REP = {"Prefer": "return=representation"}
 
@@ -214,7 +214,7 @@ def test_two_organisations(ctx, global_doc):
 
     # B9-S3-E pre-check: an eventar_staff token sees every organisation's private file; a body_admin token does not.
     from evaluation.pipelines import private_versions
-    bearer = lambda who: ctx["auth"][who]["Authorization"].removeprefix("Bearer ")  # noqa: E731
+    bearer = lambda who: ctx["auth"][who]["Authorization"].removeprefix("Bearer ")
     assert "b9s3d-private.pdf p1" in private_versions(bearer("A"))
     assert "b9s3d-private.pdf p1" not in private_versions(bearer("C"))
 

@@ -23,11 +23,22 @@ from pathlib import Path
 import pypdf
 
 from rag_api import store
-from rag_api.chunkers.hierarchical import canonical_text, chunk, qc_chunks, section_paths
+from rag_api.chunkers.hierarchical import (
+    canonical_text,
+    chunk,
+    coverage,
+    qc_chunks,
+    section_paths,
+)
 from rag_api.parsers.pdf import ParseError, parse_pdf, qc_parse
 from rag_api.postgrest import PgError, send
 from rag_api.privileged.client import privileged_client
-from rag_api.versions import CHUNK_VERSION, PARSER_NAME, PARSER_POLICY_VERSION, WORKER_VERSION
+from rag_api.versions import (
+    CHUNK_VERSION,
+    PARSER_NAME,
+    PARSER_POLICY_VERSION,
+    WORKER_VERSION,
+)
 
 LEASE_SECONDS = 120
 HEARTBEAT_SECONDS = 30
@@ -219,6 +230,12 @@ def process(db: Db, worker_id: str, job_id: str, version_id: str, beat) -> None:
     passed, chunk_code = qc_chunks(chunks, canonical_text(result.elements))
     if not passed:
         raise JobFail(chunk_code, False, "QcFailure")
+    gaps, skipped = coverage(result.elements, chunks)
+    if gaps:  # ordinals and the run id only: no source text in the job record (Hard Rule 10)
+        db.patch("parse_runs", {"quality_results": {**quality, "skipped_blocks": skipped, "coverage_gaps": gaps}},
+                 id=f"eq.{run_id}")
+        raise JobFail("QC_COVERAGE_GAP", False,
+                      f"QcFailure: {len(gaps)} element(s) in no chunk, first ordinal {gaps[0]}, parse run {run_id}")
     advance("chunked")
 
     # 5. Activate. No cancel checkpoint after this starts.
@@ -226,6 +243,7 @@ def process(db: Db, worker_id: str, job_id: str, version_id: str, beat) -> None:
     db.patch("parse_runs", {"status": "superseded"}, document_version_id=f"eq.{version_id}",
              status="eq.approved", id=f"neq.{run_id}")
     approved = db.patch("parse_runs", {"status": "approved", "approved_by": None,
+                                       "quality_results": {**quality, "skipped_blocks": skipped},
                                        "approved_at": datetime.datetime.now(datetime.UTC).isoformat()},
                         returning=True, id=f"eq.{run_id}", status="eq.qc_passed")
     if not approved:  # a newer attempt already rejected this run

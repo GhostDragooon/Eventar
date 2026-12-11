@@ -61,6 +61,9 @@ SENTENCE_END = tuple(".!?;:。！？；：")
 NO_HEADING_END = tuple(".;:,。；：，")
 CJK = re.compile(r"[一-鿿]")
 DIGITS = re.compile(r"\d+")
+# A numbered line holding a finite verb whose sentence wraps onto the next line is a clause, not a heading
+# (dev-0017: "6.1 The minimum CME/CPD requirement is 90 Points in each three-year" / "Cycle."). Ivan, 2026-12-11.
+CLAUSE_VERB = re.compile(r"\b(is|are|was|were|be|must|should|may|will|can|shall)\b")
 
 
 @dataclass
@@ -179,7 +182,9 @@ def parse_pdf(data: bytes) -> ParseResult:
         for i, ln in enumerate(lines):
             if match[i] is not None:
                 start[i] = i == 0 or lines[i - 1].text.endswith(SENTENCE_END) or candidate[i - 1]
-            if start[i] and match[i][0] <= 7 and _is_short(ln.text) and not ln.text.endswith(NO_HEADING_END):
+            wrapped_clause = i + 1 < n and match[i + 1] is None and CLAUSE_VERB.search(ln.text) is not None
+            if (start[i] and match[i][0] <= 7 and _is_short(ln.text) and not ln.text.endswith(NO_HEADING_END)
+                    and not wrapped_clause):
                 # The next line is a start line whenever it matches a row: this
                 # line, if a candidate, satisfies its "previous line" test.
                 nxt = lines[i + 1].text if i + 1 < n else None

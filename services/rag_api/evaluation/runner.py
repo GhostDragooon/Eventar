@@ -25,7 +25,7 @@ import os
 import sys
 import uuid
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import get_args
 
@@ -89,7 +89,7 @@ def run_live(cases: list[Case], embedding_index_id: str | None = None) -> tuple[
     base_url = os.environ.get("RAG_API_URL", "http://127.0.0.1:8100")
     try:
         private = private_versions(token)
-    except Exception as error:  # noqa: BLE001 - missing variables, expired token or database error: all stop the run
+    except Exception as error:
         raise Invalid(f"cannot check for private documents: {type(error).__name__}: {error}. Run from services/rag_api with PYTHONPATH=src and the three Supabase variables; PGRST301 or PGRST303 means the token is invalid or expired: sign in again") from error
     if private:
         raise Invalid("indexed organisation_private documents are readable by this token: " + "; ".join(private))
@@ -162,7 +162,7 @@ def explain(failures: list[str], pairs: list) -> str:
 
 
 def default_out(partition: str) -> Path:
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     return Path(__file__).resolve().parents[3] / "scratch-demo" / "rag-eval" / f"{partition}-{stamp}.json"
 
 
