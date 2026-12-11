@@ -11,7 +11,7 @@ import httpx
 import pytest
 from test_forms_integration import make_pdf
 from test_ingest_integration import psql, quoted
-from test_retrieve_integration import ctx, global_doc  # noqa: F401 - fixtures
+from test_retrieve_integration import ctx, global_doc, lexical_only  # noqa: F401 - fixtures
 
 from rag_api.worker import forms
 

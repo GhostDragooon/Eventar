@@ -27,6 +27,21 @@ from rag_api.main import app  # noqa: E402 - after the skip, so a unit run never
 REP = {"Prefer": "return=representation"}
 
 
+@pytest.fixture(scope="module", autouse=True)
+def lexical_only():
+    """These tests assume lexical-only retrieval unless they assign an index themselves. Any open global_authority
+    assignment is closed for the module and restored afterwards, whatever it was, including none (Ivan,
+    2026-12-11, option (a)). PostgREST commits each request, so a rolled-back transaction cannot do this. A run killed
+    between pause and restore leaves the pause as the latest event; the suite start check in conftest.py catches it."""
+    from helpers_stage4 import open_global, set_global
+    before, run = open_global(), f"pytest-{uuid.uuid4().hex[:8]}"
+    set_global({}, run)
+    try:
+        yield
+    finally:
+        set_global(before, f"{run}:restore")
+
+
 def pdf(term: str) -> bytes:
     """The S3-C fixture pages with one extra line holding `term`, so every fixture file has its own sha."""
     return make_pdf(extra=f"(c) The {term} rule applies to every Fellow in the cycle.")

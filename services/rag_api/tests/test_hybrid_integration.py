@@ -12,7 +12,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 from helpers_stage4 import MOCK_INDEX, mock_ready
-from test_retrieve_integration import approve_and_ingest, pdf, psql, register, teardown
+from test_retrieve_integration import approve_and_ingest, lexical_only, pdf, psql, register, teardown  # noqa: F401 - lexical_only is autouse
 
 from rag_api import settings
 from rag_api.postgrest import send
