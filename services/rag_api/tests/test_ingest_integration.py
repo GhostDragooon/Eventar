@@ -217,6 +217,7 @@ def test_happy_path_and_idempotency(ctx):
     V = uuid.UUID(v1)
     active = psql(f"select active_chunk_set_id from public.document_versions where id = '{V}'")
     assert active and psql(f"select processing_status from public.document_versions where id = '{V}'") == "indexed"
+    assert psql(f"select parser_policy_version from public.document_versions where id = '{V}'") == PARSER_POLICY_VERSION  # the policy the parse ran under
     children = int(psql(f"select count(*) from public.chunks where chunk_set_id = '{active}' and parent_chunk_id is not null"))
     assert children >= 1
     assert psql(f"select count(*) from public.parse_runs where document_version_id = '{V}' and status = 'approved'") == "1"

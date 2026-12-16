@@ -266,7 +266,7 @@ def process(db: Db, worker_id: str, job_id: str, version_id: str, beat) -> None:
     if not approved:  # a newer attempt already rejected this run
         raise Lost()
     db.patch("document_versions", {"active_parse_run_id": run_id, "active_chunk_set_id": chunk_set_id,
-                                   "processing_status": "indexed"}, id=f"eq.{version_id}")
+                                   "parser_policy_version": policy, "processing_status": "indexed"}, id=f"eq.{version_id}")
     db.rpc("rag_complete_processing_job", p_job_id=job_id, p_worker_id=worker_id)
 
 
