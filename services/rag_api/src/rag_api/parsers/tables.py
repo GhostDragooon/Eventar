@@ -1,8 +1,8 @@
 """Table gate (Gate 2, ruling 6). Ingestion only. A table enters the index only when it is reviewed or both parsers agree on it:
 the reviewed canonical extraction for this file wins; otherwise pdfplumber and Docling must agree cell for cell on every page of
 the table. A table the parsers disagree on is held: its text is cut from the text path and a `table_held_for_review` warning is
-recorded, until a person reviews it and saves it as canonical. Accepted tables still reach the index through the text path;
-their structure arrives with the table-element step of the rebuild."""
+recorded, until a person reviews it and saves it as canonical. A reviewed or agreed table reaches the index as one table
+element per row (a chunk of its own, carrying its table, row and column references); every table region is cut from the text path."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import io
 from pathlib import Path
 
 from rag_api import settings
+from rag_api.parsers.pdf import Element
 from rag_api.parsers.route import (
     TABLES_POLICY_VERSION,
     extract_tables,
@@ -67,19 +68,46 @@ def gate(plumber: list[dict], docling: list[dict]) -> dict:
     return {"accepted": accepted, "held": held}
 
 
-def held_regions(data: bytes, sha256: str, store_dir: Path | None = None) -> tuple[dict[int, list[list[float]]], list[dict]]:
-    """({page: [bbox, ..]} to cut from the text path, warnings). Nothing is held for a file without table pages and for a file
-    with a reviewed canonical extraction. Docling is imported only when a table page has no reviewed extraction."""
+def table_rows(tables: list[dict]) -> list[Element]:
+    """One table element per non-empty row of each table {id, pages, cells[{r, c, rs, cs, text}], row_map}. Its text is the
+    cell text in reading order, one space between cells, source characters kept. A merged cell appears in every row it spans and is
+    marked `spans_from_row` in the reference. `ref.embed` ("header: cell" per cell) steers retrieval only; it never becomes text."""
+    out = []
+    for t in tables:
+        cells = sorted(t["cells"], key=lambda c: (c["r"], c["c"]))
+        if not cells:
+            continue
+        head = {c["c"]: " ".join(c["text"].split()) for c in cells if c["r"] == 0}
+        for r in range(max(c["r"] + c["rs"] for c in cells)):
+            row = [c for c in cells if c["r"] <= r < c["r"] + c["rs"] and c["text"].strip()]
+            if not row:
+                continue
+            words = [" ".join(c["text"].split()) for c in row]
+            ref = {"table_id": t["id"], "row": r, "rows": [r, r], "cols": [min(c["c"] for c in row), max(c["c"] + c["cs"] - 1 for c in row)],
+                   "cells": [{"r": c["r"], "c": c["c"], "rs": c["rs"], "cs": c["cs"], "text_len": len(w), **({"spans_from_row": c["r"]} if c["r"] < r else {})}
+                             for c, w in zip(row, words, strict=True)],
+                   "embed": " ".join(f"{head[c['c']]}: {w}" if head.get(c["c"]) and r else w for c, w in zip(row, words, strict=True))}
+            out.append(Element(0, "table", " ".join(words), t["row_map"][r][0][0], r, r, None, None, ref))
+    return out
+
+
+def table_plan(data: bytes, sha256: str, store_dir: Path | None = None) -> tuple[dict[int, list[list[float]]], list[Element], list[dict]]:
+    """(regions to cut from the text path, table elements, warnings). Every detected table region is cut. The rows come from
+    the reviewed canonical extraction when there is one, else from the tables both parsers agree on; a held table yields a warning
+    and no rows. Docling is imported only when a table page has no reviewed extraction."""
     pages = route(data)["pages"]
-    if "both" not in pages.values() or load_canonical(store_dir or settings.RAG_STORE_DIR, sha256, TABLES_POLICY_VERSION):
-        return {}, []
+    if "both" not in pages.values():
+        return {}, [], []
     import pdfplumber
 
     with pdfplumber.open(io.BytesIO(data)) as pdf:
         plumber = [t for n, mode in pages.items() if mode == "both" for t in extract_tables(pdf.pages[n - 1])]
-    result = gate(plumber, docling_tables(data))
     exclude: dict[int, list[list[float]]] = {}
-    for h in result["held"]:
-        for page, bbox in h["regions"]:
-            exclude.setdefault(page, []).append(bbox)
-    return exclude, [{"code": "table_held_for_review", "pages": h["pages"]} for h in result["held"]]
+    for t in plumber:
+        exclude.setdefault(t["page"], []).append(t["bbox"])
+    if saved := load_canonical(store_dir or settings.RAG_STORE_DIR, sha256, TABLES_POLICY_VERSION):
+        return exclude, table_rows(saved["tables"]), []
+    result = gate(plumber, docling_tables(data))
+    tables = [{"id": f"{sha256[:8]}-p{c['pages'][0]}-{c['pages'][-1]}", "pages": c["pages"], "cells": c["cells"], "row_map": c["row_map"]}
+              for c in result["accepted"]]
+    return exclude, table_rows(tables), [{"code": "table_held_for_review", "pages": h["pages"]} for h in result["held"]]

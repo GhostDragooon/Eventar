@@ -32,7 +32,7 @@ from rag_api.chunkers.hierarchical import (
     section_paths,
 )
 from rag_api.parsers.pdf import ParseError, parse_pdf, qc_parse
-from rag_api.parsers.tables import held_regions
+from rag_api.parsers.tables import table_plan
 from rag_api.postgrest import PgError, send
 from rag_api.privileged.client import privileged_client
 from rag_api.versions import (
@@ -175,11 +175,11 @@ def process(db: Db, worker_id: str, job_id: str, version_id: str, beat) -> None:
     # 3. Parse.
     checkpoint()
     try:
-        exclude, held_warnings = held_regions(data, doc["source_sha256"].removeprefix("\\x"))
+        exclude, rows, held_warnings = table_plan(data, doc["source_sha256"].removeprefix("\\x"))
     except ImportError as exc:  # a table page needs both parsers (parse dependency group)
         raise JobFail("TABLE_PARSER_MISSING", False, type(exc).__name__) from None
     try:
-        result = parse_pdf(data, exclude)
+        result = parse_pdf(data, exclude, rows)
     except ParseError as exc:
         raise JobFail("PARSE_ERROR", False, type(exc).__name__) from None
     ok, qc_code, quality, qc_warnings = qc_parse(result)
@@ -216,17 +216,19 @@ def process(db: Db, worker_id: str, job_id: str, version_id: str, beat) -> None:
     chunk_set_id = str(uuid.uuid4())
     chunk_ids = [str(uuid.uuid4()) for _ in chunks]
 
+    rows_of = {e.ordinal: e.ref and {k: v for k, v in e.ref.items() if k != "embed"} for e in result.elements}
+
     def row(c):
         return {
             "id": chunk_ids[c.key], "document_version_id": version_id, "parse_run_id": run_id,
             "chunk_set_id": chunk_set_id, "chunk_version": CHUNK_VERSION,
             "parent_chunk_id": None if c.parent_key is None else chunk_ids[c.parent_key],
             "ordinal": c.ordinal, "section_path": c.section_path, "page_start": c.page_start, "page_end": c.page_end,
-            "location": {"page_start": c.page_start, "page_end": c.page_end},
+            "location": rows_of[c.element_ordinals[0]] or {"page_start": c.page_start, "page_end": c.page_end},
             "text": c.text, "text_for_embedding": c.text_for_embedding, "content_sha256": sha_bytea(c.text),
             "character_start": c.character_start, "character_end": c.character_end, "token_count": c.token_count,
-            "language": "en", "content_type": "text",
-            "parse_element_ids": [element_ids[o] for o in c.element_ordinals], "is_table": False}
+            "language": "en", "content_type": "table" if rows_of[c.element_ordinals[0]] else "text",
+            "parse_element_ids": [element_ids[o] for o in c.element_ordinals], "is_table": bool(rows_of[c.element_ordinals[0]])}
 
     parents = [row(c) for c in chunks if c.parent_key is None]
     children = [row(c) for c in chunks if c.parent_key is not None]

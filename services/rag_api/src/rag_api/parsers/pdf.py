@@ -29,6 +29,7 @@ class Element:
     line_end: int
     level: int | None
     number: str | None
+    ref: dict | None = None  # a table row: {table_id, row, rows, cols, cells, embed}; see parsers/tables.py
 
 
 @dataclass(frozen=True)
@@ -186,8 +187,10 @@ def _remove_contents(pages: list[list[_Line]], warnings: list[dict]) -> None:
             pages[p] = [ln for ln in lines if id(ln) in keep]
 
 
-def parse_pdf(data: bytes, exclude: dict[int, list[list[float]]] | None = None) -> ParseResult:
-    """`exclude` maps a page to regions (bounding boxes, top-left origin) cut from its text: held tables."""
+def parse_pdf(data: bytes, exclude: dict[int, list[list[float]]] | None = None, rows: list[Element] | None = None) -> ParseResult:
+    """`exclude` maps a page to regions (bounding boxes, top-left origin) cut from its text: table regions. `rows` are the
+    table elements of the accepted tables; each follows the text of its page (ponytail: a row sits after the page's
+    last text element, so its section path can name a heading that comes below the table on the same page)."""
     pages = _read_lines(data, exclude)
     warnings: list[dict] = []
     _remove_page_numbers(pages, warnings)
@@ -259,7 +262,13 @@ def parse_pdf(data: bytes, exclude: dict[int, list[list[float]]] | None = None) 
     warnings += [{"code": "heading_reclassified", "reason": r, "page": elements[k].page,
                   "text_sha256": hashlib.sha256(elements[k].text.encode()).hexdigest(), "occurrence": occ[k]}
                  for k, r in unwrapped]
-    return ParseResult(_sibling_items(elements, warnings), warnings, len(pages), empty_pages)
+    elements = _sibling_items(elements, warnings)
+    if rows:
+        on = {r.page for r in rows}
+        merged = [e for p in sorted({e.page for e in elements} | on) for e in [*(x for x in elements if x.page == p), *(r for r in rows if r.page == p)]]
+        elements = [replace(e, ordinal=i) for i, e in enumerate(merged)]
+        empty_pages = [p for p in empty_pages if p not in on]
+    return ParseResult(elements, warnings, len(pages), empty_pages)
 
 
 def _sibling(a: str | None, b: str | None) -> bool:

@@ -117,6 +117,9 @@ def chunk(
         text = canonical[piece.start : piece.end]
         header = f"{body_short_name or 'n/a'} | {source_title} | {declared_version} | effective {effective_from or 'n/a'}"
         pages = [page[o] for o in piece.ordinals]
+        first = elements[piece.ordinals[0]]
+        row_whole = first.ref and len(piece.ordinals) == 1 and (piece.start, piece.end) == (starts[first.ordinal], starts[first.ordinal] + len(first.text))
+        body = first.ref["embed"] if row_whole else text  # a table row is embedded with its column headers; the stored text never has them
         out.append(
             Chunk(
                 key=key,
@@ -126,7 +129,7 @@ def chunk(
                 page_start=min(pages),
                 page_end=max(pages),
                 text=text,
-                text_for_embedding=f"{header}\n{' > '.join(piece.section_path)}\n\n{text}",
+                text_for_embedding=f"{header}\n{' > '.join(piece.section_path)}\n\n{body}",
                 character_start=piece.start,
                 character_end=piece.end,
                 token_count=token_count(text),
@@ -137,6 +140,9 @@ def chunk(
 
     def tokens(a: int, b: int) -> int:
         return token_count(canonical[a:b])
+
+    def row(p: _Piece) -> bool:
+        return elements[p.ordinals[0]].ref is not None  # a table row is a chunk of its own: never merged
 
     def merge(a: _Piece, b: _Piece) -> _Piece:
         return _Piece(a.start, b.end, a.section_path, a.ordinals + [o for o in b.ordinals if o not in a.ordinals])
@@ -155,13 +161,14 @@ def chunk(
         children: list[_Piece] = []
         cur = pieces[0]
         for nxt in pieces[1:]:
-            if tokens(cur.start, cur.end) < CHILD_MIN and tokens(cur.start, nxt.end) <= CHILD_MAX:
+            if not (row(cur) or row(nxt)) and tokens(cur.start, cur.end) < CHILD_MIN and tokens(cur.start, nxt.end) <= CHILD_MAX:
                 cur = merge(cur, nxt)
             else:
                 children.append(cur)
                 cur = nxt
         if (
             children
+            and not (row(cur) or row(children[-1]))
             and tokens(cur.start, cur.end) < CHILD_MIN
             and tokens(children[-1].start, cur.end) <= CHILD_MAX
         ):
