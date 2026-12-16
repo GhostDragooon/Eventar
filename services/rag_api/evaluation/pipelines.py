@@ -5,6 +5,7 @@ from typing import Protocol
 import httpx
 
 from evaluation.schema import Case, Trace
+from rag_api.embedders import MOCK_VERSION
 
 
 class Pipeline(Protocol):
@@ -38,11 +39,13 @@ class StubPipeline:
 class LivePipeline:
     """Asks a running rag_api POST /retrieve in evaluation mode (card B9-S3-E). The token must belong to eventar_staff."""
 
-    def __init__(self, base_url: str, token: str, embedding_index_id: str | None = None, client: httpx.Client | None = None):
+    def __init__(self, base_url: str, token: str, embedding_index_id: str | None = None, client: httpx.Client | None = None,
+                 allow_mock: bool = False):
         self.client = client or httpx.Client(timeout=120.0)  # a first hybrid call loads the model (R5.4 item 20)
         self.url = base_url.rstrip("/") + "/retrieve"
         self.headers = {"Authorization": f"Bearer {token}"}
         self.embedding_index_id = embedding_index_id
+        self.allow_mock = allow_mock  # the mock index is for tests only: scoring it measures hash noise
         self.pipeline_versions: dict[str, str] | None = None  # from the first response
 
     def warm_up(self) -> None:
@@ -85,6 +88,9 @@ class LivePipeline:
             )
         except (ValueError, KeyError, TypeError, AttributeError) as error:
             raise ValueError(f"{case.case_id}: unexpected answer from the API ({type(error).__name__})") from error
+        if versions.get("embedding_version") == MOCK_VERSION and not self.allow_mock:
+            raise ValueError(f"{case.case_id}: the API used the mock embedding index, which is for tests only: "
+                             "pass --allow-mock-index in a test run")
         if self.pipeline_versions is None:
             self.pipeline_versions = versions
         elif (was := self.pipeline_versions.get("embedding_index")) != (now := versions.get("embedding_index")):

@@ -3,7 +3,7 @@
     uv run python -m evaluation.runner --partition development --pipeline stub --traces <file> [--out <file>]
     RAG_STAFF_JWT=<eventar_staff token> [RAG_API_URL=http://127.0.0.1:8100] \
       PYTHONPATH=src uv run python -m evaluation.runner --partition development --pipeline live [--out <file>] \
-      [--embedding-index <uuid>]
+      [--embedding-index <uuid>] [--allow-mock-index]
     uv run python -m evaluation.runner --partition development --validate-only
 
 Case files are evaluation/cases/<partition>/<case_id>.json. Their format and the trace format are in card
@@ -81,7 +81,7 @@ def run_stub(cases: list[Case], traces_path: Path) -> list:
         raise Invalid(f"{traces_path.name}: {error}") from error
 
 
-def run_live(cases: list[Case], embedding_index_id: str | None = None) -> tuple[list, dict[str, str]]:
+def run_live(cases: list[Case], embedding_index_id: str | None = None, allow_mock: bool = False) -> tuple[list, dict[str, str]]:
     """Asks the running API for every case that is not rejected. Returns (case, trace) pairs and the pipeline versions."""
     token = os.environ.get("RAG_STAFF_JWT")
     if not token:
@@ -93,7 +93,7 @@ def run_live(cases: list[Case], embedding_index_id: str | None = None) -> tuple[
         raise Invalid(f"cannot check for private documents: {type(error).__name__}: {error}. Run from services/rag_api with PYTHONPATH=src and the three Supabase variables; PGRST301 or PGRST303 means the token is invalid or expired: sign in again") from error
     if private:
         raise Invalid("indexed organisation_private documents are readable by this token: " + "; ".join(private))
-    pipeline = LivePipeline(base_url, token, embedding_index_id)
+    pipeline = LivePipeline(base_url, token, embedding_index_id, allow_mock=allow_mock)
     try:
         pipeline.warm_up()
         pairs = [(case, pipeline.run(case)) for case in cases if case.review_status != "rejected"]
@@ -174,6 +174,7 @@ def main(argv: list[str] | None = None, cases_root: Path = CASES_ROOT) -> int:
     parser.add_argument("--out", type=Path)
     parser.add_argument("--validate-only", action="store_true")
     parser.add_argument("--embedding-index", type=uuid.UUID)
+    parser.add_argument("--allow-mock-index", action="store_true", help="test runs only: the mock embedding index is otherwise refused")
     try:
         args = parser.parse_args(argv)
         if args.embedding_index and (args.validate_only or args.pipeline != "live"):
@@ -191,7 +192,7 @@ def main(argv: list[str] | None = None, cases_root: Path = CASES_ROOT) -> int:
         if args.pipeline == "live" and args.traces:
             raise Invalid("--traces is only for --pipeline stub")
         if args.pipeline == "live":
-            pairs, versions = run_live(cases, str(args.embedding_index) if args.embedding_index else None)
+            pairs, versions = run_live(cases, str(args.embedding_index) if args.embedding_index else None, args.allow_mock_index)
         else:
             pairs = run_stub(cases, args.traces)
         report = build_report(args.partition, pairs, rejected, versions)

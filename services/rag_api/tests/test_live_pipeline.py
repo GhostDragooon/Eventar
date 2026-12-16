@@ -112,8 +112,8 @@ def run_live(tmp_path, monkeypatch, handler=None, private=(), extra=()):
     monkeypatch.setenv("RAG_STAFF_JWT", "tok")
     monkeypatch.setattr(runner, "private_versions", lambda token: list(private))
     if handler:
-        monkeypatch.setattr(runner, "LivePipeline", lambda url, token, index=None: LivePipeline(
-            url, token, index, client=httpx.Client(transport=httpx.MockTransport(handler))))
+        monkeypatch.setattr(runner, "LivePipeline", lambda url, token, index=None, allow_mock=False: LivePipeline(
+            url, token, index, client=httpx.Client(transport=httpx.MockTransport(handler)), allow_mock=allow_mock))
     code = runner.main(["--partition", "development", "--pipeline", "live", "--out", str(out), *extra], cases_root=root)
     return code, out
 
@@ -406,3 +406,12 @@ def test_an_index_switch_mid_run_stops_the_run(tmp_path, monkeypatch, capsys):
 
 def test_default_timeout_is_120_seconds():
     assert LivePipeline("http://api", "tok").client.timeout.read == 120.0
+
+
+def test_a_mock_embedding_index_is_refused_unless_the_run_is_a_test(tmp_path, monkeypatch, capsys):
+    mock = {**VERSIONS, "embedding_index": "mock-hash-1024", "embedding_version": "mock/hash-1024@1", "retriever": "hybrid-rrf-v1"}
+    handler = lambda r: httpx.Response(200, json={**answer("fail", reasons=["NO_ELIGIBLE_SOURCE"]), "pipeline_versions": mock})
+    code, _ = run_live(tmp_path / "a", monkeypatch, handler)
+    assert code == 1 and "mock embedding index, which is for tests only" in capsys.readouterr().err
+    code, out = run_live(tmp_path / "b", monkeypatch, handler, extra=["--allow-mock-index"])
+    assert code == 0 and json.loads(out.read_text())["pipeline_versions"]["embedding_version"] == "mock/hash-1024@1"
