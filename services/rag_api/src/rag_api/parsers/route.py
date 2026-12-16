@@ -130,8 +130,9 @@ def join_pages(tables: list[dict]) -> list[dict]:
 
 
 def tables_agree(a: list[dict], b: list[dict]) -> bool:
-    """Each table is a list of cells {r, c, rs, cs, text}. Same grid and same normalised text in every cell."""
-    key = lambda cells: {(c["r"], c["c"], c["rs"], c["cs"], _norm(c["text"])) for c in cells}
+    """Each table is a list of cells {r, c, rs, cs, text}. Same grid and same normalised text in every cell.
+    Hyphen, en dash and em dash compare equal here only; canonical text keeps the source character."""
+    key = lambda cells: {(c["r"], c["c"], c["rs"], c["cs"], _norm(re.sub("[–—]", "-", c["text"]))) for c in cells}
     return key(a) == key(b)
 
 

@@ -92,6 +92,13 @@ def test_agree_ignores_whitespace_and_wrap_hyphen_only():
     assert not r.tables_agree(a, [{"r": 0, "c": 0, "rs": 1, "cs": 1, "text": "co-author y"}])
 
 
+def test_agree_treats_dash_variants_as_equal():
+    cell = lambda t: [{"r": 0, "c": 0, "rs": 1, "cs": 1, "text": t}]
+    assert r.tables_agree(cell("1-2 hours"), cell("1–2 hours"))
+    assert r.tables_agree(cell("1–2 hours"), cell("1—2 hours"))
+    assert not r.tables_agree(cell("1-2 hours"), cell("1+2 hours"))
+
+
 def test_canonical_is_keyed_by_hash_and_policy(tmp_path, monkeypatch):
     pytest.importorskip("docling")  # save_canonical records the parser versions
     sha = hashlib.sha256(b"file").hexdigest()
