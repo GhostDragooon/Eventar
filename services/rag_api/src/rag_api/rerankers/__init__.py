@@ -24,7 +24,7 @@ def get(version: str):
 
 
 @functools.cache
-def _load(version: str) -> Reranker:
+def _load(version: str):
     if version not in NAMES.values():
         raise RerankerError
     from rag_api.rerankers.local import LocalReranker
