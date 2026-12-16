@@ -11,14 +11,21 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from rag_api import embedders, gate
+from rag_api import embedders, gate, rerankers, settings
 from rag_api.api import ApiError, Caller, current_caller
 from rag_api.auth.authorise import authorise
 from rag_api.postgrest import PgError, send
 from rag_api.redact import redact
 from rag_api.retrievers import fts, fusion, vector
 from rag_api.user_scoped.client import user_client
-from rag_api.versions import CHUNK_VERSION, GATE_VERSION, HYBRID_RETRIEVER_VERSION, PARSER_POLICY_VERSION, RETRIEVER_VERSION
+from rag_api.versions import (
+    CHUNK_VERSION,
+    GATE_RERANK_VERSION,
+    GATE_VERSION,
+    HYBRID_RETRIEVER_VERSION,
+    PARSER_POLICY_VERSION,
+    RETRIEVER_VERSION,
+)
 
 router = APIRouter()
 log = logging.getLogger("rag_api")
@@ -111,7 +118,8 @@ def retrieve(req: RetrieveRequest, caller: Annotated[Caller, Depends(current_cal
     lexical: list[dict] = []
     vectors: list[dict] = []
     index = None
-    embed_ms = 0.0
+    embed_ms = rerank_ms = 0.0
+    kept: list[dict] = []
     rows: list[dict] = []
     status, reasons = "pass", []
     db_ms = 0.0
@@ -150,10 +158,28 @@ def retrieve(req: RetrieveRequest, caller: Annotated[Caller, Depends(current_cal
                     vectors = read(vector.search, client, function, embedding, families)
                 candidates = fusion.rrf([lexical, vectors])
             kept = gate.check_candidates(candidates, staff.organisation_id)
+            if settings.RAG_RERANKER:
+                version = rerankers.NAMES[settings.RAG_RERANKER]
+                pipeline = dict(pipeline, reranker=version,
+                                gate=GATE_RERANK_VERSION if settings.RAG_RERANK_MIN_SCORE is not None else pipeline["gate"])
+                top = kept[:rerankers.TOP]
+                texts = {str(r["id"]): r["text_for_embedding"] for r in read(send, client, "GET", "/rest/v1/chunks", params={
+                    "id": f"in.({','.join(str(c['chunk_id']) for c in top)})", "select": "id,text_for_embedding"}) or []}
+                head = [c for c in top if str(c["chunk_id"]) in texts]
+                t = time.perf_counter()
+                try:
+                    scores = rerankers.get(version).score(req.query, [texts[str(c["chunk_id"])] for c in head])
+                except rerankers.RerankerError:
+                    raise ApiError(503, rerankers.RerankerError.code) from None
+                finally:
+                    rerank_ms += time.perf_counter() - t
+                kept = rerankers.reorder(head + kept[rerankers.TOP:], scores)
             ids = gate.pick(kept, req.response_mode)
             fetched = read(send, client, "GET", "/rest/v1/chunks",
                            params={"id": f"in.({','.join(ids)})", "select": CHUNK_FIELDS})
             rows = gate.check_results(ids, fetched or [], kept)
+            if settings.RAG_RERANKER:
+                gate.check_rerank_confidence(kept[0].get("rerank_score") if kept else None, settings.RAG_RERANK_MIN_SCORE)
         except gate.GateFail as fail:
             status, reasons, rows = "fail", [fail.code], []
 
@@ -170,8 +196,8 @@ def retrieve(req: RetrieveRequest, caller: Annotated[Caller, Depends(current_cal
                 "p_candidate_chunk_ids": [str(c["chunk_id"]) for c in candidates], "p_lexical_ranks": lexical_ranks,
                 "p_vector_ranks": vector_ranks, "p_fused_ranks": fused_ranks,
                 "p_gate_status": status, "p_gate_reasons": reasons, "p_pipeline_versions": pipeline,
-                "p_latency_by_stage": {"retrieve_ms": round(db_ms * 1000, 1), "embed_ms": round(embed_ms * 1000, 1),
-                                       "gate_ms": round(total_ms - (db_ms + embed_ms) * 1000, 1)}})
+                "p_latency_by_stage": {**({"rerank_ms": round(rerank_ms * 1000, 1)} if settings.RAG_RERANKER else {}), "retrieve_ms": round(db_ms * 1000, 1), "embed_ms": round(embed_ms * 1000, 1),
+                                       "gate_ms": round(total_ms - (db_ms + embed_ms + rerank_ms) * 1000, 1)}})
         except PgError as exc:
             log.warning("trace failed code=%s", exc.code)
             raise ApiError(503, "TRACE_UNAVAILABLE") from None
@@ -190,4 +216,7 @@ def retrieve(req: RetrieveRequest, caller: Annotated[Caller, Depends(current_cal
         out["lexical_ranks"] = lexical_ranks
         out["vector_ranks"] = vector_ranks
         out["fused_ranks"] = fused_ranks
+        if settings.RAG_RERANKER:  # the order after reranking, and each reranked candidate's raw logit
+            out["reranked_ranks"] = ranks(kept)
+            out["reranker_scores"] = {str(c["chunk_id"]): c["rerank_score"] for c in kept if "rerank_score" in c}
     return out

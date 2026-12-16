@@ -30,6 +30,11 @@ elif _url.hostname != "127.0.0.1":
         "http://127.0.0.1:54321/auth/v1). Set RAG_ENV=production for any other host."
     )
 
+# Gate 2: RAG_RERANKER names a reranker in rerankers.NAMES ("" = none). RAG_RERANK_MIN_SCORE is the gate threshold on the top reranked
+# logit; unset = no threshold. Both are read once at import, like every setting here.
+RAG_RERANKER = os.environ.get("RAG_RERANKER", "")
+RAG_RERANK_MIN_SCORE = float(os.environ["RAG_RERANK_MIN_SCORE"]) if os.environ.get("RAG_RERANK_MIN_SCORE") else None
+
 # B9-S3-C file store: <RAG_STORE_DIR>/<sha256>.pdf. Read at call time by store.py, so tests can monkeypatch it.
 REPO_ROOT = Path(__file__).resolve().parents[4]
 RAG_STORE_DIR = Path(os.environ.get("RAG_STORE_DIR", str(REPO_ROOT / "scratch-demo" / "rag-store")))

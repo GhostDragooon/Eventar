@@ -8,4 +8,5 @@ CHUNK_VERSION = "hier-v2+hk-regulator-v1"  # v2: a table row is a chunk of its o
 WORKER_VERSION = "ingest-1"
 RETRIEVER_VERSION = "fts-v1"
 GATE_VERSION = "gate-v0-uncalibrated"
+GATE_RERANK_VERSION = "gate-v1-rerank-min-score"  # reported when a reranker threshold is set
 HYBRID_RETRIEVER_VERSION = "hybrid-rrf-v1"

@@ -114,6 +114,12 @@ def _check(chunk_ids: list[str], rows: list[dict], candidates: list[dict]) -> li
     return found
 
 
+def check_rerank_confidence(top_score: float | None, minimum: float | None) -> None:
+    """Step 8 with a reranker: the best reranked logit must reach the calibrated minimum. No minimum set, or no reranked candidate: no check."""
+    if minimum is not None and top_score is not None and top_score < minimum:
+        raise GateFail("LOW_CONFIDENCE")
+
+
 def result(row: dict, mode: str) -> dict:
     """One §11.2 result. Every sha is hex (R4.2)."""
     v = row["document_versions"]
