@@ -1,9 +1,55 @@
 {
   "note": "Hashes only. The files hold corpus text and stay in gitignored scratch-demo/rag-eval-v1/.",
+  "frozen": "cases_v1_frozen.jsonl",
   "files": [
     {
-      "file": "cases_v1_draft.jsonl",
-      "role": "working case set (current): after the packet rulings of 2026-12-17",
+      "file": "cases_v1_frozen.jsonl",
+      "role": "FROZEN 2026-12-17: the Gate 2 case set (196 cases). Q57.",
+      "sha256": "43e8f2865db332e34309d389e3fdc0dac0ffbc659e0217c95b4d96a2e5ae70bf",
+      "cases": 196,
+      "split": {
+        "tune": 136,
+        "holdout": 60
+      },
+      "strata": {
+        "exact_identifier": 10,
+        "form_field_label": 20,
+        "multi_section": 30,
+        "narrative": 62,
+        "table": 48,
+        "unanswerable": 26
+      },
+      "holdout_strata": {
+        "exact_identifier": 3,
+        "form_field_label": 7,
+        "multi_section": 10,
+        "narrative": 16,
+        "table": 15,
+        "unanswerable": 9
+      }
+    },
+    {
+      "file": "cases_v1_rejected.jsonl",
+      "role": "4 unanswerable cases rejected 2026-12-17 (corpus may plausibly answer them)",
+      "sha256": "6eb8239c446eb7d1a005377d11078f3bafe61d587ea106fd30195397683cca45",
+      "cases": 4,
+      "split": {
+        "tune": 4
+      }
+    },
+    {
+      "file": "cases_v1_draft.pre-keys.jsonl",
+      "role": "before the 8 signed-off keys and the v1-0013 quote",
+      "sha256": "eb9e5b7eb2ce42cde75a0acb61c41c95a22ca87fc927ab6f09d9bb170443d948",
+      "cases": 196,
+      "split": {
+        "tune": 136,
+        "holdout": 60
+      }
+    },
+    {
+      "file": "cases_v1_draft.pre-unanswerable-rulings.jsonl",
+      "role": "before the unanswerable rulings",
       "sha256": "b274bf5ae44a9748151d221072a80f013746b560f6bca6ed4952c7b7285e82bd",
       "cases": 200,
       "split": {
@@ -13,7 +59,7 @@
     },
     {
       "file": "cases_v1_draft.pre-packet-edits.jsonl",
-      "role": "working case set before the packet rulings, with v1-0137 and v1-0148 already moved to tune",
+      "role": "before the packet rulings, with v1-0137 and v1-0148 already in tune",
       "sha256": "0882c69ebd6f974f5d765ed6001f48ed4b475c3fb1402dcb06d471a8e36136e5",
       "cases": 200,
       "split": {
