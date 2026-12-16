@@ -3,9 +3,12 @@ or its key where one exists. Uniqueness on the page is secondary. Quotes, keys a
 (`rag_api.parsers.route._norm`: white space collapsed, a line-wrap gap after a hyphen closed, so "co- author" equals "co-author").
 
 A table anchor is a cell range: {"table_id", "rows": [first, last], "cols": [first, last]}, both ends inclusive. Its text is the
-text of the canonical cells whose top-left corner lies in the range, row by row, joined with one space."""
+text of the canonical cells that overlap the range (a merged cell counts when any part of it lies inside), in reading order of
+their top-left corners, joined with one space."""
 
 from __future__ import annotations
+
+import re
 
 from rag_api.parsers.route import _norm as norm
 
@@ -15,7 +18,8 @@ def _reading_order(table: dict) -> list[dict]:
 
 
 def range_text(table: dict, rows: list[int], cols: list[int]) -> str:
-    cells = [c for c in _reading_order(table) if rows[0] <= c["r"] <= rows[1] and cols[0] <= c["c"] <= cols[1]]
+    cells = [c for c in _reading_order(table)
+             if c["r"] <= rows[1] and c["r"] + c["rs"] - 1 >= rows[0] and c["c"] <= cols[1] and c["c"] + c["cs"] - 1 >= cols[0]]
     return " ".join(t for c in cells if (t := norm(c["text"])))
 
 
@@ -42,3 +46,16 @@ def guard(approved: str, anchor_text: str, key: str | None = None) -> str | None
     if norm(approved) in a or (key and norm(key) in a):
         return None
     return "anchor lacks the key" if key else "anchor lacks the whole approved quote"
+
+
+def key_states_answer(key: str | None, query: str, label: str | None = None) -> str | None:
+    """None when the key can carry the answer, else why not: no key, only the row label, or mostly the question's own words."""
+    if not key or not key.strip():
+        return "no key"
+    if label and norm(key) in norm(label):
+        return "key is only the row label"
+    words = re.findall(r"\w+", norm(key).casefold())
+    asked = set(re.findall(r"\w+", norm(query).casefold()))
+    if words and sum(w in asked for w in words) / len(words) >= 0.8:
+        return "key restates the question"
+    return None

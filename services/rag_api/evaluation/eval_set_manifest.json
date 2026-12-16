@@ -1,0 +1,45 @@
+{
+  "note": "Hashes only. The files hold corpus text and stay in gitignored scratch-demo/rag-eval-v1/.",
+  "files": [
+    {
+      "file": "cases_v1_draft.jsonl",
+      "role": "working case set (current): after the packet rulings of 2026-12-17",
+      "sha256": "b274bf5ae44a9748151d221072a80f013746b560f6bca6ed4952c7b7285e82bd",
+      "cases": 200,
+      "split": {
+        "tune": 140,
+        "holdout": 60
+      }
+    },
+    {
+      "file": "cases_v1_draft.pre-packet-edits.jsonl",
+      "role": "working case set before the packet rulings, with v1-0137 and v1-0148 already moved to tune",
+      "sha256": "0882c69ebd6f974f5d765ed6001f48ed4b475c3fb1402dcb06d471a8e36136e5",
+      "cases": 200,
+      "split": {
+        "tune": 140,
+        "holdout": 60
+      }
+    },
+    {
+      "file": "cases_v1_draft.pre-restore.jsonl",
+      "role": "draft before the 15 approved quotes were restored; the stored tune runs in harness_out were scored against this file",
+      "sha256": "529378a285d834ded6baa0b55f6ec88c16f11a0cf4cd0608b4f8f0b7cb8b1669",
+      "cases": 200,
+      "split": {
+        "tune": 138,
+        "holdout": 62
+      }
+    },
+    {
+      "file": "cases_v1_base.jsonl",
+      "role": "authored base; the input of enrich.py",
+      "sha256": "b51b9554d49aabf8f42cff3cfb57a32288aeb9a229b3a4dd27e935564918efa2",
+      "cases": 200,
+      "split": {
+        "tune": 138,
+        "holdout": 62
+      }
+    }
+  ]
+}

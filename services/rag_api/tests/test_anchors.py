@@ -1,6 +1,6 @@
 """Anchor guard and cell ranges, on a synthetic table (no corpus text)."""
 
-from evaluation.anchors import guard, locate, norm, range_text
+from evaluation.anchors import guard, key_states_answer, locate, norm, range_text
 
 T = {"cells": [
     {"r": 0, "c": 0, "rs": 1, "cs": 1, "text": "Rate"}, {"r": 0, "c": 1, "rs": 1, "cs": 1, "text": "Cap"},
@@ -32,3 +32,18 @@ def test_guard_needs_the_whole_quote_or_the_key_and_the_key_wins_only_when_it_ex
     assert guard(quote, "author and 3 Points for each co-", key="3 Points for each co- author") == "anchor lacks the key"
     assert guard(quote, "Maximum 6 Points for each first", key=None) == "anchor lacks the whole approved quote"
     assert guard(quote, "x 3 Points for each co-author y", key="3 Points for each co- author") is None
+
+
+def test_a_merged_cell_belongs_to_every_row_it_spans():
+    M = {"cells": [{"r": 0, "c": 0, "rs": 1, "cs": 1, "text": "row a"}, {"r": 1, "c": 0, "rs": 1, "cs": 1, "text": "row b"},
+                   {"r": 0, "c": 1, "rs": 2, "cs": 1, "text": "Not approved"}]}
+    assert range_text(M, [1, 1], [0, 1]) == "Not approved row b"  # top-left order
+    assert range_text(M, [1, 1], [0, 0]) == "row b"
+
+
+def test_key_must_be_able_to_state_the_answer():
+    q = "Does HKCP award points for a thesis or treatise (row F7)?"
+    assert key_states_answer(None, q) == "no key" and key_states_answer("  ", q) == "no key"
+    assert key_states_answer("Thesis or Treatise", q, label="Thesis or Treatise") == "key is only the row label"
+    assert key_states_answer("thesis or treatise", q) == "key restates the question"
+    assert key_states_answer("Not approved for accreditation", q, label="Thesis or Treatise") is None

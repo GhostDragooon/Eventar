@@ -148,3 +148,13 @@ def test_every_rate_keeps_count_and_denominator():
     recall = REGISTRY["passage_recall_at_k"].fn(PAIRS, 10)
     assert (recall.numerator, recall.denominator) == pytest.approx((1, 3))
     assert (REGISTRY["false_pass_rate"].fn(PAIRS).numerator, REGISTRY["false_pass_rate"].fn(PAIRS).denominator) == (2, 4)
+
+
+def test_each_passage_counts_with_its_own_source():
+    two = case(9, [(A, P1), (B, P2)])
+    hit_one = [(two, trace(9, [res(A, P1)]))]
+    assert REGISTRY["passage_recall_at_k"].fn(hit_one, 5) == pytest.approx(0.5)
+    both = [(two, trace(9, [res(A, P1), res(B, P2)]))]
+    assert REGISTRY["passage_recall_at_k"].fn(both, 5) == pytest.approx(1.0)
+    wrong_source = [(two, trace(9, [res(B, P1), res(A, P2)]))]  # right text, other document
+    assert REGISTRY["passage_recall_at_k"].fn(wrong_source, 5) == 0.0
