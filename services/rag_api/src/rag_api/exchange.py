@@ -30,7 +30,7 @@ def packet_from_retrieve(query: str, response: dict, transformation: S.Transform
         query_id=response["query_id"], query=query,
         transformation=transformation or S.Transformation(rules_version=None, original=query, transformed=query, applied=[]),
         lexical=ranked(response["lexical_ranks"]),
-        dense=S.Dense(embedding_index=v["embedding_index"], hits=ranked(response["vector_ranks"])),
+        dense=S.Dense(embedding_index=v["embedding_index"], embedding_version=v["embedding_version"], hits=ranked(response["vector_ranks"])),
         fusion=S.Fusion(method="rrf" if v["embedding_index"] else "none", k=K if v["embedding_index"] else None, hits=ranked(response["fused_ranks"])),
         reranking=S.Reranking(model=v["reranker"], hits=[]), anchors=anchors, model_versions=S.ModelVersions(**v),
         gate=S.GateStatus(status=response["status"], reasons=response["gate_reason_codes"]))

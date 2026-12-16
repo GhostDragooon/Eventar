@@ -56,7 +56,7 @@ def test_hybrid_fuses_both_legs_and_traces_every_rank(as_role, fake, embedder):
     assert r.status_code == 200, r.text
     out = r.json()
     assert out["status"] == "pass"
-    assert out["pipeline_versions"] == dict(retrieve.PIPELINE, embedding_index="mock-hash-1024", retriever="hybrid-rrf-v1")
+    assert out["pipeline_versions"] == dict(retrieve.PIPELINE, embedding_index="mock-hash-1024", embedding_version="mock/hash-1024@1", retriever="hybrid-rrf-v1")
     assert retrieve.PIPELINE["embedding_index"] is None  # the module constant is never changed
     assert e.queries == ["journal reading"]
     assert f.bodies(VECTOR) == [{"p_embedding": e.vector, "p_families": ["body_rule_source"], "p_limit": 100}]

@@ -23,7 +23,7 @@ from rag_api.versions import CHUNK_VERSION, GATE_VERSION, HYBRID_RETRIEVER_VERSI
 router = APIRouter()
 log = logging.getLogger("rag_api")
 Family = Literal["body_rule_source", "accreditation_letter"]
-PIPELINE = {"parser_policy": PARSER_POLICY_VERSION, "chunker": CHUNK_VERSION, "embedding_index": None,
+PIPELINE = {"parser_policy": PARSER_POLICY_VERSION, "chunker": CHUNK_VERSION, "embedding_index": None, "embedding_version": None,
             "retriever": RETRIEVER_VERSION, "reranker": None, "gate": GATE_VERSION}  # the lexical-only path
 STORAGE_TABLE = re.compile(r"^emb_[0-9a-f]{8}$")
 CHUNK_FIELDS = ("id,text,content_sha256,character_start,character_end,page_start,page_end,section_path,"
@@ -131,7 +131,8 @@ def retrieve(req: RetrieveRequest, caller: Annotated[Caller, Depends(current_cal
             gate.check_scope(staff.organisation_id)
             index = chosen_index(read(resolve, client, families, req.evaluation_embedding_index_id), families)
             if index:
-                pipeline = dict(PIPELINE, embedding_index=index["index_name"], retriever=HYBRID_RETRIEVER_VERSION)
+                pipeline = dict(PIPELINE, embedding_index=index["index_name"], embedding_version=index["embedding_version"],
+                                retriever=HYBRID_RETRIEVER_VERSION)
             gate.check_active_index(read(send, client, "GET", "/rest/v1/document_versions", params={
                 "select": "id,documents!inner(family)", "active_chunk_set_id": "not.is.null",
                 "documents.family": f"in.({','.join(families)})", "limit": "1"}))

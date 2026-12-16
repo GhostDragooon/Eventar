@@ -33,6 +33,7 @@ class RankedChunk(Strict):
 
 class Dense(Strict):
     embedding_index: str | None  # None: lexical-only path, no dense results
+    embedding_version: str | None  # the embedder and its revision, e.g. "mock/hash-1024@1"
     hits: list[RankedChunk]
 
 
@@ -68,6 +69,7 @@ class ModelVersions(Strict):
     parser_policy: str
     chunker: str
     embedding_index: str | None
+    embedding_version: str | None
     retriever: str
     reranker: str | None
     gate: str

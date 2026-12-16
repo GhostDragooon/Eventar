@@ -58,7 +58,7 @@ def test_a_hybrid_retrieval_response_becomes_a_packet_and_survives_json(as_role,
     assert pk.gate.status == "pass" and pk.fusion.method == "rrf" and pk.fusion.k == 60
     assert [h.chunk_id for h in pk.lexical] == list(r["lexical_ranks"]) and [h.rank for h in pk.dense.hits] == [1, 2]
     assert pk.anchors[0].page_start == 2 and pk.anchors[0].source_sha256 == "cd" * 32 and pk.anchors[0].text == r["results"][0]["text"]
-    assert pk.model_versions.model_dump() == r["pipeline_versions"] and pk.transformation.applied == []
+    assert pk.dense.embedding_version == "mock/hash-1024@1" and pk.model_versions.model_dump() == r["pipeline_versions"] and pk.transformation.applied == []
     assert S.RetrievalPacket.model_validate_json(pk.model_dump_json()) == pk
 
 
