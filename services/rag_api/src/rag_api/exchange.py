@@ -22,7 +22,6 @@ def packet_from_retrieve(query: str, response: dict, transformation: S.Transform
     """`response` is a /retrieve body in evaluation mode (it carries the ranks of every leg)."""
     ranked = lambda ranks: [S.RankedChunk(chunk_id=c, rank=r) for c, r in sorted(ranks.items(), key=lambda kv: kv[1])]
     v = response["pipeline_versions"]
-    dense = response["vector_ranks"]
     anchors = [S.SourceAnchor(
         chunk_id=r["chunk_id"], document_version_id=r["document_version_id"], source_sha256=r["source_sha256"], source_title=r["source_title"],
         declared_version=r["declared_version"], page_start=r["source_location"]["page_start"], page_end=r["source_location"]["page_end"],
@@ -31,7 +30,7 @@ def packet_from_retrieve(query: str, response: dict, transformation: S.Transform
         query_id=response["query_id"], query=query,
         transformation=transformation or S.Transformation(rules_version=None, original=query, transformed=query, applied=[]),
         lexical=ranked(response["lexical_ranks"]),
-        dense=S.Dense(embedding_index=v["embedding_index"], embedding_version=None, hits=ranked(dense)),
+        dense=S.Dense(embedding_index=v["embedding_index"], hits=ranked(response["vector_ranks"])),
         fusion=S.Fusion(method="rrf" if v["embedding_index"] else "none", k=K if v["embedding_index"] else None, hits=ranked(response["fused_ranks"])),
         reranking=S.Reranking(model=v["reranker"], hits=[]), anchors=anchors, model_versions=S.ModelVersions(**v),
         gate=S.GateStatus(status=response["status"], reasons=response["gate_reason_codes"]))

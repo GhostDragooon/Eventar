@@ -33,7 +33,6 @@ class RankedChunk(Strict):
 
 class Dense(Strict):
     embedding_index: str | None  # None: lexical-only path, no dense results
-    embedding_version: str | None
     hits: list[RankedChunk]
 
 
@@ -108,7 +107,6 @@ class SourceSpan(Strict):
     location: str  # page or section label, as the source carries it
     quote_start: int = Field(ge=0)
     quote_end: int = Field(gt=0)
-    quote: str | None = None  # the stretch itself, when the caller has it
 
     @model_validator(mode="after")
     def _ordered(self):
