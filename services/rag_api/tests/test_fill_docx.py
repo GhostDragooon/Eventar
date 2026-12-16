@@ -7,7 +7,7 @@ import pytest
 
 etree = pytest.importorskip("lxml.etree")
 
-from rag_api.forms.fill_docx import NS, fill, hours
+from rag_api.forms.fill_docx import NS, fill, hours, integrity
 
 REPO = Path(__file__).resolve().parents[3]
 W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
@@ -57,18 +57,8 @@ def texts(data: bytes) -> list[str]:
     return ["".join(p.itertext()) for p in root.iter(f"{{{NS['w']}}}p")]
 
 
-def same_outside(a, b, allowed) -> bool:
-    if a in allowed:
-        return True
-    ok = a.tag == b.tag and dict(a.attrib) == dict(b.attrib) and (a.text or "") == (b.text or "") and len(a) == len(b)
-    return ok and all(same_outside(x, y, allowed) for x, y in zip(a, b, strict=True))
-
-
 def changed_only_in_fields(before: bytes, after: bytes, contract: dict) -> bool:
-    part = contract["xml_part"]
-    a, b = (etree.fromstring(zipfile.ZipFile(io.BytesIO(x)).read(part)) for x in (before, after))
-    allowed = {n for f in contract["fields"] for n in a.xpath(f["xpath"], namespaces=NS)}
-    return same_outside(a, b, allowed)
+    return integrity(before, after, contract)["changed_only_in_fields"]
 
 
 def test_every_kind_is_written_in_place_and_nothing_else_changes():
@@ -79,7 +69,7 @@ def test_every_kind_is_written_in_place_and_nothing_else_changes():
     syms = etree.fromstring(zipfile.ZipFile(io.BytesIO(out)).read("word/document.xml")).findall(".//w:sym", NS)
     assert [s.get(f"{{{NS['w']}}}char") for s in syms] == ["F0A3", "F052"]
     assert {f["field"] for f in rep["filled"]} == {"T1", "L1", "TEL", "MODE", "N1", "N2"}
-    assert {f["field"]: f["reason"] for f in rep["flags"]} == {"TK": "tick_style_undecided", "SIG": "organiser_only"}
+    assert {f["field"]: f["reason"] for f in rep["flags"]} == {"TK": "organiser_ticks", "SIG": "organiser_only"}
     assert changed_only_in_fields(master(), out, CONTRACT)
     zin, zout = zipfile.ZipFile(io.BytesIO(master())), zipfile.ZipFile(io.BytesIO(out))
     assert [i.filename for i in zin.infolist()] == [i.filename for i in zout.infolist()]
@@ -94,7 +84,7 @@ def test_a_value_without_dossier_entry_span_or_option_stays_blank_and_is_flagged
     d["mode"] = {"value": "Face", "span": SPAN}
     out, rep = fill(master(), CONTRACT, d)
     assert {f["field"]: f["reason"] for f in rep["flags"]} == {"T1": "dossier_value_missing", "TEL": "no_source_span", "MODE": "value_not_in_options",
-                                                                "TK": "tick_style_undecided", "SIG": "organiser_only"}
+                                                                "TK": "organiser_ticks", "SIG": "organiser_only"}
     assert texts(out)[1] == "" and texts(out)[6] == "Tel:"
 
 

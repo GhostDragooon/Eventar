@@ -34,7 +34,6 @@ parse = [
 ]
 verify = [
     "hypothesis==6.173.2",
-    "scikit-image==0.26.0",
 ]
 
 [tool.uv]

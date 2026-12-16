@@ -16,10 +16,16 @@ The vault log ends at Q56. Q57 (2026-12-11) is also text-only in this repo. Thes
 
 **Qnext+1: pdfplumber 0.11.11 is an ingestion-time table detector and parser.** Decision (Ivan, 2026-12-13): install pinned; it decides which pages count as table pages (lines strategy) and is the second table parser. 1.1 s and 113 MB on the same PDFs.
 
+**Qnext+2: dependency groups `parse` and `verify`.** Decision (Ivan, 2026-12-13): `parse` = docling 2.158.0 + pdfplumber 0.11.11; `verify` = hypothesis 6.173.2 (scikit-image 0.26.0 is removed in verifier step 2; the SSIM visual check was rejected). Both groups are ingestion and test tooling only: they stay out of the default install and out of the Docker image (`uv sync --frozen --no-dev`). The CI job `parse` installs `parse`.
+
+**Qnext+3: Stage 5 item 11 is dropped (Ivan, 2026-12-13).** No definition exists in any plan, handoff or log. It is not carried forward.
+
+**Ruling record (Ivan, 2026-12-13), no Q number needed:** hours fields B14, B24, B34 = end time minus start time, capped at 8.00 per day, no break deduction (Guidelines on CME/CPD 2026-2028 s5.2(a)). Tick bullets H01 to H03 are left for the organiser; the fill flag is `organiser_ticks`.
+
 ## External processor register update (guideline §6.7)
 | Service | Purpose | Data | Approval |
 | --- | --- | --- | --- |
-| None. Self-hosted libraries in the offline ingestion worker: Docling 2.158.0 (MIT), pdfplumber 0.11.11 (MIT) | Table detection and cell extraction from digital PDFs | Source PDFs, processed locally; nothing is sent out. Docling reads model weights from the local Hugging Face cache; no network call at parse time (`HF_HUB_OFFLINE=1`) | Ivan ruling 2026-12-13; Decisions Log numbers pending (above) |
+| None. Self-hosted libraries in the offline ingestion worker: Docling 2.158.0 (MIT), pdfplumber 0.11.11 (MIT); test-only: hypothesis 6.173.2 (MPL-2.0), group `verify` | Table detection and cell extraction from digital PDFs | Source PDFs, processed locally; nothing is sent out. Docling reads model weights from the local Hugging Face cache; no network call at parse time (`HF_HUB_OFFLINE=1`) | Ivan ruling 2026-12-13; Decisions Log numbers pending (above) |
 
 Docling weight provenance (all safetensors; no `.py` files in either snapshot; `config.json` has no `auto_map`; `trust_remote_code` not used):
 | Repo | Commit | File | SHA-256 |

@@ -108,6 +108,23 @@ def _write(f: dict, node, value: str, filled_blanks: dict) -> bool:
     return True
 
 
+def integrity(before: bytes, after: bytes, contract: dict) -> dict:
+    """Did the fill touch only what it may? Zip entries other than the filled part byte for byte, and in the filled part only the
+    contracted field nodes."""
+    zb, za = zipfile.ZipFile(io.BytesIO(before)), zipfile.ZipFile(io.BytesIO(after))
+    part = contract["xml_part"]
+
+    def same(a, b, allowed):
+        return a in allowed or (a.tag == b.tag and dict(a.attrib) == dict(b.attrib) and (a.text or "") == (b.text or "") and len(a) == len(b)
+                                and all(same(x, y, allowed) for x, y in zip(a, b, strict=True)))
+
+    a, b = etree.fromstring(zb.read(part)), etree.fromstring(za.read(part))
+    allowed = {n for f in contract["fields"] for n in a.xpath(f["xpath"], namespaces=NS)}
+    return {"parts_identical": all(zb.read(n) == za.read(n) for n in zb.namelist() if n != part and n in za.namelist()),
+            "part_names_identical": [i.filename for i in zb.infolist()] == [i.filename for i in za.infolist()],
+            "changed_only_in_fields": same(a, b, allowed)}
+
+
 def fill(master: bytes, contract: dict, dossier: dict) -> tuple[bytes, dict]:
     """Returns (filled DOCX bytes, report {filled: [...], flags: [...]}). `dossier`: key -> {"value", "span"}."""
     zin = zipfile.ZipFile(io.BytesIO(master))
@@ -116,7 +133,7 @@ def fill(master: bytes, contract: dict, dossier: dict) -> tuple[bytes, dict]:
     for f in contract["fields"]:
         value, source, why = _value(f, dossier)
         if why is None and f["kind"] == "tick_bullet":
-            why = "tick_style_undecided"  # how a ticked bullet looks is an open decision; never guess
+            why = "organiser_ticks"  # organiser ticks bullets (Ivan, 2026-12-13); never guess
         if why is None:
             nodes = root.xpath(f["xpath"], namespaces=NS)
             if len(nodes) != 1 or not _write(f, nodes[0], value, filled_blanks):
