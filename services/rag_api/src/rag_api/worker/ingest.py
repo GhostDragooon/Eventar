@@ -32,6 +32,7 @@ from rag_api.chunkers.hierarchical import (
     section_paths,
 )
 from rag_api.parsers.pdf import ParseError, parse_pdf, qc_parse
+from rag_api.parsers.tables import held_regions
 from rag_api.postgrest import PgError, send
 from rag_api.privileged.client import privileged_client
 from rag_api.versions import (
@@ -174,10 +175,15 @@ def process(db: Db, worker_id: str, job_id: str, version_id: str, beat) -> None:
     # 3. Parse.
     checkpoint()
     try:
-        result = parse_pdf(data)
+        exclude, held_warnings = held_regions(data, doc["source_sha256"].removeprefix("\\x"))
+    except ImportError as exc:  # a table page needs both parsers (parse dependency group)
+        raise JobFail("TABLE_PARSER_MISSING", False, type(exc).__name__) from None
+    try:
+        result = parse_pdf(data, exclude)
     except ParseError as exc:
         raise JobFail("PARSE_ERROR", False, type(exc).__name__) from None
     ok, qc_code, quality, qc_warnings = qc_parse(result)
+    qc_warnings = [*held_warnings, *qc_warnings]
     run = db.insert("parse_runs", {
         "document_version_id": version_id, "processing_job_id": job_id, "parser_name": PARSER_NAME,
         "parser_version": pypdf.__version__, "parser_policy_version": PARSER_POLICY_VERSION,

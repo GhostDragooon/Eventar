@@ -101,14 +101,29 @@ def _is_short(text: str) -> bool:
     return len(text.split()) <= 12
 
 
-def _read_lines(data: bytes) -> list[list[_Line]]:
+def _outside(data: bytes, exclude: dict[int, list[list[float]]]) -> dict[int, str]:
+    """Text of the pages that hold a held table, with the table regions cut out (pdfplumber; parse dependency group)."""
+    import pdfplumber
+
+    out = {}
+    with pdfplumber.open(io.BytesIO(data)) as pdf:
+        for p, boxes in exclude.items():
+            page = pdf.pages[p - 1]
+            for box in boxes:
+                page = page.outside_bbox(box)
+            out[p] = page.extract_text() or ""
+    return out
+
+
+def _read_lines(data: bytes, exclude: dict[int, list[list[float]]] | None = None) -> list[list[_Line]]:
     try:
         reader = PdfReader(io.BytesIO(data))
         if reader.is_encrypted:
             raise ParseError("encrypted")
+        cut = _outside(data, exclude) if exclude else {}
         pages: list[list[_Line]] = []
         for p, page in enumerate(reader.pages, start=1):
-            stripped = [s.strip() for s in (page.extract_text() or "").split("\n")]
+            stripped = [s.strip() for s in (cut[p] if p in cut else page.extract_text() or "").split("\n")]
             pages.append([_Line(p, n, s) for n, s in enumerate((s for s in stripped if s), start=1)])
         return pages
     except ParseError:
@@ -171,8 +186,9 @@ def _remove_contents(pages: list[list[_Line]], warnings: list[dict]) -> None:
             pages[p] = [ln for ln in lines if id(ln) in keep]
 
 
-def parse_pdf(data: bytes) -> ParseResult:
-    pages = _read_lines(data)
+def parse_pdf(data: bytes, exclude: dict[int, list[list[float]]] | None = None) -> ParseResult:
+    """`exclude` maps a page to regions (bounding boxes, top-left origin) cut from its text: held tables."""
+    pages = _read_lines(data, exclude)
     warnings: list[dict] = []
     _remove_page_numbers(pages, warnings)
     _remove_running_lines(pages, warnings)

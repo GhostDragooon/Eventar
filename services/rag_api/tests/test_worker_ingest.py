@@ -184,9 +184,9 @@ def test_error_codes(monkeypatch, setup, code, retriable, detail):
     if setup == "hash":
         db.sha = "0" * 64
     if setup == "parse":
-        monkeypatch.setattr(ingest, "parse_pdf", lambda _d: (_ for _ in ()).throw(ParseError("text from the file")))
+        monkeypatch.setattr(ingest, "parse_pdf", lambda _d, *_: (_ for _ in ()).throw(ParseError("text from the file")))
     if setup == "no_text":
-        monkeypatch.setattr(ingest, "parse_pdf", lambda _d: ParseResult([], [], 1, []))
+        monkeypatch.setattr(ingest, "parse_pdf", lambda _d, *_: ParseResult([], [], 1, []))
     if setup == "coverage":
         monkeypatch.setattr(ingest, "coverage", lambda _e, _c, _sha: ([4, 9], []))
     if setup == "chunk_qc":
@@ -210,7 +210,7 @@ def test_error_codes(monkeypatch, setup, code, retriable, detail):
 
 
 def test_qc_failure_records_a_rejected_run_without_elements(monkeypatch):
-    monkeypatch.setattr(ingest, "parse_pdf", lambda _d: ParseResult([], [], 3, [1, 2, 3]))
+    monkeypatch.setattr(ingest, "parse_pdf", lambda _d, *_: ParseResult([], [], 3, [1, 2, 3]))
     monkeypatch.setattr(ingest, "qc_parse", lambda _r: (False, "QC_OCR_REQUIRED", {"page_count": 3}, []))
     db = run(FakeDb(fail_status="qc_failed"))
     assert db.calls[5][2]["status"] == "rejected"
@@ -246,7 +246,7 @@ def test_lost_flag_at_a_checkpoint_stops_without_writes():
 
 
 def test_unrecorded_fail_goes_to_stderr(monkeypatch, capsys):
-    monkeypatch.setattr(ingest, "parse_pdf", lambda _d: (_ for _ in ()).throw(ParseError("x")))
+    monkeypatch.setattr(ingest, "parse_pdf", lambda _d, *_: (_ for _ in ()).throw(ParseError("x")))
     db = FakeDb()
     db.raises["rpc rag_fail_processing_job"] = PgError(None, True)
     run(db)
