@@ -134,6 +134,18 @@ def test_register_unknown_or_ambiguous_body_is_400(as_role, fake, rows, tmp_path
     assert list(tmp_path.iterdir()) == []  # nothing stored for a refused request
 
 
+def test_register_a_docx_records_its_mime_and_parser_policy(as_role, fake):
+    f = fake({"GET /rest/v1/accrediting_bodies": [(200, [{"id": BODY}])],
+              "GET /rest/v1/documents": [(200, [])],
+              "POST /rest/v1/documents": [(201, [{"id": DOC, "family": "body_rule_source", "body_id": BODY}])],
+              "GET /rest/v1/document_versions": [(200, [])],
+              "POST /rest/v1/document_versions": [(201, [{"id": V}])]})
+    assert post_doc({**QUERY, "filename": "Form.docx"}, data=b"PK\x03\x04 body").status_code == 201
+    assert f.bodies("POST /rest/v1/documents")[0]["source_mime"].endswith("wordprocessingml.document")
+    assert f.bodies("POST /rest/v1/document_versions")[0]["parser_policy_version"] == "docx-python-docx-v1"
+    err(post_doc({**QUERY, "filename": "Form.docx"}), 400, "INVALID_FILE")  # a PDF body under a .docx name
+
+
 @pytest.mark.parametrize("data", [b"not a pdf", b"", b"%PDF-" + b"x" * (25 * 1024 * 1024)])
 def test_register_bad_file_is_400(as_role, fake, data):
     fake({})
@@ -141,7 +153,7 @@ def test_register_bad_file_is_400(as_role, fake, data):
 
 
 @pytest.mark.parametrize("change", [
-    {"filename": "guide.docx"}, {"declared_version": "   "}, {"family": "template_form"},
+    {"filename": "guide.txt"}, {"declared_version": "   "}, {"family": "template_form"},
     {"effective_from": "1 March 2026"}, {"body_short_name": None},
 ])
 def test_register_bad_query_is_400(as_role, fake, change):

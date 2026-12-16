@@ -15,7 +15,7 @@ from rag_api.postgrest import PgError, send
 from rag_api.api import MAX_BODY_BYTES, ApiError, Caller, current_caller
 from rag_api.privileged.client import privileged_client
 from rag_api.user_scoped.client import user_client
-from rag_api.versions import CHUNK_VERSION, PARSER_POLICY_VERSION
+from rag_api.versions import CHUNK_VERSION, DOCX_PARSER_POLICY_VERSION, PARSER_POLICY_VERSION
 
 router = APIRouter()
 log = logging.getLogger("rag_api")
@@ -61,6 +61,9 @@ def get_version(client: httpx.Client, version_id: UUID) -> dict:
     return rows[0]
 
 
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
 @router.post("/documents")
 def register_document(
     caller: Annotated[Caller, Depends(writer)],
@@ -74,9 +77,10 @@ def register_document(
 ) -> dict:
     name = Path(filename).name
     version_label = declared_version.strip()
-    if not name.lower().endswith(".pdf") or not version_label:
+    is_docx = name.lower().endswith(".docx")
+    if not (is_docx or name.lower().endswith(".pdf")) or not version_label:
         raise ApiError(400, "INVALID_REQUEST")
-    if len(data) > MAX_BODY_BYTES or not data.startswith(b"%PDF-"):
+    if len(data) > MAX_BODY_BYTES or not data.startswith(b"PK" if is_docx else b"%PDF-"):
         raise ApiError(400, "INVALID_FILE")
     effective = effective_from.isoformat() if effective_from else None
     try:
@@ -103,7 +107,7 @@ def register_document(
             else:
                 doc = send(c, "POST", "/rest/v1/documents", headers=REP, json={
                     "scope_type": "global_authority", "body_id": body_id, "family": family,
-                    "source_filename": name, "source_mime": "application/pdf",
+                    "source_filename": name, "source_mime": DOCX_MIME if is_docx else "application/pdf",
                     "source_sha256": "\\x" + sha, "storage_path": storage_path,
                     "created_by": caller.claims["sub"]})[0]
             versions = send(c, "GET", "/rest/v1/document_versions", params={
@@ -117,7 +121,8 @@ def register_document(
             else:
                 version = send(c, "POST", "/rest/v1/document_versions", headers=REP, json={
                     "document_id": doc["id"], "declared_version": version_label,
-                    "parser_policy_version": PARSER_POLICY_VERSION, "effective_from": effective})[0]
+                    "parser_policy_version": DOCX_PARSER_POLICY_VERSION if is_docx else PARSER_POLICY_VERSION,
+                    "effective_from": effective})[0]
                 response.status_code = 201
     except PgError as exc:
         raise api_error(exc) from None

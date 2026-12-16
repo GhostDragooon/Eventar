@@ -294,11 +294,11 @@ def entry(name, data=b"%PDF-1.4 x", **over):
             "metadata_review": "approved", **over}
 
 
-def test_ingest_corpus_prints_lines_and_skips_docx(tmp_path, monkeypatch, capsys):
-    manifest(tmp_path, monkeypatch, [entry("a.pdf"), entry("f.docx", file_type="docx")], {"a.pdf": b"%PDF-1.4 x"})
+def test_ingest_corpus_prints_a_line_per_file_docx_included(tmp_path, monkeypatch, capsys):
+    manifest(tmp_path, monkeypatch, [entry("a.pdf"), entry("f.docx", b"PK-x", file_type="docx")], {"a.pdf": b"%PDF-1.4 x", "f.docx": b"PK-x"})
     monkeypatch.setattr(ingest_corpus, "ingest_file", lambda client, token, e, data: ("indexed", 12))
     assert ingest_corpus.main([]) == 0
-    assert capsys.readouterr().out.splitlines() == ["a.pdf indexed 12", "f.docx skipped (DOCX until Stage 5)"]
+    assert capsys.readouterr().out.splitlines() == ["a.pdf indexed 12", "f.docx indexed 12"]
 
 
 @pytest.mark.parametrize("files, status, expect", [

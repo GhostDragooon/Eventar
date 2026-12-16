@@ -76,7 +76,7 @@ def call(client: httpx.Client, method: str, path: str, **kwargs) -> dict:
 
 def ingest_file(client: httpx.Client, token: str, entry: dict, data: bytes) -> tuple[str, int]:
     """Returns (job status, child chunk count)."""
-    reg = call(client, "POST", "/documents", content=data, headers={"Content-Type": "application/pdf"}, params={
+    reg = call(client, "POST", "/documents", content=data, headers={"Content-Type": "application/octet-stream"}, params={
         "filename": entry["filename"], "body_short_name": entry["body_short_name"], "family": entry["family"],
         "declared_version": entry["declared_version"] or "unversioned"})
     vid = reg["document_version_id"]
@@ -117,9 +117,6 @@ def main(argv: list[str] | None = None) -> int:
     with httpx.Client(base_url=base, headers={"Authorization": f"Bearer {token}"}, timeout=60.0) as client:
         for entry in json.loads(MANIFEST.read_text()):
             name = entry["filename"]
-            if entry["file_type"] != "pdf":
-                print(f"{name} skipped (DOCX until Stage 5)")
-                continue
             if entry["metadata_review"] != "approved":
                 print(f"{name} not ingested: manifest metadata_review is not approved")
                 failed = True

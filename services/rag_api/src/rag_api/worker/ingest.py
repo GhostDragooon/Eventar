@@ -20,6 +20,7 @@ import time
 import uuid
 from pathlib import Path
 
+import docx
 import pypdf
 
 from rag_api import store
@@ -31,12 +32,15 @@ from rag_api.chunkers.hierarchical import (
     qc_chunks,
     section_paths,
 )
+from rag_api.parsers.docx import parse_docx
 from rag_api.parsers.pdf import ParseError, parse_pdf, qc_parse
 from rag_api.parsers.tables import table_plan
 from rag_api.postgrest import PgError, send
 from rag_api.privileged.client import privileged_client
 from rag_api.versions import (
     CHUNK_VERSION,
+    DOCX_PARSER_NAME,
+    DOCX_PARSER_POLICY_VERSION,
     PARSER_NAME,
     PARSER_POLICY_VERSION,
     WORKER_VERSION,
@@ -174,19 +178,22 @@ def process(db: Db, worker_id: str, job_id: str, version_id: str, beat) -> None:
 
     # 3. Parse.
     checkpoint()
+    is_docx = data[:2] == b"PK"
+    parser_name, parser_version, policy = ((DOCX_PARSER_NAME, docx.__version__, DOCX_PARSER_POLICY_VERSION) if is_docx
+                                           else (PARSER_NAME, pypdf.__version__, PARSER_POLICY_VERSION))
     try:
-        exclude, rows, held_warnings = table_plan(data, doc["source_sha256"].removeprefix("\\x"))
+        exclude, rows, held_warnings = ({}, [], []) if is_docx else table_plan(data, doc["source_sha256"].removeprefix("\\x"))
     except ImportError as exc:  # a table page needs both parsers (parse dependency group)
         raise JobFail("TABLE_PARSER_MISSING", False, type(exc).__name__) from None
     try:
-        result = parse_pdf(data, exclude, rows)
+        result = parse_docx(data) if is_docx else parse_pdf(data, exclude, rows)
     except ParseError as exc:
         raise JobFail("PARSE_ERROR", False, type(exc).__name__) from None
     ok, qc_code, quality, qc_warnings = qc_parse(result)
     qc_warnings = [*held_warnings, *qc_warnings]
     run = db.insert("parse_runs", {
-        "document_version_id": version_id, "processing_job_id": job_id, "parser_name": PARSER_NAME,
-        "parser_version": pypdf.__version__, "parser_policy_version": PARSER_POLICY_VERSION,
+        "document_version_id": version_id, "processing_job_id": job_id, "parser_name": parser_name,
+        "parser_version": parser_version, "parser_policy_version": policy,
         "status": "candidate" if ok else "rejected", "warnings": [*result.warnings, *qc_warnings],
         "quality_results": quality}, returning=True)[0]
     run_id = run["id"]
@@ -202,7 +209,7 @@ def process(db: Db, worker_id: str, job_id: str, version_id: str, beat) -> None:
         "page_start": e.page, "page_end": e.page,
         "location": {"page": e.page, "line_start": e.line_start, "line_end": e.line_end},
         "text": e.text, "content_sha256": sha_bytea(e.text),
-        "parser_name": PARSER_NAME, "parser_version": pypdf.__version__} for i, e in enumerate(result.elements)])
+        "parser_name": parser_name, "parser_version": parser_version} for i, e in enumerate(result.elements)])
     db.patch("parse_runs", {"status": "qc_passed"}, id=f"eq.{run_id}")
     advance("parsed")
     advance("chunking")
