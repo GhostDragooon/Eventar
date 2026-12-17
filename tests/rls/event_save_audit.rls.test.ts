@@ -1,6 +1,6 @@
 // 20261218010000: create_event_with_blocks and update_event_with_blocks end with one audit entry (fields changed + block ids, no values).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { admin, sqlSuperuserQuery } from '../helpers/clients';
+import { admin, sqlSuperuser, sqlSuperuserQuery } from '../helpers/clients';
 import { mustDelete } from '../helpers/mustDelete';
 
 const DEFAULT_ORG = '00000000-0000-0000-0000-000000000001';
@@ -71,5 +71,16 @@ describe.skipIf(!process.env.RLS_TESTS)('event create/edit audit', () => {
     const bad = await admin.rpc('update_event_with_blocks', { event_id_input: d, event_input: input({ submission: { contact_email: 'nope' } }), blocks_input: [block('A', bid)] });
     expect(bad.error?.code).toBe('23514');
     expect((await admin.from('events').select('contact_tel').eq('id', d).single()).data).toEqual({ contact_tel: '2' });
+  }, 30_000);
+
+  it('the shared writer refuses a signed-in caller that is not staff of the event, and a published event', async () => {
+    const id = (await admin.rpc('create_event_with_blocks', { event_input: input(), blocks_input: [block('A')] })).data as string; events.push(id);
+    // authenticated with no staff row (no JWT claims): refused by SQLSTATE, not by a constraint
+    await sqlSuperuser(`do $$ begin set local role authenticated; perform app_private.write_submission_details('${id}', '{"sponsor":"x"}');
+      raise exception 'NOT REFUSED'; exception when sqlstate '42501' then null; end $$`);
+    const pub = (await admin.rpc('create_event_with_blocks', { event_input: input({ status: 'published' }), blocks_input: [block('A')] })).data as string; events.push(pub);
+    await sqlSuperuser(`do $$ begin perform set_config('request.jwt.claim.role', 'service_role', true); perform app_private.write_submission_details('${pub}', '{"sponsor":"x"}');
+      raise exception 'NOT REFUSED'; exception when sqlstate '22023' then null; end $$`);
+    expect((await admin.from('events').select('sponsor').eq('id', id).single()).data).toEqual({ sponsor: null });
   }, 30_000);
 });
