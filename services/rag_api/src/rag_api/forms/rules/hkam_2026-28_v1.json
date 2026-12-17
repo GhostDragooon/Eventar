@@ -1,0 +1,26 @@
+{
+ "rules_version": "hkam-2026-28-v1",
+ "body": "hkam",
+ "valid_from": 2026,
+ "valid_to": 2028,
+ "daily_cap_hours": null,
+ "note": "HKAM sets no daily cap: section 7 leaves the maximum hours for one activity to each College. A College's own rules decide a cap.",
+ "evidence": {
+  "daily_cap_hours": {
+   "source_filename": "HKAM_CME_CPD_Guidelines_2026-28.pdf",
+   "source_sha256": "fe6c07b3c32c48f1a42397087e765bd8066fba1eec089170b2097467333e57be",
+   "page": 6,
+   "start": 1337,
+   "end": 1429,
+   "span_sha256": "4933cfbe8cdb67ba5c48a57b1cc6affc065e859065ce72fe2275f6380d9e6e6c"
+  },
+  "hours_basis": {
+   "source_filename": "HKAM_CME_CPD_Guidelines_2026-28.pdf",
+   "source_sha256": "fe6c07b3c32c48f1a42397087e765bd8066fba1eec089170b2097467333e57be",
+   "page": 3,
+   "start": 1159,
+   "end": 1290,
+   "span_sha256": "d711988311a7178c7a5be461c9a9b075e35a7a734c866d6d15ca1b8799f0fe2f"
+  }
+ }
+}

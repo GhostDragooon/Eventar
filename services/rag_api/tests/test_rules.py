@@ -40,3 +40,9 @@ def test_evidence_that_no_longer_matches_is_reported(tmp_path):
     cfg = rules.load(CONFIGS / "hkcp_2026-2028_v1.json")
     cfg["evidence"]["daily_cap_hours"]["start"] += 1
     assert rules.check_evidence(cfg, CORPUS) == ["daily_cap_hours: span hash differs on page 3"]
+
+
+def test_a_second_body_is_a_config_file_only_and_changes_the_outcome_with_no_code_change():
+    hkcp, hkam = (rules.load(CONFIGS / n) for n in ("hkcp_2026-2028_v1.json", "hkam_2026-28_v1.json"))
+    assert hkam["daily_cap_hours"] is None  # HKAM sets no daily cap; it leaves the maximum to each College
+    assert [hours("09:00", "17:45", c["daily_cap_hours"]) for c in (hkcp, hkam)] == ["8.00", "8.75"]
