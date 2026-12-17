@@ -84,3 +84,19 @@ def test_a_partial_copy_of_a_date_time_or_enum_value_is_refused():
     src = "Start time: 5:45 pm\n"
     d, review = interpret.interpret(src, keys, "s", ask=lambda s, k, sp: ("5:45", 12, "Start time", "5:45 pm"))  # "pm" dropped: 17:45 would be filled as 05:45
     assert d == {} and review == {"start": "quote_not_whole_value"}
+
+
+def test_a_title_stated_inside_the_name_fills_the_title_box_and_leaves_the_bare_name():
+    src = "Contact: Dr. Ann Lee, tel 1\n"
+    contract = {"fields": [
+        {"id": "T", "source_class": "dossier", "provenance": {"source": "event_dossier:contact.title"}, "value_type": "enum", "options": ["Prof.", "Dr."], "label_anchor": "Contact Person", "optional": False},
+        {"id": "N", "source_class": "dossier", "provenance": {"source": "event_dossier:contact.name", "strip_leading_option_of": "event_dossier:contact.title"}, "value_type": "string", "options": None, "label_anchor": "Contact Person", "optional": False}]}
+    keys = interpret.keys_from_contract(contract)
+    ask = lambda s, k, sp: None if k == "contact.title" else ("Dr. Ann Lee", s.index("Dr."), "Contact", "Dr. Ann Lee, tel 1")
+    d, review = interpret.interpret(src, keys, "s.txt", ask=ask)
+    cut = lambda k: src[d[k]["span"]["quote_start"]:d[k]["span"]["quote_end"]]
+    assert (d["contact.title"]["value"], cut("contact.title"), d["contact.name"]["value"], cut("contact.name")) == ("Dr.", "Dr.", "Ann Lee", "Ann Lee") and "contact.title" not in review
+    only = lambda s, k, sp: None if k == "contact.title" else ("Dr.", s.index("Dr."), "Contact", "Dr.")  # nothing left of the name: no split
+    assert "contact.title" not in interpret.interpret(src, keys, "s.txt", ask=only)[0]
+    # "Mr" is not an option of this form: the name stays whole
+    assert interpret.interpret("Contact: Mr Ann\n", keys, "s.txt", ask=lambda s, k, sp: None if k == "contact.title" else ("Mr Ann", 9, "Contact", "Mr Ann"))[0]["contact.name"]["value"] == "Mr Ann"

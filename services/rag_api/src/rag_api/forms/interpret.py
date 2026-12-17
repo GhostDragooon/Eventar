@@ -33,6 +33,8 @@ def keys_from_contract(contract: dict) -> dict[str, dict]:
             t = {"decimal_hours": "time"}.get(f["value_type"], f["value_type"])
             e = keys.setdefault(k, {"type": t if f["source_class"] == "dossier" else "time", "required": False, "enum": f["options"], "label": f["label_anchor"]})
             e["required"] = e["required"] or not f["optional"]
+            if lead := f["provenance"].get("strip_leading_option_of"):  # the form has a separate title box: a leading "Dr." in this value belongs there
+                e["title_key"] = lead.removeprefix("event_dossier:")
     return {k: v for k, v in keys.items() if v["type"] in TYPES}
 
 
@@ -107,6 +109,19 @@ def _names(label: str, key: str, spec: dict) -> bool:
     return bool(words(label) & words(f"{spec['label']} {key}"))
 
 
+def _split_title(source: str, dossier: dict, review: dict, key: str, tk: str, titles: list[str]) -> None:
+    """A name stated as "Dr. Ann Lee" fills the title key "Dr." and the name key "Ann Lee", each with its own span inside the verified quote."""
+    v, sp = dossier[key]["value"], dossier[key]["span"]
+    title = next((t for t in titles if v.startswith(t + " ") and v[len(t):].strip()), None)
+    if title is None:
+        return
+    base = sp["quote_start"] + source[sp["quote_start"]:sp["quote_end"]].index(v)
+    name = v[len(title):].lstrip()
+    dossier[tk] = {"value": title, "span": {**sp, "loc": tk, "quote_start": base, "quote_end": base + len(title)}}
+    dossier[key] = {"value": name, "span": {**sp, "quote_start": base + len(v) - len(name), "quote_end": base + len(v)}}
+    review.pop(tk, None)
+
+
 def interpret(source: str, keys: dict[str, dict], doc: str, ask=_ask) -> tuple[dict, dict]:
     """(dossier {key: {value, span}}, review {key: reason}). Every key left blank for a reason is in `review` (REVIEW_REQUIRED); a key the
     source does not state is in `review` only when the form requires it."""
@@ -129,6 +144,9 @@ def interpret(source: str, keys: dict[str, dict], doc: str, ask=_ask) -> tuple[d
         else:
             dossier[key] = {"value": value, "span": {"doc": doc, "loc": key, "quote_start": start, "quote_end": start + len(quote)}}
             claimed.setdefault((start, start + len(quote)), []).append(key)
+    for key, spec in keys.items():
+        if key in dossier and (tk := spec.get("title_key")) and tk not in dossier:
+            _split_title(source, dossier, review, key, tk, keys[tk]["enum"])
     for twins in (k for k in claimed.values() if len(k) > 1):  # two keys cannot both be stated by the very same words: one of them is a mis-pick, so none is filled
         for key in twins:
             del dossier[key]
