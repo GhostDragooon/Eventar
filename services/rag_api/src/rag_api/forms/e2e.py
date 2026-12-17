@@ -19,7 +19,7 @@ from lxml import etree
 from pypdf import PdfReader
 
 from rag_api.forms import interpret, rules
-from rag_api.forms.fill_docx import CHECKED, NS, fill, integrity
+from rag_api.forms.fill_docx import CHECKED, NS, fill, hours, integrity
 
 REPO = Path(__file__).resolve().parents[5]
 PIN = "LibreOffice 26.8"  # the renderer this check is proven with: `soffice --version` must start with it
@@ -100,9 +100,12 @@ def run(rules_path: Path, source_path: Path, contract_path: Path, form_path: Pat
     contract = json.loads(contract_path.read_text(encoding="utf-8"))
     master, source = form_path.read_bytes(), source_path.read_text(encoding="utf-8")
     checks = {"rule_evidence": rules.check_evidence(cfg, corpus) == [],
-              "form_is_the_contracted_file": hashlib.sha256(master).hexdigest() == contract["form_sha256"]}
+              "form_is_the_contracted_file": hashlib.sha256(master).hexdigest() == contract["form_sha256"],
+              "rules_apply_to_this_form": contract["form"] in cfg["forms"]}
     keys = interpret.keys_from_contract(contract)
     dossier, review = interpret.interpret(source, keys, source_path.name, ask=ask)
+    years = [int(v["value"][:4]) for k, v in dossier.items() if keys[k]["type"] == "date"]
+    checks["dates_within_rule_validity"] = all(cfg["valid_from"] <= y <= cfg["valid_to"] for y in years)
     checks["interpretation_repeatable"] = interpret.interpret(source, keys, source_path.name, ask=ask) == (dossier, review)
     filled, report = fill(master, contract, dossier, cfg["daily_cap_hours"])
     checks["deterministic"] = filled == fill(master, contract, dossier, cfg["daily_cap_hours"])[0]
@@ -121,8 +124,18 @@ def run(rules_path: Path, source_path: Path, contract_path: Path, form_path: Pat
         else:
             short = render_check(report["filled"], kinds, got[0], base[0])
             checks["rendered"] = (not short and got[1] == base[1]) or f"FAILED: lines not shown more often than in the blank form {short}, pages {got[1]} against {base[1]}"
+    sha = lambda b: hashlib.sha256(b).hexdigest()
+    by_id = {f["id"]: f for f in contract["fields"]}
+    capped = {}  # a derived value the rule changed: the uncapped number, so nobody reads 8.00 against a 17:45 end as an error
+    for r in report["filled"]:
+        if r["source_class"] == "rule_derived":
+            raw = hours(*(dossier[k.removeprefix("event_dossier:")]["value"] for k in by_id[r["field"]]["provenance"]["inputs"]), None)
+            if raw != r["value"]:
+                capped[r["field"]] = raw
     result = {"rules_version": cfg["rules_version"], "checks": checks, "notes": notes, "interpretation_model": model_info(),
-              "filled": [{"field": r["field"], "value": r["value"], "source_class": r["source_class"]} for r in report["filled"]],
+              "sha256": {"source": sha(source.encode()), "contract": sha(contract_path.read_bytes()), "form": sha(master), "rules": sha(rules_path.read_bytes())},
+              "filled": [{"field": r["field"], "value": r["value"], "source_class": r["source_class"], "source": r["source"],
+                          **({"capped_from": capped[r["field"]]} if r["field"] in capped else {})} for r in report["filled"]],
               "REVIEW_REQUIRED": {"dossier_keys": review, "form_fields": report["flags"]}}
     result["passed"] = all(v is True for v in checks.values())  # a skipped check is not a pass
     result["filled_file"] = write_outputs(out, filled, result["passed"]).name

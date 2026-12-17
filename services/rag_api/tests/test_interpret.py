@@ -26,16 +26,16 @@ def run(answers):
 
 
 def test_a_verified_copy_becomes_a_value_with_its_exact_span_and_a_typed_time():
-    d, review = run({"title": ("Alpha", at("Alpha"), "Activity"), "organizer": ("Org Ltd", at("Org Ltd"), "Organiser"), "day1.start": ("9:05", at("9:05"), "Day 1 start")})
+    d, review = run({"title": ("Alpha", at("Alpha"), "Activity", "Alpha"), "organizer": ("Org Ltd", at("Org Ltd"), "Organiser", "Org Ltd"), "day1.start": ("9:05", at("9:05"), "Day 1 start", "9:05")})
     assert d["title"]["value"] == "Alpha" and SRC[d["title"]["span"]["quote_start"]:d["title"]["span"]["quote_end"]] == "Alpha"
     assert d["day1.start"]["value"] == "09:05" and review == {}
 
 
 def test_every_way_to_doubt_a_copy_abstains_to_review():
-    d, review = run({"title": ("Beta", -1, "Activity"),  # not in the line it was taken from
-                     "organizer": ("Org Ltd", at("Org Ltd"), "Organiser"),
-                     "day1.start": ("Registration opens at 08:15.", at("Registration"), ""),  # a line with no label naming the item
-                     "notes": ("Registration opens at 08:15.", at("Registration"), "")})
+    d, review = run({"title": ("Beta", -1, "Activity", None),  # not in the line it was taken from
+                     "organizer": ("Org Ltd", at("Org Ltd"), "Organiser", "Org Ltd"),
+                     "day1.start": ("Registration opens at 08:15.", at("Registration"), "", None),  # a line with no label naming the item
+                     "notes": ("Registration opens at 08:15.", at("Registration"), "", None)})
     assert review == {"title": "quote_not_in_source", "day1.start": "label_does_not_name_item", "notes": "label_does_not_name_item"} and set(d) == {"organizer"}
 
 
@@ -44,15 +44,15 @@ def test_a_required_key_the_source_does_not_state_is_review_an_optional_one_is_n
     assert d == {} and review == {"title": "not_stated", "organizer": "not_stated", "day1.start": "not_stated"}
 
 
-def test_the_same_words_for_two_keys_go_to_the_required_key_only():
-    d, review = run({"organizer": ("Org Ltd", at("Org Ltd"), "Organiser"), "co_organizer": ("Org Ltd", at("Org Ltd"), "Organiser")})
-    assert set(d) == {"organizer"} and review["co_organizer"] == "same_words_as_another_key"
+def test_the_same_words_for_two_keys_fill_neither_not_even_the_required_one():
+    d, review = run({"organizer": ("Org Ltd", at("Org Ltd"), "Organiser", "Org Ltd"), "co_organizer": ("Org Ltd", at("Org Ltd"), "Organiser", "Org Ltd")})
+    assert d == {} and review["organizer"] == review["co_organizer"] == "same_words_as_another_key"
 
 
 def test_a_wrong_type_or_an_option_outside_the_list_abstains():
     keys = {"mode": {"type": "enum", "required": True, "enum": ["Online", "Hybrid"], "label": "Mode"}, "day": {"type": "date", "required": True, "enum": None, "label": "Day"}}
     src = "Mode: Blended\nDay: someday\n"
-    d, review = interpret.interpret(src, keys, "s", ask=lambda s, k, sp: {"mode": ("Blended", 6, "Mode"), "day": ("someday", 19, "Day")}[k])
+    d, review = interpret.interpret(src, keys, "s", ask=lambda s, k, sp: {"mode": ("Blended", 6, "Mode", "Blended"), "day": ("someday", 19, "Day", "someday")}[k])
     assert d == {} and review == {"mode": "not_a_valid_enum", "day": "not_a_valid_date"}
 
 
@@ -69,3 +69,18 @@ def test_keys_come_from_the_contract_and_a_tick_is_never_interpreted():
          "provenance": {"inputs": ["event_dossier:day1.start", "event_dossier:day1.end"]}},
         {"source_class": "organiser_only", "value_type": "string", "optional": False, "options": None, "label_anchor": "D", "provenance": {}}]}
     assert set(interpret.keys_from_contract(contract)) == {"title", "day1.start", "day1.end"}
+
+
+def test_a_numbered_key_needs_its_own_number_and_last_word_in_the_label():
+    spec = {"label": "Date(s) and Time"}
+    assert interpret._names("Day 1 start", "day1.start", spec)
+    assert not interpret._names("Day 2 start", "day1.start", spec)  # another day: it used to pass on the word "day"
+    assert not interpret._names("Day 1 end", "day1.start", spec)  # the end of the same day
+    assert not interpret._names("Speaker 2 name", "speaker1.name", {"label": "Speaker"})
+
+
+def test_a_partial_copy_of_a_date_time_or_enum_value_is_refused():
+    keys = {"start": {"type": "time", "required": True, "enum": None, "label": "Start time"}}
+    src = "Start time: 5:45 pm\n"
+    d, review = interpret.interpret(src, keys, "s", ask=lambda s, k, sp: ("5:45", 12, "Start time", "5:45 pm"))  # "pm" dropped: 17:45 would be filled as 05:45
+    assert d == {} and review == {"start": "quote_not_whole_value"}

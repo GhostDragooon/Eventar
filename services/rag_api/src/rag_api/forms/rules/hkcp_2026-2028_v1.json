@@ -11,7 +11,8 @@
    "page": 3,
    "start": 118,
    "end": 165,
-   "span_sha256": "02f91b8440d42d5072dfdb2f5d8531b8453a2fce49a05261ef33c2f9cc7c5fe4"
+   "span_sha256": "02f91b8440d42d5072dfdb2f5d8531b8453a2fce49a05261ef33c2f9cc7c5fe4",
+   "cap_token": "eight"
   },
   "hours_basis": {
    "source_filename": "HKCP_Guidelines_on_CME_CPD_2026-2028.pdf",
@@ -21,5 +22,8 @@
    "end": 116,
    "span_sha256": "5a220aeb1d14020a2761c6386c0344c8d8a468d54efbc766da62a943fb5ae138"
   }
- }
+ },
+ "forms": [
+  "HKCP_CME_Application_Form.docx"
+ ]
 }

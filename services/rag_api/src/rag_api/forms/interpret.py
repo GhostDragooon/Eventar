@@ -56,15 +56,15 @@ def _chat(prompt: str, schema: dict, base: str) -> dict:
     return json.loads(r.json()["message"]["content"])
 
 
-def _ask(source: str, key: str, spec: dict, base: str = OLLAMA) -> tuple[str, int, str | None] | None:
-    """(copied words, their offset in `source`, the label of their line) or None. Two small questions: which line states the item, then which words of that line.
+def _ask(source: str, key: str, spec: dict, base: str = OLLAMA) -> tuple[str, int, str | None, str | None] | None:
+    """(copied words, their offset in `source`, the label of their line, the whole value after the label) or None. Two small questions: which line states the item, then which words of that line.
     The model sees one line for the second question, so it cannot copy from another place. A list (text_lines) is copied from the whole text."""
     name = key.replace(".", " ").replace("_", " ")
     item = f"{spec['label'] + ', ' if spec['label'] else ''}{name} ({HINT[spec['type']].format(enum=', '.join(spec['enum'] or []))})"
     if spec["type"] == "text_lines":
         q = _chat(f"Text:\n{source}\n\nItem: {item}.\nCopy, word for word, the lines that state this item, and nothing else. Answer null if the text does not state it.",
                   {"type": "object", "properties": {"quote": {"type": ["string", "null"]}}, "required": ["quote"], "additionalProperties": False}, base)["quote"]
-        return (q, source.find(q), None) if q else None
+        return (q, source.find(q), None, None) if q else None
     lines = source.split("\n")
     starts = [0]
     for x in lines[:-1]:
@@ -77,7 +77,8 @@ def _ask(source: str, key: str, spec: dict, base: str = OLLAMA) -> tuple[str, in
               "Answer with the value only, copied exactly from the line, without its label. Answer null if the line does not state it.",
               {"type": "object", "properties": {"answer": {"type": ["string", "null"]}}, "required": ["answer"], "additionalProperties": False}, base)["answer"]
     i = lines[n].find(q) if q else -1
-    return (q, starts[n] + i if i >= 0 else -1, lines[n].partition(":")[0] if ":" in lines[n] else "") if q else None
+    label, _, rest = lines[n].partition(":")
+    return (q, starts[n] + i if i >= 0 else -1, label if rest else "", rest.strip() if rest else None) if q else None
 
 
 def _typed(quote: str, spec: dict) -> str | None:
@@ -98,8 +99,11 @@ def _typed(quote: str, spec: dict) -> str | None:
 
 
 def _names(label: str, key: str, spec: dict) -> bool:
-    """Does the label of the chosen line name the item? A word of it shares its first four letters (or all, if shorter) with a word of the item."""
+    """Does the label of the chosen line name the item? A word of it shares its first four letters with a word of the item. A numbered key
+    (day2.start, speaker1.name) also needs the same number and the same last word in the label: "Day 2 start" is not day1.start."""
     words = lambda t: {w[:4] for w in re.findall(r"[a-z]{3,}", t.casefold())}
+    if (nums := re.findall(r"\d+", key)) and (re.findall(r"\d+", label) != nums or key.rpartition(".")[2][:4] not in label.casefold()):
+        return False
     return bool(words(label) & words(f"{spec['label']} {key}"))
 
 
@@ -113,9 +117,11 @@ def interpret(source: str, keys: dict[str, dict], doc: str, ask=_ask) -> tuple[d
             if spec["required"]:
                 review[key] = "not_stated"
             continue
-        quote, start, label = got
+        quote, start, label, rest = got
         if label is not None and not _names(label, key, spec):  # the model picked a line whose label is about something else
             review[key] = "label_does_not_name_item"
+        elif spec["type"] in ("date", "time", "enum") and rest is not None and quote.strip() != rest:  # "5:45" out of "5:45 pm" is a different value
+            review[key] = "quote_not_whole_value"
         elif start < 0 or source[start:start + len(quote)] != quote:
             review[key] = "quote_not_in_source"
         elif (value := _typed(quote, spec)) is None:
@@ -123,10 +129,8 @@ def interpret(source: str, keys: dict[str, dict], doc: str, ask=_ask) -> tuple[d
         else:
             dossier[key] = {"value": value, "span": {"doc": doc, "loc": key, "quote_start": start, "quote_end": start + len(quote)}}
             claimed.setdefault((start, start + len(quote)), []).append(key)
-    for twins in (k for k in claimed.values() if len(k) > 1):  # two keys cannot both be stated by the very same words
-        required = [k for k in twins if keys[k]["required"]]
+    for twins in (k for k in claimed.values() if len(k) > 1):  # two keys cannot both be stated by the very same words: one of them is a mis-pick, so none is filled
         for key in twins:
-            if required != [key]:  # a lone required key keeps the words; the others were most likely mis-picks
-                del dossier[key]
-                review[key] = "same_words_as_another_key"
+            del dossier[key]
+            review[key] = "same_words_as_another_key"
     return dossier, review

@@ -3,36 +3,37 @@
 import hashlib
 import io
 import json
-import shutil
 import zipfile
 from pathlib import Path
 
 import pytest
-from test_fill_docx import CONTRACT, DOSSIER, NS, etree, master
+from test_fill_docx import CONTRACT, DOSSIER, NS, etree, field, master
 
 from rag_api.forms import e2e, rules
 from rag_api.forms.fill_docx import CHECKED, fill
 
-SRC = "Title: Alpha\nTel: 123\nMode: Hybrid\nName: Ann\nPost: Chair\nObjectives\none\ntwo\nthree\n"
-TABLE = {"title": ("Alpha", "Title"), "tel": ("123", "Tel"), "mode": ("Hybrid", "Mode"), "name": ("Ann", "Name"), "post": ("Chair", "Post")}
+SRC = "Day 1 date: 2027-01-15\nTitle: Alpha\nTel: 123\nMode: Hybrid\nName: Ann\nPost: Chair\nObjectives\none\ntwo\nthree\n"
+TABLE = {"day1.date": ("2027-01-15", "Day 1 date"), "title": ("Alpha", "Title"), "tel": ("123", "Tel"), "mode": ("Hybrid", "Mode"), "name": ("Ann", "Name"), "post": ("Chair", "Post")}
 INFO = {"model": "m", "digest": "d", "temperature": 0, "seed": 0}
 
 
 def ask(source, key, spec):
     if key == "obj":
-        return "one\ntwo\nthree", source.index("one"), None
+        return "one\ntwo\nthree", source.index("one"), None, None
     quote, label = TABLE[key]
-    return quote, source.index(quote), label
+    return quote, source.index(quote), label, quote
 
 
 @pytest.fixture
 def job(tmp_path, monkeypatch):
     monkeypatch.setattr(e2e.rules, "check_evidence", lambda cfg, corpus: [])
     (tmp_path / "f.docx").write_bytes(master())
-    contract = {**CONTRACT, "form_sha256": hashlib.sha256(master()).hexdigest(), "fields": [{**f, "label_anchor": ""} for f in CONTRACT["fields"]]}
+    date = field("DT", "w:p[4]", "text_after_label", "day1.date", vtype="date")
+    contract = {**CONTRACT, "form": "mini.docx", "form_sha256": hashlib.sha256(master()).hexdigest(), "fields": [{**f, "label_anchor": ""} for f in [*CONTRACT["fields"], date]]}
     (tmp_path / "c.json").write_text(json.dumps(contract))
     (tmp_path / "s.txt").write_text(SRC)
-    shutil.copy(Path(rules.__file__).with_name("rules") / "hkcp_2026-2028_v1.json", tmp_path / "r.json")
+    cfg = json.loads((Path(rules.__file__).with_name("rules") / "hkcp_2026-2028_v1.json").read_text())
+    (tmp_path / "r.json").write_text(json.dumps({**cfg, "forms": ["mini.docx"]}))
     return {"rules_path": tmp_path / "r.json", "source_path": tmp_path / "s.txt", "contract_path": tmp_path / "c.json", "form_path": tmp_path / "f.docx",
             "corpus": tmp_path, "out": tmp_path / "out", "no_render": True, "ask": ask, "model_info": lambda: INFO}
 
@@ -96,8 +97,25 @@ def test_a_failed_run_leaves_no_filled_docx_and_writes_the_unverified_name(tmp_p
     assert sorted(p.name for p in tmp_path.iterdir()) == ["filled.docx"]
 
 
-def test_a_run_whose_check_failed_writes_the_unverified_file(job):
+def test_a_run_that_did_not_pass_leaves_no_stale_filled_docx(job):
     (job["out"]).mkdir()
     (job["out"] / "filled.docx").write_bytes(b"stale")
-    r = e2e.run(**{**job, "ask": lambda s, k, sp: None if k == "title" else ask(s, k, sp)})  # a required value is absent: still a draft
+    r = e2e.run(**{**job, "ask": lambda s, k, sp: None if k == "title" else ask(s, k, sp)})
     assert r["filled_file"] == "filled.UNVERIFIED.docx" and not (job["out"] / "filled.docx").exists()
+
+
+def test_rules_for_another_body_or_dates_outside_their_years_fail_the_run(job, tmp_path):
+    ok = e2e.run(**job)["checks"]
+    assert ok["rules_apply_to_this_form"] is True and ok["dates_within_rule_validity"] is True
+    cfg = json.loads(job["rules_path"].read_text())
+    (tmp_path / "other.json").write_text(json.dumps({**cfg, "forms": []}))  # another body's rules on this form: its hours would reach the form
+    assert e2e.run(**{**job, "rules_path": tmp_path / "other.json"})["checks"]["rules_apply_to_this_form"] is False
+    (tmp_path / "later.json").write_text(json.dumps({**cfg, "valid_from": 2031, "valid_to": 2033}))  # the source dates fall outside these rules' years
+    assert e2e.run(**{**job, "rules_path": tmp_path / "later.json"})["checks"]["dates_within_rule_validity"] is False
+
+
+def test_the_report_keeps_each_source_span_the_hashes_and_the_uncapped_hours(job):
+    r = e2e.run(**job)
+    rep = json.loads((job["out"] / "report.json").read_text())
+    assert all("source" in f for f in rep["filled"]) and set(rep["sha256"]) == {"source", "contract", "form", "rules"}
+    assert rep["sha256"]["source"] == hashlib.sha256(SRC.encode()).hexdigest() and r["checks"]["interpretation_repeatable"]
