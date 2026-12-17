@@ -24,6 +24,7 @@
  },
  "body_pattern": "\\b(?:(?:[A-Z][\\w&.-]*|and|of|for|the)\\s+){1,6}?(?:Board|Institute|Council|Association|College|Academy|Society|Authority|Commission|Department|Federation)\\b(?:\\s+of\\s+(?:[A-Z][\\w&.-]*\\s*){1,6})?",
  "min_capitalised_words": 2,
+ "lead_words": ["the", "and", "of", "for", "a", "an", "under", "per", "by", "in", "at", "to", "if", "does", "do", "did", "is", "are", "can", "will", "must", "should", "has", "have", "what", "which", "who", "how", "when", "where", "why"],
  "year_pattern": "\\b((?:19|20)\\d{2})(?:\\s*[-–/]\\s*((?:19|20)?\\d{2}))?\\b",
  "key_patterns": [
   "\\b\\d+(?:\\.\\d+)+\\b",

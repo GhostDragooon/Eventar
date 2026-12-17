@@ -106,3 +106,11 @@ def test_the_pinned_cross_encoder_scores_finite_and_orders_a_relevant_passage_fi
         pytest.skip("weights not in the Hugging Face cache (embed fetch)")
     good, bad = model.score("How many points does a fellow need each year?", ["A fellow needs 50 points each year.", "The venue serves coffee at noon."])
     assert math.isfinite(good) and math.isfinite(bad) and good > bad  # finite: the mmap workaround holds
+
+
+def test_a_short_rerank_pool_logs_the_missing_count(as_role, fake, reranked, caplog):  # noqa: F811 - fixtures
+    reranked([3.0])
+    fake(routes(**{CHUNKS: [(200, [{"id": C1, "text_for_embedding": "first"}]), (200, [chunk(), chunk(C2)])]}))
+    with caplog.at_level("WARNING", logger="rag_api"):
+        client.post("/retrieve", json={**REQ, "response_mode": "evaluation"}, headers=AUTH)
+    assert "1 of 2 top candidates have no text_for_embedding" in caplog.text

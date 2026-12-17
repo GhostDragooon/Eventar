@@ -36,6 +36,8 @@ def test_in_scope(query):
     "How many points does the Hong Kong Institute of Certified Public Accountants require?",
     "What changes in the HKCP requirements for the 2029-2031 cycle?",
     "What did HKAM require in 2019?",
+    "Does the Singapore Medical Council accept HKCP points?",  # an alias inside a longer name is another body
+    "What does the Medical Council of Singapore require?",
 ])
 def test_out_of_scope(query):
     assert code(scope.check, query) == "OUT_OF_SCOPE"

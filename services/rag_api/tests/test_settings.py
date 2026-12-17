@@ -4,7 +4,7 @@ import pytest
 
 from rag_api import settings
 
-VARS = ("SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "RAG_ENV")
+VARS = ("SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "RAG_ENV", "RAG_RERANKER", "RAG_RERANK_MIN_SCORE")
 GOOD = {"SUPABASE_URL": "http://127.0.0.1:54321", "SUPABASE_ANON_KEY": "a", "SUPABASE_SERVICE_ROLE_KEY": "s"}
 
 
@@ -50,3 +50,9 @@ def test_https_allowed_in_production(load):
 
 def test_valid_local(load):
     assert load(**GOOD).SUPABASE_URL == "http://127.0.0.1:54321"
+
+
+def test_reranker_without_a_minimum_refuses_to_start(load):
+    with pytest.raises(RuntimeError, match="RAG_RERANKER is set but RAG_RERANK_MIN_SCORE is not"):
+        load(**{**GOOD, "RAG_RERANKER": "minilm"})
+    assert load(**{**GOOD, "RAG_RERANKER": "minilm", "RAG_RERANK_MIN_SCORE": "2.85"}).RAG_RERANK_MIN_SCORE == 2.85

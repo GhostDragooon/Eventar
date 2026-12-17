@@ -20,12 +20,15 @@ def config() -> dict:
 def _named_bodies(query: str, cfg: dict) -> tuple[set[str], bool]:
     """(ids of the corpus bodies the query names, whether it names an organisation outside the corpus)."""
     known = {b for b, v in cfg["bodies"].items() if any(re.search(rf"\b{re.escape(a)}\b", query, re.IGNORECASE) for a in v["aliases"])}
-    aliases = [a.casefold() for v in cfg["bodies"].values() for a in v["aliases"]]
+    aliases = {a.casefold() for v in cfg["bodies"].values() for a in v["aliases"]}
     unknown = False
     for m in re.finditer(cfg["body_pattern"], query):
-        name = m.group()
+        tokens = m.group().split()
+        while tokens and tokens[0].casefold() in cfg["lead_words"]:  # a leading article or question word is not part of the name
+            tokens.pop(0)
+        name = " ".join(tokens)
         words = re.findall(r"\b[A-Z][\w&.-]*", name)[:-1]  # the last capitalised word is the suffix (Board, Council ...)
-        if len(words) >= cfg["min_capitalised_words"] and not any(a in name.casefold() for a in aliases):
+        if len(words) >= cfg["min_capitalised_words"] and name.casefold() not in aliases:  # exact alias, never a substring
             unknown = True
     return known, unknown
 

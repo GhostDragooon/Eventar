@@ -167,6 +167,8 @@ def retrieve(req: RetrieveRequest, caller: Annotated[Caller, Depends(current_cal
                 texts = {str(r["id"]): r["text_for_embedding"] for r in read(send, client, "GET", "/rest/v1/chunks", params={
                     "id": f"in.({','.join(str(c['chunk_id']) for c in top)})", "select": "id,text_for_embedding"}) or []}
                 head = [c for c in top if str(c["chunk_id"]) in texts]
+                if len(head) < len(top):
+                    log.warning("rerank pool short: %d of %d top candidates have no text_for_embedding", len(top) - len(head), len(top))
                 t = time.perf_counter()
                 try:
                     scores = rerankers.get(version).score(req.query, [texts[str(c["chunk_id"])] for c in head])
