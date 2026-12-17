@@ -54,4 +54,22 @@ describe.skipIf(!process.env.RLS_TESTS)('event create/edit audit', () => {
     const id = (await admin.rpc('create_event_with_blocks', { event_input: input({ status: 'published' }), blocks_input: [block('A')] })).data as string; events.push(id);
     expect((await audits(id)).map((x) => x.event_type)).toEqual(['event_created', 'event_published']);
   }, 30_000);
+
+  it('submission details ride the create and the edit, publish cannot lose them, and the audit names only changed columns', async () => {
+    const sub = { delivery_mode: 'hybrid', learning_objectives: ['One', 'Two'], contact_name: 'Casey', contact_tel: '1', contact_email: 'c@x.invalid', attachments: 'none' };
+    const id = (await admin.rpc('create_event_with_blocks', { event_input: input({ status: 'published', submission: sub }), blocks_input: [block('A')] })).data as string; events.push(id);
+    expect(await admin.from('events').select('delivery_mode, learning_objectives, contact_name, attachments').eq('id', id).single())
+      .toMatchObject({ data: { delivery_mode: 'hybrid', learning_objectives: ['One', 'Two'], contact_name: 'Casey', attachments: 'none' } });
+    const a = await audits(id);
+    expect(a[0].payload.fields).toEqual(expect.arrayContaining(['attachments', 'contact_email', 'delivery_mode', 'learning_objectives']));
+    expect(JSON.stringify(a)).not.toContain('c@x.invalid');
+    const d = (await admin.rpc('create_event_with_blocks', { event_input: input({ submission: sub }), blocks_input: [block('A')] })).data as string; events.push(d);
+    const bid = (await admin.from('agenda_blocks').select('id').eq('event_id', d).single()).data!.id as string;
+    const up = await admin.rpc('update_event_with_blocks', { event_id_input: d, event_input: input({ submission: { ...sub, contact_tel: '2' } }), blocks_input: [block('A', bid)] });
+    expect(up.error).toBeNull();
+    expect((await audits(d))[1].payload.fields).toEqual(['contact_tel']);
+    const bad = await admin.rpc('update_event_with_blocks', { event_id_input: d, event_input: input({ submission: { contact_email: 'nope' } }), blocks_input: [block('A', bid)] });
+    expect(bad.error?.code).toBe('23514');
+    expect((await admin.from('events').select('contact_tel').eq('id', d).single()).data).toEqual({ contact_tel: '2' });
+  }, 30_000);
 });
