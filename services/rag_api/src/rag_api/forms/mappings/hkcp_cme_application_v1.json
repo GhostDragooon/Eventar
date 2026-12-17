@@ -9,7 +9,6 @@
   "contact.title": "contact.title", "contact.name": "contact.name", "contact.tel": "contact.tel", "contact.fax": "contact.fax", "contact.email": "contact.email",
   "submitter.name": "submitter.name", "submitter.post_title": "submitter.post", "submitter.organisation": "submitter.organisation"
  },
- "lists": ["learning_objectives"],
  "enums": {"mode": {"online": "Online", "face_to_face": "Face-to-Face", "hybrid": "Hybrid"}},
  "days": {"max": 3, "date": "day{n}.date", "start": "day{n}.start", "end": "day{n}.end", "minutes": "day{n}.minutes"},
  "speakers": {"max": 6, "name": "speaker{n}.name", "qualifications": "speaker{n}.qualifications"},

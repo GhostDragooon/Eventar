@@ -643,7 +643,7 @@
   },
   {
    "id": "E01",
-   "capacity": {"lines": 3},
+   "capacity": {"lines": 2},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[18]/w:tc[2]",
    "kind": "text_after_label",
    "value_type": "text_lines",

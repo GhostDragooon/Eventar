@@ -26,6 +26,8 @@ embed = [
     "torch>=2.6",
 ]
 forms-tools = [
+    "numpy",
+    "pdfplumber==0.11.11",
     "pillow>=13.0.0",
     "pypdfium2>=5.15.2",
 ]

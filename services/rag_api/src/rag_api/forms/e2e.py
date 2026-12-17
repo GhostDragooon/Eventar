@@ -12,13 +12,12 @@ import subprocess
 import sys
 import tempfile
 import zipfile
-from collections import Counter
 from pathlib import Path
 
+import pdfplumber
 from lxml import etree
-from pypdf import PdfReader
 
-from rag_api.forms import event_record, interpret, rules
+from rag_api.forms import event_record, interpret, placement, rules
 from rag_api.forms.fill_docx import (
     CHECKED,
     NS,
@@ -72,16 +71,26 @@ def trace(report: dict, dossier: dict, source: str, keys: dict) -> list[str]:
     return bad
 
 
-def render_check(filled_fields: list[dict], kinds: dict[str, str], filled_text: str, blank_text: str) -> list[str]:
-    """Lines of text values that the filled render does not show MORE often than the blank render, by at least the number of fields
-    that put that line there. Glyph fields and option labels are not evidence."""
-    need = Counter(_flat(line) for r in filled_fields if kinds[r["field"]] != "glyph_choice" for line in r["value"].split("\n") if line.strip())
-    f, b = _flat(filled_text), _flat(blank_text)
-    return [line for line, n in need.items() if f.count(line) < b.count(line) + n]
+def render_problems(contract_path: Path, contract: dict, blank_pdf: bytes, filled_pdf: bytes, filled: list[dict], kinds: dict[str, str], out: Path) -> list[str]:
+    """Why the filled render fails the position check (`placement`), empty when it passes: it is the blank render the cell map was made from, the page count is
+    the blank's, every written value is inside its own cell, and nothing outside the written cells moved."""
+    try:
+        cellmap = json.loads(contract_path.with_name(f"{contract['contract_version']}.cellmap.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return ["no cell map beside the contract: run `python -m rag_api.forms.placement`"]
+    if placement.raster_hash(blank_pdf) != cellmap["blank_raster_sha256"]:
+        return ["the blank render is not the one the cell map was made from (renderer or form changed)"]
+    pages = [len(pdfplumber.open(io.BytesIO(b)).pages) for b in (filled_pdf, blank_pdf)]
+    ids = [r["field"] for r in filled if r["field"] in cellmap["regions"]]
+    rects, shifts, bad, rows = placement.locate(filled_pdf, cellmap, ids)
+    values = {r["field"]: r["value"] for r in filled if kinds[r["field"]] != "glyph_choice" and r["field"] in rects}
+    out.mkdir(parents=True, exist_ok=True)
+    return ([f"pages {pages[0]} against {pages[1]} in the blank form"] if pages[0] != pages[1] else []) + bad + placement.placement_problems(filled_pdf, rects, values) \
+        + placement.diff_problems(blank_pdf, filled_pdf, rects, shifts, rows, out)
 
 
-def render(docx: bytes, workdir: Path) -> tuple[str, int] | None:
-    """(text, page count) of the DOCX rendered to PDF by the pinned LibreOffice, or None when it is not installed."""
+def render(docx: bytes, workdir: Path) -> bytes | None:
+    """The DOCX rendered to PDF by the pinned LibreOffice, or None when it is not installed."""
     soffice = next((c for c in SOFFICE if c and Path(c).is_file()), None)
     if soffice is None:
         return None
@@ -92,8 +101,7 @@ def render(docx: bytes, workdir: Path) -> tuple[str, int] | None:
     src.write_bytes(docx)
     subprocess.run([soffice, "--headless", f"-env:UserInstallation=file://{workdir}/profile", "--convert-to", "pdf", "--outdir", str(workdir), str(src)],
                    check=True, capture_output=True, timeout=300)
-    pages = PdfReader(workdir / "doc.pdf").pages
-    return "\n".join(p.extract_text() for p in pages), len(pages)
+    return (workdir / "doc.pdf").read_bytes()
 
 
 NAMES = ("filled.docx", "filled.INCOMPLETE.docx", "filled.UNVERIFIED.docx")
@@ -171,8 +179,8 @@ def run(rules_path: Path, source_path: Path | None, contract_path: Path, form_pa
         if got is None:
             checks["rendered"] = "FAILED: LibreOffice is not installed"
         else:
-            short = render_check(report["filled"], kinds, got[0], base[0])
-            checks["rendered"] = (not short and got[1] == base[1]) or f"FAILED: lines not shown more often than in the blank form {short}, pages {got[1]} against {base[1]}"
+            bad = render_problems(contract_path, contract, base, got, report["filled"], kinds, out)
+            checks["rendered"] = not bad or f"FAILED: {bad}"
     by_id = {f["id"]: f for f in contract["fields"]}
     capped = {}  # a derived value the rule changed: the uncapped number, so nobody reads 8.00 against a 17:45 end as an error
     for r in report["filled"]:

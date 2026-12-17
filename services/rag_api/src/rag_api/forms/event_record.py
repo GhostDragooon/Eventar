@@ -67,7 +67,7 @@ def retrace(dossier: dict, mapping: dict, source: str | None) -> list[str]:
         if sp.get("provenance") != "extracted_proposal":
             continue
         v = back.get(k, {}).get(d["value"], d["value"])
-        if source is None or sp["quote_end"] > len(source) or not _supports(v.split("\n") if k in mapping.get("lists", ()) else v, source[sp["quote_start"]:sp["quote_end"]]):
+        if source is None or sp["quote_end"] > len(source) or not _supports(v.split("\n") if "\n" in v else v, source[sp["quote_start"]:sp["quote_end"]]):
             bad.append(k)
     return bad
 

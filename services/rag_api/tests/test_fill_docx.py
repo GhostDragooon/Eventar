@@ -126,9 +126,9 @@ def test_a_value_over_the_blank_forms_capacity_stays_blank_and_names_both_counts
     root = etree.fromstring(zipfile.ZipFile(io.BytesIO(master())).read("word/document.xml"))
     obj = next(f for f in contract["fields"] if f["id"] == "L1")
     obj["capacity"] = {"lines": measure_lines(root, obj)}
-    assert obj["capacity"] == {"lines": 3} and measure_lines(root, next(f for f in contract["fields"] if f["id"] == "T1")) == 1
-    for n, ok in ((3, True), (4, False)):
+    assert obj["capacity"] == {"lines": 2} and measure_lines(root, next(f for f in contract["fields"] if f["id"] == "T1")) == 1
+    for n, ok in ((2, True), (3, False)):
         data, report = fill(master(), contract, {**DOSSIER, "obj": {"value": "\n".join("x" * n for _ in range(n)), "span": SPAN}}, "8")
         assert ("L1" in {r["field"] for r in report["filled"]}) is ok
         if not ok:
-            assert [fl["reason"] for fl in report["flags"] if fl["field"] == "L1"] == ["over_capacity: 4 lines, capacity 3"] and "xxxx" not in "".join(texts(data))
+            assert [fl["reason"] for fl in report["flags"] if fl["field"] == "L1"] == ["over_capacity: 3 lines, capacity 2"] and "xxx" not in "".join(texts(data))

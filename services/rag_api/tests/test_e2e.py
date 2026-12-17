@@ -47,16 +47,6 @@ def test_a_run_that_skipped_the_render_has_not_passed_and_exits_2(job):
     assert e2e.exit_code({"checks": {"a": False}, "verified": False}) == 1 and e2e.exit_code({"checks": {"a": True}, "verified": True}) == 0
 
 
-def test_a_value_already_on_the_blank_form_is_not_evidence_of_a_fill():
-    one = [{"field": "A", "value": "Alpha"}]
-    kinds = {"A": "text_in_cell", "G": "glyph_choice"}
-    assert e2e.render_check(one, kinds, "Name Alpha Co", "Name Alpha Co") == ["Alpha"]  # the word was already a label: it used to count as found
-    assert e2e.render_check(one, kinds, "Name Alpha Co Alpha", "Name Alpha Co") == []
-    assert e2e.render_check([{"field": "A", "value": "Alpha\nBeta"}], kinds, "Alpha Alpha", "Alpha") == ["Beta"]  # every line
-    two = [{"field": "A", "value": "09:00"}, {"field": "A", "value": "09:00"}]
-    assert e2e.render_check(two, kinds, "09:00 09:00", "09:00") == ["09:00"]  # two fields need two more
-    assert e2e.render_check([{"field": "G", "value": "Hybrid"}], kinds, "", "") == []  # a glyph choice is never proven by text
-
 
 def test_the_same_source_must_give_the_same_dossier_twice_and_the_run_records_the_model(job):
     r = e2e.run(**job)
@@ -100,8 +90,8 @@ def test_output_name_follows_verified_and_complete_and_no_other_name_stays(tmp_p
 
 
 def test_blank_required_fields_make_the_run_incomplete_not_unverified(job, monkeypatch):
-    monkeypatch.setattr(e2e, "render", lambda data, d: ("", 1))  # LibreOffice is not the subject here
-    monkeypatch.setattr(e2e, "render_check", lambda *a: [])
+    monkeypatch.setattr(e2e, "render", lambda data, d: b"")  # LibreOffice is not the subject here
+    monkeypatch.setattr(e2e, "render_problems", lambda *a: [])
     job["no_render"] = False
     r = e2e.run(**job)  # TK has no dossier value: the engine may fill it, so the run is incomplete; SIG is the organiser's, listed apart
     assert r["verified"] is True and r["blank_required_fields"] == ["TK"] and r["complete"] is False

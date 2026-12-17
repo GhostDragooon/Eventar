@@ -52,9 +52,12 @@ def hours(start: str, end: str, cap: str | None) -> str:
 
 
 def measure_lines(root, f: dict) -> int:
-    """Lines the blank form gives a free-text field: the paragraphs of its cell, else 1. The contract's `capacity.lines` must equal this."""
+    """Lines the blank form gives a free-text field without growing its row: the blank paragraphs after the label for a list of lines, else 1.
+    The contract's `capacity.lines` must equal this. One line more pushes every row below it down."""
     node = root.xpath(f["xpath"], namespaces=NS)[0]
-    return len(node.findall(".//w:p", NS)) if node.tag == _q("tc") else 1
+    if f["value_type"] != "text_lines":
+        return 1
+    return sum(not "".join(p.itertext()).strip() for p in node.findall(".//w:p", NS))
 
 
 def _value(f: dict, dossier: dict, cap: str | None) -> tuple[str | None, dict | None, str | None]:
