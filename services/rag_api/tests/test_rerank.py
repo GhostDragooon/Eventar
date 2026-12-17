@@ -68,7 +68,7 @@ def routes(**over):
     return happy(**{SEARCH: [(200, [cand(C1, rank=0.9), cand(C2, rank=0.5)])], CHUNKS: [(200, texts), (200, both)], **over})
 
 
-def test_reranker_reorders_results_reports_scores_and_records_the_version(as_role, fake, reranked):
+def test_reranker_reorders_results_reports_scores_and_records_the_version(as_role, fake, reranked):  # noqa: F811 - fixtures
     s = reranked([-1.0, 3.0])
     fake(routes())
     out = client.post("/retrieve", json={**REQ, "response_mode": "evaluation"}, headers=AUTH).json()
@@ -78,7 +78,7 @@ def test_reranker_reorders_results_reports_scores_and_records_the_version(as_rol
     assert s.calls == [("journal reading", ["first", "second"])]
 
 
-def test_a_minimum_makes_a_low_top_score_abstain_and_names_the_gate_version(as_role, fake, reranked):
+def test_a_minimum_makes_a_low_top_score_abstain_and_names_the_gate_version(as_role, fake, reranked):  # noqa: F811 - fixtures
     reranked([-1.0, 3.0], minimum=3.5)
     fake(routes())
     out = client.post("/retrieve", json={**REQ, "response_mode": "evaluation"}, headers=AUTH).json()
@@ -86,7 +86,7 @@ def test_a_minimum_makes_a_low_top_score_abstain_and_names_the_gate_version(as_r
     assert out["pipeline_versions"]["gate"] == retrieve.GATE_RERANK_VERSION and out["reranker_scores"] == {C1: -1.0, C2: 3.0}
 
 
-def test_an_unavailable_reranker_is_503_never_an_unranked_answer(as_role, fake, reranked, monkeypatch):
+def test_an_unavailable_reranker_is_503_never_an_unranked_answer(as_role, fake, reranked, monkeypatch):  # noqa: F811 - fixtures
     reranked([0.0, 0.0])
 
     def boom(version):

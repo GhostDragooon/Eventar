@@ -111,7 +111,7 @@ The script always sends `document_families: ["body_rule_source"]` and production
 
 **Hybrid retrieval (Stage 4).** When an embedding index is assigned to the requested families (for your organisation, or for every organisation), the API also searches by meaning and merges the two result lists (reciprocal rank fusion, k = 60). `pipeline_versions.embedding_index` then names the index and `retriever` reads `hybrid-rrf-v1`. With no assignment the search is word-only, as before: `embedding_index` is null and `retriever` reads `fts-v1`. An API that serves an assigned real index must run with the embedding packages, `uv run --group embed …`, after `embed fetch` (section Embedding indexes); otherwise every request for those families answers 503 `EMBEDDER_UNAVAILABLE`, never a silent word-only answer.
 
-`pass` means the words matched an approved, current passage and its text matches its stored hash. It does not mean the passage answers your question: read it. `pipeline_versions.gate` names the gate version. The scope and span checks are on; the reranker confidence minimum is off until `RAG_RERANK_MIN_SCORE` is set.
+`pass` means the words matched an approved, current passage and its text matches its stored hash. It does not mean the passage answers your question: read it. `pipeline_versions.gate` names the gate version. The scope and span checks are always on. Two settings, both off when unset: `RAG_RERANKER=minilm` turns on the local reranker over the fused top 20, and `RAG_RERANK_MIN_SCORE` (a raw reranker logit, for example `2.85`) makes a weaker best passage fail with `LOW_CONFIDENCE`. With the reranker on and no minimum set, the old rank-above-0 check never fires, so nothing abstains on confidence. `pipeline_versions.reranker` shows whether the reranker ran; `pipeline_versions.gate` ends in `rerank-min-score` when a minimum is set.
 
 Request (JSON; unknown fields are refused with 400 `INVALID_REQUEST`):
 - `query`: 1 to 500 characters after trimming, no NUL character. Any word may match (see above).
@@ -129,9 +129,9 @@ Response (HTTP 200): `query_id`, `status` (`pass` or `fail`), `gate_reason_codes
 | `NO_ELIGIBLE_SOURCE` | No passage matched any word (lexical-only path; also for a misspelling), or only unapproved or withdrawn versions matched. | Check the spelling; try other words; check that the version is approved. |
 | `SUPERSEDED_ONLY` | Only superseded versions matched. | Register and ingest the current version. |
 | `CROSS_ORG_CANDIDATE` | Any matching passage, even a weak one, belongs to another organisation's private document. Nothing is returned. Common words make this more likely. | Use rarer words; tell Ivan with the `query_id` if it keeps happening. |
-| `LOW_CONFIDENCE` | Matches had no rank above 0. | Rephrase. |
-| `OUT_OF_SCOPE` | The query names an organisation outside the corpus, or a year no source of the named body covers (`src/rag_api/scope_v1.json`). | Ask about a body and period the corpus holds. |
-| `KEY_NOT_IN_SPAN` | The query states a clause number or a year that none of the top 5 passages contains. | Check the number, or the source may not carry it. |
+| `LOW_CONFIDENCE` | Matches had no rank above 0, or the best reranker score is below `RAG_RERANK_MIN_SCORE`. | Rephrase. If valid questions keep failing, tell Ivan: the minimum may be too high. |
+| `OUT_OF_SCOPE` | The query names an organisation outside the corpus, or a year no source of the named body covers (`src/rag_api/scope_v1.json`). With no body named, a year is checked against every source. The response does not say which name or year was rejected. | Ask about a body and period the corpus holds. Adding a body or year range is a corpus change: tell Ivan. |
+| `KEY_NOT_IN_SPAN` | A clause number or four-digit year in the query appears in none of the top 5 passages. A range such as 2025-26 checks the first year only when written that short. | Drop the number or year to see what the source says. |
 | `MISSING_SOURCE_LOCATION`, `EVIDENCE_REQUIREMENT_UNMET` | A matched passage has no page, or its version has no label. | A data problem: tell Ivan with the `query_id`. |
 | `UNAPPROVED_SOURCE` | A version changed state between the search and the read. | Retry once. |
 | `OCR_REQUIRED` | The matched version is flagged as a scan. | No OCR path yet: tell Ivan. |
