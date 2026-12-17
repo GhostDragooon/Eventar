@@ -29,8 +29,11 @@ def job(tmp_path, monkeypatch):
     monkeypatch.setattr(e2e.rules, "check_evidence", lambda cfg, corpus: [])
     (tmp_path / "f.docx").write_bytes(master())
     date = field("DT", "w:p[4]", "text_after_label", "day1.date", vtype="date")
-    contract = {**CONTRACT, "form": "mini.docx", "form_sha256": hashlib.sha256(master()).hexdigest(), "fields": [{**f, "label_anchor": ""} for f in [*CONTRACT["fields"], date]]}
+    fields = [{**f, "label_anchor": "", "context_xpaths": [], **({"organiser_only": True, "organiser_text": "Signature"} if f["id"] == "SIG" else {})} for f in [*CONTRACT["fields"], date]]
+    contract = {**CONTRACT, "contract_version": "mini_v1", "form": "mini.docx", "form_sha256": hashlib.sha256(master()).hexdigest(), "fields": fields}
     (tmp_path / "c.json").write_text(json.dumps(contract))
+    sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+    (tmp_path / "manifest.json").write_text(json.dumps({"mini_v1": {"contract_sha256": sha(tmp_path / "c.json"), "form_sha256": sha(tmp_path / "f.docx")}}))
     (tmp_path / "s.txt").write_text(SRC)
     cfg = json.loads((Path(rules.__file__).with_name("rules") / "hkcp_2026-2028_v1.json").read_text())
     (tmp_path / "r.json").write_text(json.dumps({**cfg, "forms": ["mini.docx"]}))
@@ -100,9 +103,30 @@ def test_blank_required_fields_make_the_run_incomplete_not_unverified(job, monke
     monkeypatch.setattr(e2e, "render", lambda data, d: ("", 1))  # LibreOffice is not the subject here
     monkeypatch.setattr(e2e, "render_check", lambda *a: [])
     job["no_render"] = False
-    r = e2e.run(**job)  # TK has no dossier value and SIG is organiser-only: both required, both blank
-    assert r["verified"] is True and r["blank_required_fields"] == ["TK", "SIG"] and r["complete"] is False
+    r = e2e.run(**job)  # TK has no dossier value: the engine may fill it, so the run is incomplete; SIG is the organiser's, listed apart
+    assert r["verified"] is True and r["blank_required_fields"] == ["TK"] and r["complete"] is False
+    assert r["for_organiser"] == [{"field": "SIG", "form_text": "Signature", "required": True}] and r["contract_version"] == "mini_v1"
     assert r["filled_file"] == "filled.INCOMPLETE.docx" and not (job["out"] / "filled.docx").exists()
+    c = json.loads(job["contract_path"].read_text())
+    (job["contract_path"].parent / "opt.json").write_text(json.dumps({**c, "fields": [{**f, "optional": True} if f["id"] == "TK" else f for f in c["fields"]]}))
+    full = e2e.run(**{**job, "contract_path": job["contract_path"].parent / "opt.json", "manifest_path": job["contract_path"].with_name("manifest.json")})
+    assert full["blank_required_fields"] == [] and full["complete"] is True and full["for_organiser"][0]["field"] == "SIG"  # an organiser field alone does not make a run incomplete
+
+
+def test_an_organiser_flag_must_quote_the_form_and_agree_with_the_source_class_and_files_must_match_the_manifest(job, tmp_path):
+    ok = e2e.run(**job)["checks"]
+    assert ok["organiser_flags_cite_the_form"] is True and ok["versioned_files_match_manifest"] is True
+    c = json.loads(job["contract_path"].read_text())
+    def bad(mutate):
+        (tmp_path / "m.json").write_text(json.dumps(mutate(c)))
+        return {**job, "contract_path": tmp_path / "m.json", "manifest_path": job["contract_path"].with_name("manifest.json")}
+
+    wrong_text = bad(lambda c: {**c, "fields": [{**f, "organiser_text": "Not on the form"} if f["id"] == "SIG" else f for f in c["fields"]]})
+    assert e2e.run(**wrong_text)["checks"]["organiser_flags_cite_the_form"] is False
+    unflagged = bad(lambda c: {**c, "fields": [{k: v for k, v in f.items() if k != "organiser_only"} for f in c["fields"]]})
+    assert e2e.run(**unflagged)["checks"]["organiser_flags_cite_the_form"] is False  # the source class says organiser, the flag is gone
+    edited = bad(lambda c: {**c, "extra": 1})
+    assert e2e.run(**edited)["checks"]["versioned_files_match_manifest"] is False  # the contract no longer hashes to its manifest entry
 
 
 def test_a_run_that_did_not_pass_leaves_no_stale_filled_docx(job):

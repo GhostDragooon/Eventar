@@ -1,0 +1,1078 @@
+{
+ "contract_version": "hkcp_cme_application_v1",
+ "form": "HKCP_CME_Application_Form.docx",
+ "form_sha256": "f7ab8dc2008aadd009e80ea743fa0d47fc0351b70a0cb68e929dd8e1bb503200",
+ "xml_part": "word/document.xml",
+ "fixed": "every other byte of the file",
+ "fields": [
+  {
+   "id": "A01",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[1]/w:tc[2]",
+   "kind": "text_in_cell",
+   "value_type": "string",
+   "label_anchor": "Name of Activity",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:title"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "A02",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[2]/w:tc[2]",
+   "kind": "text_in_cell",
+   "value_type": "string",
+   "label_anchor": "Name of Organizer",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:organizer"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "A03",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[3]/w:tc[2]",
+   "kind": "text_in_cell",
+   "value_type": "string",
+   "label_anchor": "Co-organizer",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:co_organizer"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "A04",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[4]/w:tc[2]",
+   "kind": "text_in_cell",
+   "value_type": "string",
+   "label_anchor": "Sponsor",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:sponsors"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "B11",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[6]/w:tc[2]",
+   "kind": "text_after_label",
+   "value_type": "date",
+   "label_anchor": "Day 1",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:day1.date"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[5]/w:tc[2]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "B12",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[6]/w:tc[3]",
+   "kind": "text_in_cell",
+   "value_type": "time",
+   "label_anchor": "Date(s) and Time",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:day1.start"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[5]/w:tc[3]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "B13",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[6]/w:tc[5]",
+   "kind": "text_in_cell",
+   "value_type": "time",
+   "label_anchor": "Date(s) and Time",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:day1.end"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[5]/w:tc[3]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "B14",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[6]/w:tc[6]",
+   "kind": "text_in_cell",
+   "value_type": "decimal_hours",
+   "label_anchor": "Date(s) and Time",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "derived",
+    "source": null,
+    "inputs": [
+     "event_dossier:day1.start",
+     "event_dossier:day1.end"
+    ],
+    "rule_clause": "HKCP Guidelines on CME/CPD 2026-2028, section 5.2(a), p3: one CME/CPD Point per hour of audience participation in an FCAA, at most 8 Points per day and 35 per conference or meeting",
+    "calc": "hours = min((end - start) in hours, 8.0), truncated to two decimals; end must be after start; the cap is applied silently; the report lists the rule clause and the two inputs; the dossier holds no break times, so breaks are not deducted"
+   },
+   "requirement": "form column 'Total CME/CPD Hours'; hours rule: GUIDE section 5.2(a) p3",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[5]/w:tc[4]"
+   ],
+   "blank_index": null,
+   "source_class": "rule_derived"
+  },
+  {
+   "id": "B21",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[7]/w:tc[2]",
+   "kind": "text_after_label",
+   "value_type": "date",
+   "label_anchor": "Day 2",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:day2.date"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[5]/w:tc[2]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "B22",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[7]/w:tc[3]",
+   "kind": "text_in_cell",
+   "value_type": "time",
+   "label_anchor": "Date(s) and Time",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:day2.start"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[5]/w:tc[3]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "B23",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[7]/w:tc[5]",
+   "kind": "text_in_cell",
+   "value_type": "time",
+   "label_anchor": "Date(s) and Time",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:day2.end"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[5]/w:tc[3]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "B24",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[7]/w:tc[6]",
+   "kind": "text_in_cell",
+   "value_type": "decimal_hours",
+   "label_anchor": "Date(s) and Time",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "derived",
+    "source": null,
+    "inputs": [
+     "event_dossier:day2.start",
+     "event_dossier:day2.end"
+    ],
+    "rule_clause": "HKCP Guidelines on CME/CPD 2026-2028, section 5.2(a), p3: one CME/CPD Point per hour of audience participation in an FCAA, at most 8 Points per day and 35 per conference or meeting",
+    "calc": "hours = min((end - start) in hours, 8.0), truncated to two decimals; end must be after start; the cap is applied silently; the report lists the rule clause and the two inputs; the dossier holds no break times, so breaks are not deducted"
+   },
+   "requirement": "form column 'Total CME/CPD Hours'; hours rule: GUIDE section 5.2(a) p3",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[5]/w:tc[4]"
+   ],
+   "blank_index": null,
+   "source_class": "rule_derived"
+  },
+  {
+   "id": "B31",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[8]/w:tc[2]",
+   "kind": "text_after_label",
+   "value_type": "date",
+   "label_anchor": "Day 3",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:day3.date"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[5]/w:tc[2]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "B32",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[8]/w:tc[3]",
+   "kind": "text_in_cell",
+   "value_type": "time",
+   "label_anchor": "Date(s) and Time",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:day3.start"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[5]/w:tc[3]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "B33",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[8]/w:tc[5]",
+   "kind": "text_in_cell",
+   "value_type": "time",
+   "label_anchor": "Date(s) and Time",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:day3.end"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[5]/w:tc[3]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "B34",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[8]/w:tc[6]",
+   "kind": "text_in_cell",
+   "value_type": "decimal_hours",
+   "label_anchor": "Date(s) and Time",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "derived",
+    "source": null,
+    "inputs": [
+     "event_dossier:day3.start",
+     "event_dossier:day3.end"
+    ],
+    "rule_clause": "HKCP Guidelines on CME/CPD 2026-2028, section 5.2(a), p3: one CME/CPD Point per hour of audience participation in an FCAA, at most 8 Points per day and 35 per conference or meeting",
+    "calc": "hours = min((end - start) in hours, 8.0), truncated to two decimals; end must be after start; the cap is applied silently; the report lists the rule clause and the two inputs; the dossier holds no break times, so breaks are not deducted"
+   },
+   "requirement": "form column 'Total CME/CPD Hours'; hours rule: GUIDE section 5.2(a) p3",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[5]/w:tc[4]"
+   ],
+   "blank_index": null,
+   "source_class": "rule_derived"
+  },
+  {
+   "id": "C01",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[9]/w:tc[2]",
+   "kind": "text_in_cell",
+   "value_type": "string",
+   "label_anchor": "Venue",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:venue"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "C02",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[10]/w:tc[2]",
+   "kind": "glyph_choice",
+   "value_type": "enum",
+   "label_anchor": "Mode of CME delivery",
+   "options": [
+    "Online",
+    "Face-to-Face",
+    "Hybrid"
+   ],
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:mode"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "D11",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[12]/w:tc[2]",
+   "kind": "text_in_cell",
+   "value_type": "string",
+   "label_anchor": "Speaker",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:speaker1.name"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[11]/w:tc[2]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "D12",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[12]/w:tc[3]",
+   "kind": "text_in_cell",
+   "value_type": "string",
+   "label_anchor": "Speaker",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:speaker1.qualifications"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[11]/w:tc[3]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "D21",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[13]/w:tc[2]",
+   "kind": "text_in_cell",
+   "value_type": "string",
+   "label_anchor": "Speaker",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:speaker2.name"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[11]/w:tc[2]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "D22",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[13]/w:tc[3]",
+   "kind": "text_in_cell",
+   "value_type": "string",
+   "label_anchor": "Speaker",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:speaker2.qualifications"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[11]/w:tc[3]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "D31",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[14]/w:tc[2]",
+   "kind": "text_in_cell",
+   "value_type": "string",
+   "label_anchor": "Speaker",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:speaker3.name"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[11]/w:tc[2]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "D32",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[14]/w:tc[3]",
+   "kind": "text_in_cell",
+   "value_type": "string",
+   "label_anchor": "Speaker",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:speaker3.qualifications"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[11]/w:tc[3]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "D41",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[15]/w:tc[2]",
+   "kind": "text_in_cell",
+   "value_type": "string",
+   "label_anchor": "Speaker",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:speaker4.name"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[11]/w:tc[2]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "D42",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[15]/w:tc[3]",
+   "kind": "text_in_cell",
+   "value_type": "string",
+   "label_anchor": "Speaker",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:speaker4.qualifications"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[11]/w:tc[3]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "D51",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[16]/w:tc[2]",
+   "kind": "text_in_cell",
+   "value_type": "string",
+   "label_anchor": "Speaker",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:speaker5.name"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[11]/w:tc[2]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "D52",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[16]/w:tc[3]",
+   "kind": "text_in_cell",
+   "value_type": "string",
+   "label_anchor": "Speaker",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:speaker5.qualifications"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[11]/w:tc[3]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "D61",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[17]/w:tc[2]",
+   "kind": "text_in_cell",
+   "value_type": "string",
+   "label_anchor": "Speaker",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:speaker6.name"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[11]/w:tc[2]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "D62",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[17]/w:tc[3]",
+   "kind": "text_in_cell",
+   "value_type": "string",
+   "label_anchor": "Speaker",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:speaker6.qualifications"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:tbl[2]/w:tr[11]/w:tc[3]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "E01",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[18]/w:tc[2]",
+   "kind": "text_after_label",
+   "value_type": "text_lines",
+   "label_anchor": "Learning Objective",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:learning_objectives"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "F01",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[19]/w:tc[2]",
+   "kind": "glyph_choice",
+   "value_type": "enum",
+   "label_anchor": "Contact Person",
+   "options": [
+    "Prof.",
+    "Dr.",
+    "Mr.",
+    "Mrs",
+    "Ms."
+   ],
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:contact.title"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "F02",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[19]/w:tc[2]",
+   "kind": "text_after_label",
+   "value_type": "string",
+   "label_anchor": "Contact Person",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:contact.name",
+    "strip_leading_option_of": "event_dossier:contact.title"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "F03",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[20]/w:tc[2]",
+   "kind": "text_after_label",
+   "value_type": "string",
+   "label_anchor": "Tel",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:contact.tel"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "F04",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[20]/w:tc[3]",
+   "kind": "text_after_label",
+   "value_type": "string",
+   "label_anchor": "Fax",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:contact.fax"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "F05",
+   "xpath": "/w:document/w:body/w:tbl[2]/w:tr[20]/w:tc[4]",
+   "kind": "text_after_label",
+   "value_type": "string",
+   "label_anchor": "Email",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:contact.email"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "G01",
+   "xpath": "/w:document/w:body/w:p[12]",
+   "kind": "tick_bullet",
+   "value_type": "bool",
+   "label_anchor": "",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "organiser_only",
+    "source": null
+   },
+   "requirement": "declaration by the organiser: a person attests, the system never ticks",
+   "context_xpaths": [
+    "/w:document/w:body/w:p[10]"
+   ],
+   "blank_index": null,
+   "source_class": "organiser_only",
+   "organiser_only": true,
+   "organiser_text": "Declarations (please tick)"
+  },
+  {
+   "id": "G02",
+   "xpath": "/w:document/w:body/w:p[13]",
+   "kind": "tick_bullet",
+   "value_type": "bool",
+   "label_anchor": "",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "organiser_only",
+    "source": null
+   },
+   "requirement": "declaration by the organiser: a person attests, the system never ticks",
+   "context_xpaths": [
+    "/w:document/w:body/w:p[10]"
+   ],
+   "blank_index": null,
+   "source_class": "organiser_only",
+   "organiser_only": true,
+   "organiser_text": "Declarations (please tick)"
+  },
+  {
+   "id": "G03",
+   "xpath": "/w:document/w:body/w:p[14]",
+   "kind": "tick_bullet",
+   "value_type": "bool",
+   "label_anchor": "",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "organiser_only",
+    "source": null
+   },
+   "requirement": "declaration by the organiser: a person attests, the system never ticks",
+   "context_xpaths": [
+    "/w:document/w:body/w:p[10]"
+   ],
+   "blank_index": null,
+   "source_class": "organiser_only",
+   "organiser_only": true,
+   "organiser_text": "Declarations (please tick)"
+  },
+  {
+   "id": "G04",
+   "xpath": "/w:document/w:body/w:p[17]",
+   "kind": "tick_bullet",
+   "value_type": "bool",
+   "label_anchor": "I have already read",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "organiser_only",
+    "source": null
+   },
+   "requirement": "acknowledgement by the organiser",
+   "context_xpaths": [
+    "/w:document/w:body/w:p[10]"
+   ],
+   "blank_index": null,
+   "source_class": "organiser_only",
+   "organiser_only": true,
+   "organiser_text": "I have already read"
+  },
+  {
+   "id": "G05",
+   "xpath": "/w:document/w:body/w:p[16]",
+   "kind": "replace_blank",
+   "value_type": "text_lines",
+   "label_anchor": "____",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "organiser_only",
+    "source": null
+   },
+   "requirement": "free-text explanation by the organiser",
+   "context_xpaths": [
+    "/w:document/w:body/w:p[15]"
+   ],
+   "blank_index": null,
+   "source_class": "organiser_only",
+   "organiser_only": true,
+   "organiser_text": "Supplementary information where applicable"
+  },
+  {
+   "id": "H01",
+   "xpath": "/w:document/w:body/w:p[21]",
+   "kind": "tick_bullet",
+   "value_type": "bool",
+   "label_anchor": "Activity programme",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:attachment.programme"
+   },
+   "requirement": "ticked only when the dossier holds that attachment",
+   "context_xpaths": [
+    "/w:document/w:body/w:p[19]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "H02",
+   "xpath": "/w:document/w:body/w:p[22]",
+   "kind": "tick_bullet",
+   "value_type": "bool",
+   "label_anchor": "Abstracts",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:attachment.abstracts"
+   },
+   "requirement": "ticked only when the dossier holds that attachment",
+   "context_xpaths": [
+    "/w:document/w:body/w:p[19]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "H03",
+   "xpath": "/w:document/w:body/w:p[23]",
+   "kind": "tick_bullet",
+   "value_type": "bool",
+   "label_anchor": "Others",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:attachment.other_flag"
+   },
+   "requirement": "ticked only when the dossier holds that attachment",
+   "context_xpaths": [
+    "/w:document/w:body/w:p[19]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "H04",
+   "xpath": "/w:document/w:body/w:p[23]",
+   "kind": "replace_blank",
+   "value_type": "string",
+   "label_anchor": "Others (please specify)",
+   "options": null,
+   "optional": true,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:attachment.other_name"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:p[19]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "I01",
+   "xpath": "/w:document/w:body/w:p[27]",
+   "kind": "replace_blank",
+   "value_type": "string",
+   "label_anchor": "Post Title",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:submitter.name"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:p[25]"
+   ],
+   "blank_index": 0,
+   "source_class": "dossier"
+  },
+  {
+   "id": "I02",
+   "xpath": "/w:document/w:body/w:p[27]",
+   "kind": "replace_blank",
+   "value_type": "string",
+   "label_anchor": "Post Title",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:submitter.post_title"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:p[25]"
+   ],
+   "blank_index": 1,
+   "source_class": "dossier"
+  },
+  {
+   "id": "I03",
+   "xpath": "/w:document/w:body/w:p[29]",
+   "kind": "replace_blank",
+   "value_type": "string",
+   "label_anchor": "Name of Organization",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "verbatim_span",
+    "source": "event_dossier:submitter.organisation"
+   },
+   "requirement": "form label (own location); content rule not yet located in the guideline files",
+   "context_xpaths": [
+    "/w:document/w:body/w:p[25]"
+   ],
+   "blank_index": null,
+   "source_class": "dossier"
+  },
+  {
+   "id": "J01",
+   "xpath": "/w:document/w:body/w:p[31]",
+   "kind": "replace_blank",
+   "value_type": "string",
+   "label_anchor": "Signature",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "organiser_only",
+    "source": null
+   },
+   "requirement": "signature of a person; never filled",
+   "context_xpaths": [
+    "/w:document/w:body/w:p[25]"
+   ],
+   "blank_index": 0,
+   "source_class": "organiser_only",
+   "organiser_only": true,
+   "organiser_text": "Signature"
+  },
+  {
+   "id": "J02",
+   "xpath": "/w:document/w:body/w:p[31]",
+   "kind": "replace_blank",
+   "value_type": "date",
+   "label_anchor": "Signature",
+   "options": null,
+   "optional": false,
+   "provenance": {
+    "rule": "organiser_only",
+    "source": null
+   },
+   "requirement": "dated at signing; never filled",
+   "context_xpaths": [
+    "/w:document/w:body/w:p[25]"
+   ],
+   "blank_index": 1,
+   "source_class": "organiser_only",
+   "organiser_only": true,
+   "organiser_text": "Date"
+  }
+ ],
+ "case_map": {
+  "v1-0083": [
+   "A01"
+  ],
+  "v1-0084": [
+   "A02"
+  ],
+  "v1-0085": [
+   "A03"
+  ],
+  "v1-0086": [
+   "A04"
+  ],
+  "v1-0087": [
+   "B11",
+   "B12",
+   "B13",
+   "B21",
+   "B22",
+   "B23",
+   "B31",
+   "B32",
+   "B33"
+  ],
+  "v1-0088": [
+   "B14",
+   "B24",
+   "B34"
+  ],
+  "v1-0089": [
+   "C01"
+  ],
+  "v1-0090": [
+   "C02"
+  ],
+  "v1-0091": [
+   "D11",
+   "D12",
+   "D21",
+   "D22",
+   "D31",
+   "D32",
+   "D41",
+   "D42",
+   "D51",
+   "D52",
+   "D61",
+   "D62"
+  ],
+  "v1-0092": [
+   "D12",
+   "D22",
+   "D32",
+   "D42",
+   "D52",
+   "D62"
+  ],
+  "v1-0093": [
+   "E01"
+  ],
+  "v1-0094": [
+   "F01",
+   "F02",
+   "F03",
+   "F04",
+   "F05"
+  ],
+  "v1-0095": [
+   "G01",
+   "G02",
+   "G03",
+   "G04"
+  ],
+  "v1-0096": [
+   "H01",
+   "H02",
+   "H03",
+   "H04"
+  ],
+  "v1-0097": [
+   "I01",
+   "I02",
+   "I03"
+  ],
+  "v1-0098": [
+   "I03"
+  ],
+  "v1-0099": [
+   "J01"
+  ],
+  "v1-0100": [
+   "I02"
+  ],
+  "v1-0101": [
+   "H02"
+  ],
+  "v1-0102": [
+   "G05"
+  ]
+ }
+}

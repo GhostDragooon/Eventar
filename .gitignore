@@ -64,3 +64,4 @@ services/rag_api/.venv/
 __pycache__/
 .pytest_cache/
 *.pyc
+/services/rag_api/forms-private/

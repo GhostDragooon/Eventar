@@ -1,5 +1,5 @@
 """End-to-end official-form fill for one body (Gate 3), run offline: rule config, source text, local interpretation, fill of the
-ORIGINAL DOCX, checks, render. `python -m rag_api.forms.e2e --rules <rules.json> --source <text>`. Exit 0 only when every check passed (`verified`); `complete` says no required field is blank.
+ORIGINAL DOCX, checks, render. `python -m rag_api.forms.e2e --rules <rules.json> --source <text>`. Exit 0 only when every check passed (`verified`); `complete` says no required field the engine may fill is blank; `for_organiser` lists the fields only a person may complete.
 A key the run could not state with a verified span is REVIEW_REQUIRED and its form field stays blank; the organiser decides."""
 
 import argparse
@@ -22,6 +22,8 @@ from rag_api.forms import interpret, rules
 from rag_api.forms.fill_docx import CHECKED, NS, fill, hours, integrity
 
 REPO = Path(__file__).resolve().parents[5]
+SERVICE = Path(__file__).resolve().parents[3]
+CONTRACTS = Path(__file__).with_name("contracts")  # versioned contracts and their manifest; the form itself is the regulator's file and stays out of the public repo
 PIN = "LibreOffice 26.8"  # the renderer this check is proven with: `soffice --version` must start with it
 SOFFICE = [shutil.which("soffice") or "", "/Applications/LibreOffice.app/Contents/MacOS/soffice"]
 _flat = lambda t: re.sub(r"\s+", "", t)
@@ -88,6 +90,15 @@ def render(docx: bytes, workdir: Path) -> tuple[str, int] | None:
 NAMES = ("filled.docx", "filled.INCOMPLETE.docx", "filled.UNVERIFIED.docx")
 
 
+def organiser_citations_missing(master: bytes, contract: dict) -> list[str]:
+    """Every field flagged organiser_only quotes form text found in its own paragraph or a context paragraph, and the flag agrees with its source class."""
+    root = etree.fromstring(zipfile.ZipFile(io.BytesIO(master)).read(contract["xml_part"]))
+    text = lambda xp: _flat("".join(n.xpath("string(.)") for n in root.xpath(xp, namespaces=NS)))
+    return [f["id"] for f in contract["fields"]
+            if f.get("organiser_only", False) != (f["source_class"] == "organiser_only")
+            or f.get("organiser_only") and (not f.get("organiser_text") or _flat(f["organiser_text"]) not in "".join(text(x) for x in [f["xpath"], *f["context_xpaths"]]))]
+
+
 def write_outputs(out: Path, filled: bytes, verified: bool, complete: bool) -> Path:
     """filled.docx only when verified and complete; filled.INCOMPLETE.docx when verified with a required field blank; else filled.UNVERIFIED.docx. No other name from an earlier run stays behind."""
     out.mkdir(parents=True, exist_ok=True)
@@ -100,11 +111,15 @@ def write_outputs(out: Path, filled: bytes, verified: bool, complete: bool) -> P
 
 
 def run(rules_path: Path, source_path: Path, contract_path: Path, form_path: Path, corpus: Path, out: Path, no_render: bool = False,
-        ask=interpret._ask, model_info=interpret.model_info) -> dict:
+        ask=interpret._ask, model_info=interpret.model_info, manifest_path: Path | None = None) -> dict:
     cfg = rules.load(rules_path)
     contract = json.loads(contract_path.read_text(encoding="utf-8"))
     master, source = form_path.read_bytes(), source_path.read_text(encoding="utf-8")
+    manifest = json.loads((manifest_path or contract_path.with_name("manifest.json")).read_text(encoding="utf-8")).get(contract["contract_version"], {})
+    sha = lambda b: hashlib.sha256(b).hexdigest()
     checks = {"rule_evidence": rules.check_evidence(cfg, corpus) == [],
+              "versioned_files_match_manifest": (manifest.get("contract_sha256"), manifest.get("form_sha256")) == (sha(contract_path.read_bytes()), sha(master)),
+              "organiser_flags_cite_the_form": organiser_citations_missing(master, contract) == [],
               "form_is_the_contracted_file": hashlib.sha256(master).hexdigest() == contract["form_sha256"],
               "rules_apply_to_this_form": contract["form"] in cfg["forms"]}
     keys = interpret.keys_from_contract(contract)
@@ -129,7 +144,6 @@ def run(rules_path: Path, source_path: Path, contract_path: Path, form_path: Pat
         else:
             short = render_check(report["filled"], kinds, got[0], base[0])
             checks["rendered"] = (not short and got[1] == base[1]) or f"FAILED: lines not shown more often than in the blank form {short}, pages {got[1]} against {base[1]}"
-    sha = lambda b: hashlib.sha256(b).hexdigest()
     by_id = {f["id"]: f for f in contract["fields"]}
     capped = {}  # a derived value the rule changed: the uncapped number, so nobody reads 8.00 against a 17:45 end as an error
     for r in report["filled"]:
@@ -137,14 +151,16 @@ def run(rules_path: Path, source_path: Path, contract_path: Path, form_path: Pat
             raw = hours(*(dossier[k.removeprefix("event_dossier:")]["value"] for k in by_id[r["field"]]["provenance"]["inputs"]), None)
             if raw != r["value"]:
                 capped[r["field"]] = raw
-    result = {"rules_version": cfg["rules_version"], "checks": checks, "notes": notes, "interpretation_model": model_info(),
+    result = {"rules_version": cfg["rules_version"], "contract_version": contract["contract_version"], "checks": checks, "notes": notes, "interpretation_model": model_info(),
               "sha256": {"source": sha(source.encode()), "contract": sha(contract_path.read_bytes()), "form": sha(master), "rules": sha(rules_path.read_bytes())},
               "filled": [{"field": r["field"], "value": r["value"], "source_class": r["source_class"], "source": r["source"],
                           **({"capped_from": capped[r["field"]]} if r["field"] in capped else {})} for r in report["filled"]],
               "REVIEW_REQUIRED": {"dossier_keys": review, "form_fields": report["flags"]}}
     result["verified"] = all(v is True for v in checks.values())  # a skipped check is not a pass
     done = {r["field"] for r in report["filled"]}
-    result["blank_required_fields"] = [f["id"] for f in contract["fields"] if not f["optional"] and f["id"] not in done]
+    open_ = [f for f in contract["fields"] if f["id"] not in done]
+    result["blank_required_fields"] = [f["id"] for f in open_ if not f["optional"] and not f.get("organiser_only")]
+    result["for_organiser"] = [{"field": f["id"], "form_text": f["organiser_text"], "required": not f["optional"]} for f in open_ if f.get("organiser_only")]
     result["complete"] = not result["blank_required_fields"]
     result["filled_file"] = write_outputs(out, filled, result["verified"], result["complete"]).name
     (out / "report.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
@@ -162,13 +178,13 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--rules", dest="rules_path", type=Path, required=True)
     a.add_argument("--source", dest="source_path", type=Path, required=True)
     scratch = REPO / "scratch-demo"
-    a.add_argument("--contract", dest="contract_path", type=Path, default=scratch / "rag-eval-v1" / "contract_hkcp_v1.json")
-    a.add_argument("--form", dest="form_path", type=Path, default=scratch / "rag-corpus" / "HKCP_CME_Application_Form.docx")
+    a.add_argument("--contract", dest="contract_path", type=Path, default=CONTRACTS / "hkcp_cme_application_v1.json")
+    a.add_argument("--form", dest="form_path", type=Path, default=SERVICE / "forms-private" / "hkcp_cme_application_v1" / "HKCP_CME_Application_Form.docx")
     a.add_argument("--corpus", type=Path, default=scratch / "rag-corpus")
     a.add_argument("--out", type=Path, default=scratch / "e2e-out")
     a.add_argument("--no-render", action="store_true", help="skip the render check (exit code 2: not verified)")
     r = run(**vars(a.parse_args(argv)))
-    print(json.dumps({k: r[k] for k in ("rules_version", "checks", "notes", "verified", "complete", "blank_required_fields", "filled_file")}, indent=1))
+    print(json.dumps({k: r[k] for k in ("rules_version", "contract_version", "checks", "notes", "verified", "complete", "blank_required_fields", "for_organiser", "filled_file")}, indent=1))
     print(f"filled {len(r['filled'])} fields; REVIEW_REQUIRED: {len(r['REVIEW_REQUIRED']['dossier_keys'])} dossier keys, {len(r['REVIEW_REQUIRED']['form_fields'])} form fields")
     return exit_code(r)
 
