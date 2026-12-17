@@ -846,6 +846,7 @@
    "value_type": "bool",
    "label_anchor": "Others",
    "options": null,
+   "none_label": "attachment",
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -865,6 +866,7 @@
    "value_type": "string",
    "label_anchor": "Others (please specify)",
    "options": null,
+   "none_label": "attachment",
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",

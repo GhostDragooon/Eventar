@@ -1,7 +1,7 @@
 {
  "hkcp_cme_application_v1": {
   "contract_file": "hkcp_cme_application_v1.json",
-  "contract_sha256": "2ec2d4a7d6e5bebb896092a6b188dc69e6646769835ef04bbfe6e0d4dbcd0210",
+  "contract_sha256": "62cd680f06938225ddaf0b59016784e9ab518e90906abb18d02636b2d1e04ed2",
   "form_file": "HKCP_CME_Application_Form.docx",
   "form_sha256": "f7ab8dc2008aadd009e80ea743fa0d47fc0351b70a0cb68e929dd8e1bb503200"
  }
