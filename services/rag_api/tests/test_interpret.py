@@ -109,7 +109,7 @@ NONE_CONTRACT = {"fields": [{"id": "H01", "none_label": "attachment"}, {"id": "H
 def test_a_source_that_says_the_item_does_not_apply_resolves_it_with_a_span_that_reads_back(line):
     src = f"Title: Alpha\n{line}\nTel: 123\n"
     got = interpret.resolved_none(src, NONE_CONTRACT, "s.txt")
-    assert [g["field"] for g in got] == ["H01", "H02"] and all(src[g["quote_start"]:g["quote_end"]] == g["quote"] == line.strip() for g in got)
+    assert [g["field"] for g in got] == ["H01", "H02"] and all(src[g["quote_start"]:g["quote_end"]] == g["quote"] == line.strip().rstrip(".") for g in got)
 
 
 def test_a_source_silent_or_only_near_the_phrase_resolves_nothing():

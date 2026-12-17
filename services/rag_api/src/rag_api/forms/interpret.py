@@ -128,11 +128,9 @@ def resolved_none(source: str, contract: dict, doc: str) -> list[dict]:
     out = []
     for f in contract["fields"]:
         if lab := f.get("none_label"):
-            m = re.search(rf"(?im)^[ \t]*(?:(?:there (?:are|is) )?no {lab}s?|{lab}s?[ \t]*:[ \t]*(?:none|nil|n/a|not applicable))[ \t]*\.?[ \t]*$", source)
+            m = re.search(rf"(?im)^[ \t]*(?P<q>(?:there (?:are|is) )?no {lab}s?|{lab}s?[ \t]*:[ \t]*(?:none|nil|n/a|not applicable))[ \t]*\.?[ \t]*$", source)
             if m:
-                q = m.group(0)
-                lead = len(q) - len(q.lstrip())
-                out.append({"field": f["id"], "doc": doc, "quote": q.strip(), "quote_start": m.start() + lead, "quote_end": m.start() + lead + len(q.strip())})
+                out.append({"field": f["id"], "doc": doc, "quote": m["q"], "quote_start": m.start("q"), "quote_end": m.end("q")})
     return out
 
 
