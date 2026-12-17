@@ -35,10 +35,17 @@ def read_rows(client, event_id: str) -> dict:
     return {"event": event[0], "blocks": blocks, "occurrences": occurrences, "groups": groups, "audit": audit}
 
 
-def _audit(rows: dict, subject_id: str, field: str | None = None) -> dict | None:
-    """The latest audit entry for the subject (for one field of the submission details, when `field` is given)."""
-    hits = [a for a in rows["audit"] if a["subject_id"] == subject_id and (field is None or field in (a["payload"] or {}).get("fields", [field]))]
-    return {"id": hits[-1]["id"], "chain_seq": hits[-1]["chain_seq"], "event_type": hits[-1]["event_type"]} if hits else None
+NO_AUDIT = "no audit record"  # a row saved before auditing, or one that no RPC audits: said plainly, never null
+
+
+def _audit(rows: dict, row_id: str, field: str | None = None) -> dict | str:
+    """The latest audit entry that names this row: for the event row, one whose `fields` holds `field`; for an agenda block, one whose `block_ids` holds it;
+    otherwise one about that subject."""
+    def names(a):
+        p = a["payload"] or {}
+        return row_id in p.get("block_ids", []) or (a["subject_id"] == row_id and (field in p.get("fields", []) if field else "fields" not in p))
+    hits = [a for a in rows["audit"] if names(a)]
+    return {"id": hits[-1]["id"], "chain_seq": hits[-1]["chain_seq"], "event_type": hits[-1]["event_type"]} if hits else NO_AUDIT
 
 
 def derive(rows: dict, body_id: str, cap: str | None) -> dict:
@@ -46,7 +53,7 @@ def derive(rows: dict, body_id: str, cap: str | None) -> dict:
     ev, review, lineage = rows["event"], {}, {}
 
     def src(path: str, table: str, column: str, row_id: str, field: str | None = None) -> None:
-        lineage.setdefault(path, []).append({"table": table, "column": column, "row_id": row_id, "audit_entry": _audit(rows, row_id, field)})
+        lineage.setdefault(path, []).append({"table": table, "column": column, "row_id": row_id, "audit_entry": _audit(rows, row_id, field or column)})
 
     def scalar(path: str, column: str, required: bool = True) -> dict | None:
         if (v := ev.get(column)) in (None, "", []):
@@ -147,7 +154,7 @@ def _sessions(rows: dict, body_id: str, review: dict, lineage: dict) -> list[dic
             lineage[f"sessions/{n}/{name}"] = [{"table": "agenda_blocks", "column": col, "row_id": b["id"], "audit_entry": _audit(rows, b["id"])}]
         lineage[f"sessions/{n}/cme_eligible"] = [{"table": "event_accreditation_occurrences", "column": "occurrence_id", "row_id": f"{a}:{o}", "audit_entry": _audit(rows, a)}
                                                  for oid in i["inside"] for a, o in eligible[oid][2]] or \
-            [{"table": "agenda_blocks", "column": "kind" if b["kind"] in NON_CME_KINDS else "start_time", "row_id": b["id"], "audit_entry": None}]
+            [{"table": "agenda_blocks", "column": "kind" if b["kind"] in NON_CME_KINDS else "start_time", "row_id": b["id"], "audit_entry": NO_AUDIT}]
         sessions.append(i["session"])
     return sessions
 

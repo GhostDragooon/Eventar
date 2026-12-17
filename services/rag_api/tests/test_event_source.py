@@ -63,6 +63,17 @@ def test_lineage_names_table_column_row_for_every_record_path():
     assert out["lineage"]["sessions/0/start"][0]["row_id"] == "b1"
 
 
+def test_lineage_says_no_audit_record_never_null_and_finds_the_save_entry():
+    r = rows([block(1, T(2), T(4))])
+    out = event_source.derive(r, HKCP, "8")
+    assert out["lineage"]["title"][0]["audit_entry"] == "no audit record" and out["lineage"]["sessions/0/start"][0]["audit_entry"] == "no audit record"
+    r["audit"] = [{"id": "x1", "chain_seq": 1, "event_type": "event_details_updated", "subject_id": EV, "payload": {"fields": ["title"], "block_ids": ["b1"]}}]
+    out = event_source.derive(r, HKCP, "8")
+    assert out["lineage"]["title"][0]["audit_entry"]["id"] == "x1" and out["lineage"]["sessions/0/start"][0]["audit_entry"]["id"] == "x1"
+    assert out["lineage"]["venue"][0]["audit_entry"] == "no audit record"  # this save did not change the venue
+    assert not any(e["audit_entry"] is None for v in out["lineage"].values() for e in v)
+
+
 def test_partial_overlap_overlap_and_midnight_are_named_not_counted():
     parts = [block(1, T(1), T(3)), block(2, T(5), T(7)), block(3, T(6), T(8)), block(4, T(15, 30), T(16, 30))]  # 4 crosses 00:00 HKT
     out = event_source.derive(rows(parts, occurrences=[{"id": "o1", "starts_at": T(2), "ends_at": T(9)}]), HKCP, "8")
