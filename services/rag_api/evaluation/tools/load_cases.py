@@ -18,7 +18,6 @@ from rag_api.gate import eligible, hex_sha
 from rag_api.postgrest import send
 from rag_api.privileged.client import privileged_client
 
-
 MAX_ROWS = 1000  # supabase/config.toml max_rows: a longer answer is cut without an error
 
 
