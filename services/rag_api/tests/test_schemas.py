@@ -75,7 +75,7 @@ def test_lexical_only_and_failed_gate_responses_also_become_packets(as_role, fak
 
 def audit(dossier=None, verified=frozenset(), **kw):
     d = dossier or DOSSIER
-    out, rep = fill(master(), CONTRACT, d)
+    out, rep = fill(master(), CONTRACT, d, "8")
     return exchange.submission_audit(master(), out, CONTRACT, d, rep, dossier_kind="synthetic_test", doc_sha256={SPAN["doc"]: SHA},
                                      verified=verified, **kw), rep
 
@@ -119,7 +119,7 @@ def test_the_real_form_fill_with_the_test_dossier_validates_as_an_audit():
         pytest.skip("scratch-demo files absent")
     contract, dossier = json.loads(contract_file.read_text("utf-8")), json.loads(dossier_file.read_text("utf-8"))
     dossier.pop("_test_data")
-    out, rep = fill(form.read_bytes(), contract, dossier)
+    out, rep = fill(form.read_bytes(), contract, dossier, "8")
     docs = {v["span"]["doc"] for v in dossier.values() if v.get("span")}
     a = exchange.submission_audit(form.read_bytes(), out, contract, dossier, rep, dossier_kind="synthetic_test", doc_sha256={d: SHA for d in docs})
     assert len(a.fields) + len(a.abstentions) == 50 and a.ooxml.changed_only_in_fields and a.ooxml.parts_identical

@@ -1,0 +1,29 @@
+TEST DATA ONLY. Invented text for software tests. Not a real event.
+
+Activity: Test Activity Alpha
+Organiser: Test Organiser Ltd
+Sponsor: Test Sponsor Co
+Venue: Test Venue Hall 1
+Mode of delivery: Hybrid
+
+Programme
+Day 1 date: 2030-01-15
+Day 1 start: 09:00
+Day 1 end: 17:45
+Day 2 date: 16 January 2030
+Day 2 start: 09:00
+Day 2 end: 12:30
+(Registration opens at 08:15 on both days. This is not the session start.)
+
+Speakers
+Speaker 1 name: Test Speaker One
+Speaker 1 qualifications: TEST-QUAL-1
+Speaker 2 name: Test Speaker Two
+
+Learning objectives
+Objective one
+Objective two
+Objective three
+
+Contact: Dr. Test Contact, tel 000-0000, email test@example.invalid
+Submitted by: Test Submitter, Test Post, Test Organisation

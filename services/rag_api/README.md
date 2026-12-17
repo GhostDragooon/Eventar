@@ -256,3 +256,9 @@ Also: `unlink`, `retire` and `withdraw-document` (each needs `--template-id` and
 - **`retire` cannot be undone.** Before it, run `show` and check `source_filename`, `declared_version` and that `map_status` is `approved` (`template map is not approved` means it is a draft or already retired). A map retired by mistake is restored like any retired map: keep its citations from `show` first.
 - **A middle edition that arrives late** (E1 replaced by E3, then E2 appears): (1) `unlink` with E1's id; (2) `register` E2 with `--supersedes <E1 template>`; (3) `register` E3 again with `--supersedes <E2 template>`. Approve nothing until step 3 succeeds. The E2 draft and the extra E3 draft are not for approval.
 - Never register an altered copy of a PDF to get past a refusal.
+
+## Gate 3: official-form fill end to end (offline)
+
+    make e2e-hkcp PY=<python with the service dependencies>
+
+Reads a source text (`tests/data/hkcp_test_dossier_source.txt`, invented), asks the local model (Ollama, `llama3.2:3b`, this machine only) which line states each dossier key and which words of it, checks every copy is verbatim in the source, fills the ORIGINAL DOCX, then checks: rule evidence against the source PDFs, determinism, only contracted fields touched, values read back, values traced to source spans, and a render by the pinned LibreOffice (`PIN` in `forms/e2e.py`). Exit 0 only when all pass. A key it cannot state with a verified span is `REVIEW_REQUIRED` in `report.json` and its field stays blank. The numeric rules (the daily hour cap) live in `src/rag_api/forms/rules/<body>_v1.json`; a second body is a second file. Verification proves provenance and placement, not meaning: the line label must name the item, but read every filled value against its source quote before use.

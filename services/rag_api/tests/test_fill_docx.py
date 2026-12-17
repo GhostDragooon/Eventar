@@ -62,7 +62,7 @@ def changed_only_in_fields(before: bytes, after: bytes, contract: dict) -> bool:
 
 
 def test_every_kind_is_written_in_place_and_nothing_else_changes():
-    out, rep = fill(master(), CONTRACT, DOSSIER)
+    out, rep = fill(master(), CONTRACT, DOSSIER, "8")
     got = texts(out)
     assert got[1] == "Alpha" and got[3:6] == ["one", "two", "three"] and got[6] == "Tel: 123"
     assert got[8] == "Name Ann Post Chair" and got[10] == "Signature ______"
@@ -74,7 +74,7 @@ def test_every_kind_is_written_in_place_and_nothing_else_changes():
     zin, zout = zipfile.ZipFile(io.BytesIO(master())), zipfile.ZipFile(io.BytesIO(out))
     assert [i.filename for i in zin.infolist()] == [i.filename for i in zout.infolist()]
     assert all(zin.read(n) == zout.read(n) for n in zin.namelist() if n != "word/document.xml")
-    assert fill(master(), CONTRACT, DOSSIER)[0] == out  # same inputs, same bytes
+    assert fill(master(), CONTRACT, DOSSIER, "8")[0] == out  # same inputs, same bytes
 
 
 def test_a_value_without_dossier_entry_span_or_option_stays_blank_and_is_flagged():
@@ -82,7 +82,7 @@ def test_a_value_without_dossier_entry_span_or_option_stays_blank_and_is_flagged
     del d["title"]
     d["tel"] = {"value": "123", "span": None}
     d["mode"] = {"value": "Face", "span": SPAN}
-    out, rep = fill(master(), CONTRACT, d)
+    out, rep = fill(master(), CONTRACT, d, "8")
     assert {f["field"]: f["reason"] for f in rep["flags"]} == {"T1": "dossier_value_missing", "TEL": "no_source_span", "MODE": "value_not_in_options",
                                                                 "TK": "organiser_ticks", "SIG": "organiser_only"}
     assert texts(out)[1] == "" and texts(out)[6] == "Tel:"
@@ -90,14 +90,15 @@ def test_a_value_without_dossier_entry_span_or_option_stays_blank_and_is_flagged
 
 def test_a_location_that_is_not_shaped_as_the_contract_says_is_flagged_not_forced():
     c = {**CONTRACT, "fields": [field("X", "w:p[3]", "glyph_choice", "mode", vtype="enum", options=["Online", "Hybrid"])]}
-    assert fill(master(), c, DOSSIER)[1]["flags"] == [{"field": "X", "reason": "location_mismatch", "optional": False}]
+    assert fill(master(), c, DOSSIER, "8")[1]["flags"] == [{"field": "X", "reason": "location_mismatch", "optional": False}]
 
 
 def test_hours_rule_caps_at_eight_truncates_and_refuses_bad_times():
-    assert hours("09:00", "17:45") == "8.00" and hours("09:00", "12:30") == "3.50" and hours("09:00", "09:20") == "0.33"
+    assert hours("09:00", "17:45", "8") == "8.00" and hours("09:00", "12:30", "8") == "3.50" and hours("09:00", "09:20", "8") == "0.33"
+    assert hours("09:00", "17:45", None) == "8.75"  # a body that sets no daily cap
     for a, b in (("9:00", "10:00"), ("10:00", "09:00"), ("10:00", "10:00")):
         with pytest.raises(ValueError):
-            hours(a, b)
+            hours(a, b, "8")
 
 
 CONTRACT_FILE = REPO / "scratch-demo" / "rag-eval-v1" / "contract_hkcp_v1.json"
@@ -111,7 +112,7 @@ def test_real_form_fill_with_the_placeholder_test_dossier():
         pytest.skip("scratch-demo files absent")
     contract, dossier = json.loads(CONTRACT_FILE.read_text(encoding="utf-8")), json.loads(DOSSIER_FILE.read_text(encoding="utf-8"))
     assert dossier.pop("_test_data") is True
-    out, rep = fill(FORM.read_bytes(), contract, dossier)
+    out, rep = fill(FORM.read_bytes(), contract, dossier, "8")
     assert changed_only_in_fields(FORM.read_bytes(), out, contract)
     assert (len(rep["filled"]), len(rep["flags"])) == (24, 26)
     assert {f["field"] for f in rep["filled"] if f["source_class"] == "rule_derived"} == {"B14", "B24"}

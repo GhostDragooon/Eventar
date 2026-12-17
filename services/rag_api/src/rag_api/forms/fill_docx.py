@@ -19,7 +19,6 @@ NS = {"w": W}
 XML_SPACE = "{http://www.w3.org/XML/1998/namespace}space"
 CHECKED = {"Wingdings 2": "F052"}  # ponytail: assumed glyph of a checked box; not render-checked (no renderer pinned yet)
 BLANK = re.compile(r"_{3,}")
-HOURS_CAP = Decimal(8)  # HKCP Guidelines 2026-2028, section 5.2(a): at most 8 Points per day
 
 
 def _q(tag: str) -> str:
@@ -38,15 +37,16 @@ def _run(text: str, like) -> etree._Element:
     return r
 
 
-def hours(start: str, end: str) -> str:
-    """Rule-derived day hours: (end - start) in hours, at most 8, truncated to two decimals. "HH:MM" in, "7.50" out."""
+def hours(start: str, end: str, cap: str | None) -> str:
+    """Rule-derived day hours: (end - start) in hours, at most `cap` (None = no cap; the cap comes from a versioned rule config), truncated to two decimals. "HH:MM" in, "7.50" out."""
     minutes = lambda s: int(s[:2]) * 60 + int(s[3:5])
     if not (re.fullmatch(r"\d\d:\d\d", start) and re.fullmatch(r"\d\d:\d\d", end)) or minutes(end) <= minutes(start):
         raise ValueError("start and end must be HH:MM with end after start")
-    return str(min(Decimal(minutes(end) - minutes(start)) / 60, HOURS_CAP).quantize(Decimal("0.01"), ROUND_DOWN))
+    h = Decimal(minutes(end) - minutes(start)) / 60
+    return str((h if cap is None else min(h, Decimal(cap))).quantize(Decimal("0.01"), ROUND_DOWN))
 
 
-def _value(f: dict, dossier: dict) -> tuple[str | None, dict | None, str | None]:
+def _value(f: dict, dossier: dict, cap: str | None) -> tuple[str | None, dict | None, str | None]:
     """(value, source, reason it is blank)."""
     cls = f["source_class"]
     if cls == "organiser_only":
@@ -57,7 +57,7 @@ def _value(f: dict, dossier: dict) -> tuple[str | None, dict | None, str | None]
         if not all(g and g.get("span") for g in got):
             return None, None, "dossier_value_missing"
         try:
-            return hours(got[0]["value"], got[1]["value"]), {"rule_clause": f["provenance"]["rule_clause"], "inputs": [g["span"] for g in got]}, None
+            return hours(got[0]["value"], got[1]["value"], cap), {"rule_clause": f["provenance"]["rule_clause"], "inputs": [g["span"] for g in got]}, None
         except ValueError:
             return None, None, "calculation_input_invalid"
     d = dossier.get(f["provenance"]["source"].removeprefix("event_dossier:"))
@@ -125,13 +125,13 @@ def integrity(before: bytes, after: bytes, contract: dict) -> dict:
             "changed_only_in_fields": same(a, b, allowed)}
 
 
-def fill(master: bytes, contract: dict, dossier: dict) -> tuple[bytes, dict]:
+def fill(master: bytes, contract: dict, dossier: dict, cap: str | None) -> tuple[bytes, dict]:
     """Returns (filled DOCX bytes, report {filled: [...], flags: [...]}). `dossier`: key -> {"value", "span"}."""
     zin = zipfile.ZipFile(io.BytesIO(master))
     root = etree.fromstring(zin.read(contract["xml_part"]))
     filled, flags, filled_blanks = [], [], {}
     for f in contract["fields"]:
-        value, source, why = _value(f, dossier)
+        value, source, why = _value(f, dossier, cap)
         if why is None and f["kind"] == "tick_bullet":
             why = "organiser_ticks"  # organiser ticks bullets (Ivan, 2026-12-13); never guess
         if why is None:

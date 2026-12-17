@@ -1,0 +1,25 @@
+{
+ "rules_version": "hkcp-2026-2028-v1",
+ "body": "hkcp",
+ "valid_from": 2026,
+ "valid_to": 2028,
+ "daily_cap_hours": "8",
+ "evidence": {
+  "daily_cap_hours": {
+   "source_filename": "HKCP_Guidelines_on_CME_CPD_2026-2028.pdf",
+   "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
+   "page": 3,
+   "start": 118,
+   "end": 165,
+   "span_sha256": "02f91b8440d42d5072dfdb2f5d8531b8453a2fce49a05261ef33c2f9cc7c5fe4"
+  },
+  "hours_basis": {
+   "source_filename": "HKCP_Guidelines_on_CME_CPD_2026-2028.pdf",
+   "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
+   "page": 3,
+   "start": 67,
+   "end": 116,
+   "span_sha256": "5a220aeb1d14020a2761c6386c0344c8d8a468d54efbc766da62a943fb5ae138"
+  }
+ }
+}

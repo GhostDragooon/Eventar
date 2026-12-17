@@ -1,0 +1,120 @@
+"""Constrained local interpretation of a dossier source text (Gate 3). A local model (Ollama on this machine, never a remote host) is
+asked, one dossier key at a time, only to COPY the words of the source that state it, under a JSON schema. It never writes a value:
+the code checks the copy is a verbatim substring of the source (that gives the span), then derives the value by a strict parser for
+the key's type. A null answer, a copy not in the source, or a copy the parser or the option list refuses abstains: the key goes to
+REVIEW_REQUIRED and the form field stays blank. Same source and model give the same result (temperature 0, fixed seed)."""
+
+import json
+import re
+from datetime import datetime
+from urllib.parse import urlparse
+
+import httpx
+
+OLLAMA = "http://127.0.0.1:11434"
+MODEL = "llama3.2:3b"
+TYPES = {"string", "date", "time", "enum", "text_lines"}  # bool keys are ticks: the organiser ticks, so they are never interpreted
+HINT = {"date": "a calendar date", "time": "a time of day", "enum": "one of: {enum}", "text_lines": "a list, one item per line", "string": "text"}
+
+
+def keys_from_contract(contract: dict) -> dict[str, dict]:
+    """Every dossier key the form needs, with its type, whether it is required, and its options. Rule-derived fields add their inputs."""
+    keys: dict[str, dict] = {}
+    for f in contract["fields"]:
+        if f["source_class"] == "dossier":
+            names = [f["provenance"]["source"]]
+        elif f["source_class"] == "rule_derived":
+            names = f["provenance"]["inputs"]
+        else:
+            continue
+        for n in names:
+            k = n.removeprefix("event_dossier:")
+            t = {"decimal_hours": "time"}.get(f["value_type"], f["value_type"])
+            e = keys.setdefault(k, {"type": t if f["source_class"] == "dossier" else "time", "required": False, "enum": f["options"], "label": f["label_anchor"]})
+            e["required"] = e["required"] or not f["optional"]
+    return {k: v for k, v in keys.items() if v["type"] in TYPES}
+
+
+def _chat(prompt: str, schema: dict, base: str) -> dict:
+    if urlparse(base).hostname not in ("127.0.0.1", "localhost", "::1"):
+        raise ValueError(f"interpretation runs on this machine only, not {base}")
+    r = httpx.post(f"{base}/api/chat", timeout=300, json={"model": MODEL, "stream": False, "options": {"temperature": 0, "seed": 0},
+                                                           "messages": [{"role": "user", "content": prompt}], "format": schema})
+    r.raise_for_status()
+    return json.loads(r.json()["message"]["content"])
+
+
+def _ask(source: str, key: str, spec: dict, base: str = OLLAMA) -> tuple[str, int, str | None] | None:
+    """(copied words, their offset in `source`, the label of their line) or None. Two small questions: which line states the item, then which words of that line.
+    The model sees one line for the second question, so it cannot copy from another place. A list (text_lines) is copied from the whole text."""
+    name = key.replace(".", " ").replace("_", " ")
+    item = f"{spec['label'] + ', ' if spec['label'] else ''}{name} ({HINT[spec['type']].format(enum=', '.join(spec['enum'] or []))})"
+    if spec["type"] == "text_lines":
+        q = _chat(f"Text:\n{source}\n\nItem: {item}.\nCopy, word for word, the lines that state this item, and nothing else. Answer null if the text does not state it.",
+                  {"type": "object", "properties": {"quote": {"type": ["string", "null"]}}, "required": ["quote"], "additionalProperties": False}, base)["quote"]
+        return (q, source.find(q), None) if q else None
+    lines = source.split("\n")
+    starts = [0]
+    for x in lines[:-1]:
+        starts.append(starts[-1] + len(x) + 1)
+    n = _chat("Numbered lines:\n" + "\n".join(f"{i}: {x}" for i, x in enumerate(lines)) + f"\n\nWhich line gives: {item}?\nAnswer with the line number, or null when no line gives it.",
+              {"type": "object", "properties": {"line": {"type": ["integer", "null"], "minimum": 0, "maximum": len(lines) - 1}}, "required": ["line"], "additionalProperties": False}, base)["line"]
+    if n is None:
+        return None
+    q = _chat(f"Example. Line: 'City: Paris'. Item: city. Answer: Paris\nExample. Line: 'Held on 3 May 2031 at the hall'. Item: date. Answer: 3 May 2031\n\nLine: {lines[n]}\nItem: {item}\n"
+              "Answer with the value only, copied exactly from the line, without its label. Answer null if the line does not state it.",
+              {"type": "object", "properties": {"answer": {"type": ["string", "null"]}}, "required": ["answer"], "additionalProperties": False}, base)["answer"]
+    i = lines[n].find(q) if q else -1
+    return (q, starts[n] + i if i >= 0 else -1, lines[n].partition(":")[0] if ":" in lines[n] else "") if q else None
+
+
+def _typed(quote: str, spec: dict) -> str | None:
+    t = spec["type"]
+    if t == "date":
+        for fmt in ("%Y-%m-%d", "%d %B %Y", "%d %b %Y"):
+            try:
+                return datetime.strptime(quote.strip(), fmt).strftime("%Y-%m-%d")
+            except ValueError:
+                pass
+        return None
+    if t == "time":
+        m = re.fullmatch(r"(\d{1,2}):(\d{2})", quote.strip())
+        return f"{int(m[1]):02d}:{m[2]}" if m and int(m[1]) < 24 and int(m[2]) < 60 else None
+    if t == "enum":
+        return next((o for o in spec["enum"] if o.casefold() == quote.strip().casefold()), None)
+    return quote.strip() or None
+
+
+def _names(label: str, key: str, spec: dict) -> bool:
+    """Does the label of the chosen line name the item? A word of it shares its first four letters (or all, if shorter) with a word of the item."""
+    words = lambda t: {w[:4] for w in re.findall(r"[a-z]{3,}", t.casefold())}
+    return bool(words(label) & words(f"{spec['label']} {key}"))
+
+
+def interpret(source: str, keys: dict[str, dict], doc: str, ask=_ask) -> tuple[dict, dict]:
+    """(dossier {key: {value, span}}, review {key: reason}). Every key left blank for a reason is in `review` (REVIEW_REQUIRED); a key the
+    source does not state is in `review` only when the form requires it."""
+    dossier, review, claimed = {}, {}, {}
+    for key, spec in keys.items():
+        got = ask(source, key, spec)
+        if not got or not got[0].strip():
+            if spec["required"]:
+                review[key] = "not_stated"
+            continue
+        quote, start, label = got
+        if label is not None and not _names(label, key, spec):  # the model picked a line whose label is about something else
+            review[key] = "label_does_not_name_item"
+        elif start < 0 or source[start:start + len(quote)] != quote:
+            review[key] = "quote_not_in_source"
+        elif (value := _typed(quote, spec)) is None:
+            review[key] = f"not_a_valid_{spec['type']}"
+        else:
+            dossier[key] = {"value": value, "span": {"doc": doc, "loc": key, "quote_start": start, "quote_end": start + len(quote)}}
+            claimed.setdefault((start, start + len(quote)), []).append(key)
+    for twins in (k for k in claimed.values() if len(k) > 1):  # two keys cannot both be stated by the very same words
+        required = [k for k in twins if keys[k]["required"]]
+        for key in twins:
+            if required != [key]:  # a lone required key keeps the words; the others were most likely mis-picks
+                del dossier[key]
+                review[key] = "same_words_as_another_key"
+    return dossier, review
