@@ -11,7 +11,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from rag_api import embedders, gate, rerankers, settings
+from rag_api import embedders, gate, rerankers, scope, settings
 from rag_api.api import ApiError, Caller, current_caller
 from rag_api.auth.authorise import authorise
 from rag_api.postgrest import PgError, send
@@ -137,6 +137,7 @@ def retrieve(req: RetrieveRequest, caller: Annotated[Caller, Depends(current_cal
 
         try:
             gate.check_scope(staff.organisation_id)
+            scope.check(req.query)
             index = chosen_index(read(resolve, client, families, req.evaluation_embedding_index_id), families)
             if index:
                 pipeline = dict(PIPELINE, embedding_index=index["index_name"], embedding_version=index["embedding_version"],
@@ -178,6 +179,7 @@ def retrieve(req: RetrieveRequest, caller: Annotated[Caller, Depends(current_cal
             fetched = read(send, client, "GET", "/rest/v1/chunks",
                            params={"id": f"in.({','.join(ids)})", "select": CHUNK_FIELDS})
             rows = gate.check_results(ids, fetched or [], kept)
+            scope.check_keys(req.query, rows)
             if settings.RAG_RERANKER:
                 gate.check_rerank_confidence(kept[0].get("rerank_score") if kept else None, settings.RAG_RERANK_MIN_SCORE)
         except gate.GateFail as fail:

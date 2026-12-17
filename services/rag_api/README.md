@@ -111,7 +111,7 @@ The script always sends `document_families: ["body_rule_source"]` and production
 
 **Hybrid retrieval (Stage 4).** When an embedding index is assigned to the requested families (for your organisation, or for every organisation), the API also searches by meaning and merges the two result lists (reciprocal rank fusion, k = 60). `pipeline_versions.embedding_index` then names the index and `retriever` reads `hybrid-rrf-v1`. With no assignment the search is word-only, as before: `embedding_index` is null and `retriever` reads `fts-v1`. An API that serves an assigned real index must run with the embedding packages, `uv run --group embed …`, after `embed fetch` (section Embedding indexes); otherwise every request for those families answers 503 `EMBEDDER_UNAVAILABLE`, never a silent word-only answer.
 
-`pass` means the words matched an approved, current passage and its text matches its stored hash. It does not mean the passage answers your question: read it. `pipeline_versions.gate` reads `gate-v0-uncalibrated`: the gate's thresholds are not tuned yet.
+`pass` means the words matched an approved, current passage and its text matches its stored hash. It does not mean the passage answers your question: read it. `pipeline_versions.gate` names the gate version. The scope and span checks are on; the reranker confidence minimum is off until `RAG_RERANK_MIN_SCORE` is set.
 
 Request (JSON; unknown fields are refused with 400 `INVALID_REQUEST`):
 - `query`: 1 to 500 characters after trimming, no NUL character. Any word may match (see above).
@@ -130,6 +130,8 @@ Response (HTTP 200): `query_id`, `status` (`pass` or `fail`), `gate_reason_codes
 | `SUPERSEDED_ONLY` | Only superseded versions matched. | Register and ingest the current version. |
 | `CROSS_ORG_CANDIDATE` | Any matching passage, even a weak one, belongs to another organisation's private document. Nothing is returned. Common words make this more likely. | Use rarer words; tell Ivan with the `query_id` if it keeps happening. |
 | `LOW_CONFIDENCE` | Matches had no rank above 0. | Rephrase. |
+| `OUT_OF_SCOPE` | The query names an organisation outside the corpus, or a year no source of the named body covers (`src/rag_api/scope_v1.json`). | Ask about a body and period the corpus holds. |
+| `KEY_NOT_IN_SPAN` | The query states a clause number or a year that none of the top 5 passages contains. | Check the number, or the source may not carry it. |
 | `MISSING_SOURCE_LOCATION`, `EVIDENCE_REQUIREMENT_UNMET` | A matched passage has no page, or its version has no label. | A data problem: tell Ivan with the `query_id`. |
 | `UNAPPROVED_SOURCE` | A version changed state between the search and the read. | Retry once. |
 | `OCR_REQUIRED` | The matched version is flagged as a scan. | No OCR path yet: tell Ivan. |

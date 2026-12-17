@@ -1,0 +1,130 @@
+{
+ "version": "scope-v1",
+ "note": "Designed after the tune failures were seen (2026-12-17). Offsets: normalised pypdf page text; DOCX: element text. No corpus text here.",
+ "bodies": {
+  "hkcp": {
+   "aliases": [
+    "HKCP",
+    "Hong Kong College of Physicians"
+   ]
+  },
+  "hkam": {
+   "aliases": [
+    "HKAM",
+    "Hong Kong Academy of Medicine"
+   ]
+  },
+  "mchk": {
+   "aliases": [
+    "MCHK",
+    "Medical Council of Hong Kong",
+    "Medical Council"
+   ]
+  }
+ },
+ "body_pattern": "\\b(?:(?:[A-Z][\\w&.-]*|and|of|for|the)\\s+){1,6}?(?:Board|Institute|Council|Association|College|Academy|Society|Authority|Commission|Department|Federation)\\b(?:\\s+of\\s+(?:[A-Z][\\w&.-]*\\s*){1,6})?",
+ "min_capitalised_words": 2,
+ "year_pattern": "\\b((?:19|20)\\d{2})(?:\\s*[-–/]\\s*((?:19|20)?\\d{2}))?\\b",
+ "key_patterns": [
+  "\\b\\d+(?:\\.\\d+)+\\b",
+  "\\b(?:19|20)\\d{2}\\b"
+ ],
+ "documents": [
+  {
+   "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
+   "source_filename": "HKCP_Guidelines_on_CME_CPD_2026-2028.pdf",
+   "body": "hkcp",
+   "body_evidence": {
+    "page": 1,
+    "start": 35,
+    "end": 66,
+    "span_sha256": "916141294a3689c4a9525e98142ca233ae663303a093cc7d573896631117deb4"
+   },
+   "valid_from": 2026,
+   "valid_to": 2028,
+   "period_basis": "stated",
+   "period_evidence": {
+    "page": 1,
+    "start": 197,
+    "end": 206,
+    "span_sha256": "0ecc33868565246049b40ab0031f52bffa736e45da837c9222c65ef661e6f9e0"
+   }
+  },
+  {
+   "source_sha256": "00919b631591ae81cc116cda0116bf0be83018bf3066afabb3f7c64b2ee25ae0",
+   "source_filename": "HKCP_CME_Operational_guidelines_2026-2028.pdf",
+   "body": "hkcp",
+   "body_evidence": {
+    "page": 1,
+    "start": 14,
+    "end": 45,
+    "span_sha256": "916141294a3689c4a9525e98142ca233ae663303a093cc7d573896631117deb4"
+   },
+   "valid_from": 2026,
+   "valid_to": 2028,
+   "period_basis": "declared_version",
+   "period_evidence": {
+    "page": 1,
+    "start": 77,
+    "end": 81,
+    "span_sha256": "158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab"
+   }
+  },
+  {
+   "source_sha256": "fe6c07b3c32c48f1a42397087e765bd8066fba1eec089170b2097467333e57be",
+   "source_filename": "HKAM_CME_CPD_Guidelines_2026-28.pdf",
+   "body": "hkam",
+   "body_evidence": {
+    "page": 1,
+    "start": 11,
+    "end": 40,
+    "span_sha256": "ce2338227879e4731d85ba2ed36581a43c23e56a27209f4e17a41a3530155d83"
+   },
+   "valid_from": 2026,
+   "valid_to": 2028,
+   "period_basis": "stated",
+   "period_evidence": {
+    "page": 1,
+    "start": 159,
+    "end": 168,
+    "span_sha256": "0ecc33868565246049b40ab0031f52bffa736e45da837c9222c65ef661e6f9e0"
+   }
+  },
+  {
+   "source_sha256": "090ab2060da6397497c32ad0431238bbe9c3d484f034d334e147db20f1417e87",
+   "source_filename": "MCHK_Guidelines_on_Credit_Point_System.pdf",
+   "body": "mchk",
+   "body_evidence": {
+    "page": 1,
+    "start": 111,
+    "end": 144,
+    "span_sha256": "45611316c8b19a70e9da815c0a69975917365f3d388146eb35a974cec0551aa7"
+   },
+   "valid_from": 2001,
+   "valid_to": null,
+   "period_basis": "stated_start_only",
+   "period_evidence": {
+    "page": 3,
+    "start": 40,
+    "end": 44,
+    "span_sha256": "85d6385b945c0d602103db39b0b654b2af93b5127938e26a959c123f0789b948"
+   }
+  },
+  {
+   "source_sha256": "f7ab8dc2008aadd009e80ea743fa0d47fc0351b70a0cb68e929dd8e1bb503200",
+   "source_filename": "HKCP_CME_Application_Form.docx",
+   "body": "hkcp",
+   "body_evidence": {
+    "page": null,
+    "element": 2,
+    "start": 65,
+    "end": 69,
+    "span_sha256": "d3acf61fd7b96ee2c8d8f1490d0fe58b5b01e2fd0edb7dd17320587690acee57"
+   },
+   "valid_from": null,
+   "valid_to": null,
+   "period_basis": "unversioned",
+   "period_evidence": null
+  }
+ ]
+}

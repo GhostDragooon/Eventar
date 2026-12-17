@@ -17,6 +17,8 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
+from rag_api.normalise import norm
+
 ROUTING_POLICY_VERSION = "route-v1"
 TABLES_POLICY_VERSION = "tables-v1"  # table settings and join rules below; the PDF text parser has its own version
 LINES = {"vertical_strategy": "lines", "horizontal_strategy": "lines"}  # the detector settings the comparison used
@@ -28,8 +30,7 @@ def parser_versions() -> dict:
     return {"pdfplumber": version("pdfplumber"), "docling": version("docling")}
 
 
-def _norm(text: str) -> str:
-    return re.sub(r"(?<=\S-) (?=[a-z])", "", re.sub(r"\s+", " ", text or "").strip())
+_norm = norm
 
 
 def extract_tables(page) -> list[dict]:
