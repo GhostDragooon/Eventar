@@ -15,7 +15,10 @@
   "expected_passages": [
     {
       "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
-      "quote": "A Quality Assurance report in the form of abstract only will not be accredited CME/CPD Points."
+      "quote_sha256": "ebded6ea07e7c6464c1fefa8597fc4854c04c3480ab6ff0e7a0eddc9ee798c61",
+      "quote_start": 7570,
+      "quote_end": 7664,
+      "page": 5
     }
   ],
   "dataset_partition": "development",

@@ -66,3 +66,4 @@ __pycache__/
 *.pyc
 /services/rag_api/forms-private/
 /services/rag_api/dossiers*
+/services/rag_api/evaluation/cases-private/

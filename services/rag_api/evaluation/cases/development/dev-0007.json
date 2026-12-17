@@ -15,7 +15,10 @@
   "expected_passages": [
     {
       "source_sha256": "00919b631591ae81cc116cda0116bf0be83018bf3066afabb3f7c64b2ee25ae0",
-      "quote": "After fulfilment of 90 CME Points in one cycle, the CME Board will not award additional CME Points to a Fellow or Trainee in that cycle."
+      "quote_sha256": "1b1be9dcf5fde5f274624b2a582871f5a9d049afdf623ccd0dfffbe6c578a5bf",
+      "quote_start": 5269,
+      "quote_end": 5405,
+      "page": 4
     }
   ],
   "dataset_partition": "development",

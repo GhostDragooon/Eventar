@@ -15,7 +15,10 @@
   "expected_passages": [
     {
       "source_sha256": "f7ab8dc2008aadd009e80ea743fa0d47fc0351b70a0cb68e929dd8e1bb503200",
-      "quote": "The completed form and supporting documents should be received by the college at no later than 1 month before the event."
+      "quote_sha256": "70a579d2d67fbab03f9ffb8f93a85da88675cf80446c7e2a13cc16feb79e08ef",
+      "quote_start": 61,
+      "quote_end": 181,
+      "page": null
     }
   ],
   "dataset_partition": "development",

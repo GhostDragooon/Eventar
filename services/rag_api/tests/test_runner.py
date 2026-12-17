@@ -255,3 +255,23 @@ def test_validate_only_counts_every_valid_file_rejected_included(tmp_path, capsy
     root, _, _ = setup(tmp_path, [case("dev-0001"), case("dev-0002", review_status="rejected")], [])
     assert run(root, "--validate-only") == 0
     assert capsys.readouterr().out == "2\n"
+
+
+def test_a_hash_only_case_gets_its_words_back_from_the_private_copy_and_never_from_a_different_quote(tmp_path):
+    from evaluation.runner import load_cases
+    from evaluation.schema import quote_hash
+
+    words = "a quote of twenty characters or more"
+    sha = "a" * 64
+    case = {"case_id": "dev-0001", "question": "q?", "use_case": "rule_lookup", "expected_query_class": "exact_value", "answerability": "answerable",
+            "strata": ["narrative"], "expected_sources": [{"source_sha256": sha}], "dataset_partition": "development", "dataset_version": "v1",
+            "reviewer": "Ivan", "review_status": "approved", "expected_passages": [{"source_sha256": sha, "quote_sha256": quote_hash(words)}]}
+    (tmp_path / "cases" / "development").mkdir(parents=True)
+    (tmp_path / "cases" / "development" / "dev-0001.json").write_text(json.dumps(case))
+    assert load_cases(tmp_path / "cases", "development")[0].expected_passages[0].quote is None  # no private copy: nothing restored
+    (tmp_path / "cases-private" / "development").mkdir(parents=True)
+    private = {**case, "expected_passages": [{"source_sha256": sha, "quote": words}]}
+    (tmp_path / "cases-private" / "development" / "dev-0001.json").write_text(json.dumps(private))
+    assert load_cases(tmp_path / "cases", "development")[0].expected_passages[0].words() == words
+    (tmp_path / "cases-private" / "development" / "dev-0001.json").write_text(json.dumps({**case, "expected_passages": [{"source_sha256": sha, "quote": words + " changed"}]}))
+    assert load_cases(tmp_path / "cases", "development")[0].expected_passages[0].quote is None  # a quote that does not hash to the case's is refused

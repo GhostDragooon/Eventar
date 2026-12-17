@@ -15,7 +15,10 @@
   "expected_passages": [
     {
       "source_sha256": "fe6c07b3c32c48f1a42397087e765bd8066fba1eec089170b2097467333e57be",
-      "quote": "No more than 75 points can be awarded for passive participation as an attendee in FCAA in a cycle."
+      "quote_sha256": "962e0430dd608cdf4e3fd092d1d142b2af0c5c4b77702f72168f79476e4387b6",
+      "quote_start": 7320,
+      "quote_end": 7418,
+      "page": 4
     }
   ],
   "dataset_partition": "development",

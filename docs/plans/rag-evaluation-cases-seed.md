@@ -49,3 +49,7 @@ Page is the PDF page as `pypdf` counts it (1-based). A DOCX has no pages.
 | dev-0024 | What changes in the HKCP CME/CPD requirements for the 2029-2031 cycle? | unanswerable | none | n/a |
 
 Counts: 12 narrative, 4 table_lookup, 4 multi_section, 4 unanswerable, 0 zh_hant (no file is above the 0.05 Chinese-character share).
+
+## Decision 2026-12-17: tracked cases carry no quote text (Ivan)
+
+The repo is public, so the 24 case files no longer hold the guideline words. Each passage keeps `source_sha256`, `quote_sha256` (SHA-256 of the whitespace-normalised quote), `page` (null for a DOCX) and `quote_start`/`quote_end` (offsets in the whitespace-normalised text of the source). The words live in `services/rag_api/evaluation/cases-private/development/` (git-ignored; copy of the files as approved 2026-12-08). `load_cases` puts them back when the folder exists and the hash matches; scoring, `check_quotes` and `load_cases` need them and say so when absent. A test fails on any tracked case that holds a `quote`. The text already pushed in commit `ce24c219` stays in history; history was not rewritten. The approved files changed, so Ivan should re-read one case before the next freeze.

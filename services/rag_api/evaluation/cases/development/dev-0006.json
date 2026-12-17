@@ -15,7 +15,10 @@
   "expected_passages": [
     {
       "source_sha256": "00919b631591ae81cc116cda0116bf0be83018bf3066afabb3f7c64b2ee25ae0",
-      "quote": "provided that the application is submitted to the College no later than 2 months after the end date of the meeting."
+      "quote_sha256": "7c28c81605822cb1c5e3d9bc2c85e78aed7add721ce7a5e5f3acc55d875bc5d9",
+      "quote_start": 3924,
+      "quote_end": 4039,
+      "page": 3
     }
   ],
   "dataset_partition": "development",

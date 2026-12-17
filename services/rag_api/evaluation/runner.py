@@ -21,6 +21,7 @@ Exit 0, or 1 for bad arguments, an invalid case or trace, a failed live call, or
 """
 
 import argparse
+import json
 import os
 import sys
 import uuid
@@ -31,7 +32,7 @@ from typing import get_args
 
 from evaluation.metrics.registry import REGISTRY, passage_recall_at_k, reciprocal_rank
 from evaluation.pipelines import LivePipeline, StubPipeline, private_versions
-from evaluation.schema import Case, CaseOutcome, Partition, Report
+from evaluation.schema import Case, CaseOutcome, Partition, Report, quote_hash
 
 CASES_ROOT = Path(__file__).resolve().parent / "cases"
 KS = (1, 3, 5, 10, 20, 100)  # 100: the Stage 7 reranker input, the whole fused pool
@@ -44,6 +45,15 @@ class Invalid(Exception):
 class Parser(argparse.ArgumentParser):
     def error(self, message):  # argparse would exit 2
         raise Invalid(message)
+
+
+def restore_quotes(case: Case, private: Path) -> Case:
+    """Put back the quote of each passage that carries only a hash, from the private copy of the case. No copy leaves the quote None."""
+    file = private / f"{case.case_id}.json"
+    if not file.exists() or all(p.quote for p in case.expected_passages):
+        return case
+    words = {quote_hash(p["quote"]): p["quote"] for p in json.loads(file.read_text())["expected_passages"]}
+    return case.model_copy(update={"expected_passages": [p if p.quote else p.model_copy(update={"quote": words.get(p.quote_sha256)}) for p in case.expected_passages]})
 
 
 def load_cases(root: Path, partition: str) -> list[Case]:
@@ -61,7 +71,7 @@ def load_cases(root: Path, partition: str) -> list[Case]:
             raise Invalid(f"{path.name}: dataset_partition is not {partition}")
         if path.name != f"{case.case_id}.json":
             raise Invalid(f"{path.name}: file name is not {case.case_id}.json")
-        cases.append(case)
+        cases.append(restore_quotes(case, root.parent / "cases-private" / partition))
     versions = {c.dataset_version: f"{c.case_id}.json" for c in cases}
     if len(versions) > 1:
         found = ", ".join(f"{version} (e.g. {name})" for version, name in versions.items())

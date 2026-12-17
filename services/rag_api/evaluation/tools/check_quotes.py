@@ -8,14 +8,13 @@ Checks every development case against the corpus in <repo root>/scratch-demo/rag
 Exits 1 on any failure.
 """
 
-import json
 import sys
 from pathlib import Path
 
-from evaluation.schema import Case
+from evaluation.runner import load_cases
 from evaluation.tools.build_manifest import corpus_files, extract_text, sha256
 
-CASES = Path(__file__).resolve().parents[1] / "cases" / "development"
+CASES = Path(__file__).resolve().parents[1] / "cases"
 
 
 def norm(text: str) -> str:
@@ -30,19 +29,15 @@ def main() -> int:
     corpus = {sha256(p): norm(extract_text(p)[0]) for p in files}
     everything = "\n".join(corpus.values()).casefold()
 
-    paths = sorted(p for p in CASES.glob("*.json") if not p.name.startswith("."))
-    if not paths:
-        print(f"no cases in {CASES}", file=sys.stderr)
-        return 1
+    cases = load_cases(CASES, "development")
     failures: list[str] = []
-    for path in paths:
-        case = Case.model_validate(json.loads(path.read_text()))
+    for case in cases:
         for passage in case.expected_passages:
             text = corpus.get(passage.source_sha256)
             if text is None:
                 failures.append(f"{case.case_id}: no corpus file has sha256 {passage.source_sha256[:12]}")
-            elif norm(passage.quote) not in text:
-                failures.append(f"{case.case_id}: quote not found: {passage.quote[:60]!r}")
+            elif norm(passage.words()) not in text:
+                failures.append(f"{case.case_id}: quote not found: {passage.words()[:60]!r}")
         for term in case.unanswerable_basis or []:
             if not term.strip():
                 continue
@@ -52,7 +47,7 @@ def main() -> int:
 
     for failure in failures:
         print(failure, file=sys.stderr)
-    print(f"checked {len(paths)} case(s) against {len(corpus)} file(s): {len(failures)} failure(s)")
+    print(f"checked {len(cases)} case(s) against {len(corpus)} file(s): {len(failures)} failure(s)")
     return 1 if failures else 0
 
 

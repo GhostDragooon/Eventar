@@ -15,7 +15,10 @@
   "expected_passages": [
     {
       "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
-      "quote": "The minimum annual CME/CPD requirement is 10 Points regardless of the proportion of active and passive categories."
+      "quote_sha256": "67f7f5b9b2b9634e0847c24e8574adb358ed3aa2df2cb5453fe914db8c5ab165",
+      "quote_start": 9059,
+      "quote_end": 9173,
+      "page": 5
     }
   ],
   "dataset_partition": "development",

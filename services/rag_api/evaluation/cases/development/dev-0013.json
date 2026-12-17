@@ -15,7 +15,10 @@
   "expected_passages": [
     {
       "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
-      "quote": "CME/CPD Points per cycle Minimum active CME/CPD Points Minimum passive CME/CPD Points 36-45 15 15 46-60 20 20 61-89 25 25"
+      "quote_sha256": "6c83a0024ef7d5d61479183b5e0a0b143c74fb93999bba8e5a3300180bab6478",
+      "quote_start": 9820,
+      "quote_end": 9941,
+      "page": 6
     }
   ],
   "dataset_partition": "development",

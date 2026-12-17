@@ -18,11 +18,17 @@
   "expected_passages": [
     {
       "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
-      "quote": "Active participation as speaker may be awarded a maximum of two CME/CPD Points per presentation."
+      "quote_sha256": "0eba19a27a6651196491db20e7089138d210763b2bf2a62375c767a07e655632",
+      "quote_start": 5356,
+      "quote_end": 5452,
+      "page": 4
     },
     {
       "source_sha256": "090ab2060da6397497c32ad0431238bbe9c3d484f034d334e147db20f1417e87",
-      "quote": "(two points per hour for active and one point per hour for passive CME)"
+      "quote_sha256": "1a39f338ab01f50a5781209a585e411582a20ad4d70576d255c74d53856d8f14",
+      "quote_start": 1797,
+      "quote_end": 1868,
+      "page": 2
     }
   ],
   "dataset_partition": "development",

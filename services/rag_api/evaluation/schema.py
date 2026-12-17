@@ -1,3 +1,4 @@
+import hashlib
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
@@ -19,16 +20,39 @@ class ExpectedSource(_Model):
     source_sha256: Sha256
 
 
+def quote_hash(quote: str) -> str:
+    return hashlib.sha256(" ".join(quote.split()).encode()).hexdigest()
+
+
 class ExpectedPassage(_Model):
+    """The repo is public, so a tracked case carries `quote_sha256` and where the quote sits (`page`, `quote_start`/`quote_end` in the
+    whitespace-normalised text of the source) and no `quote`. The words live in the git-ignored evaluation/cases-private/ and are put back
+    on load; code that needs them calls `words()`."""
+
     source_sha256: Sha256
-    quote: str = Field(min_length=20, max_length=400)
+    quote: str | None = Field(default=None, min_length=20, max_length=400)
+    quote_sha256: Sha256 | None = None
+    page: int | None = Field(default=None, ge=1)
+    quote_start: int | None = Field(default=None, ge=0)
+    quote_end: int | None = Field(default=None, ge=1)
 
     @model_validator(mode="after")
     def long_enough_normalised(self):
+        if self.quote is None:
+            if self.quote_sha256 is None:
+                raise ValueError("a passage needs a quote or a quote_sha256")
+            return self
         # Matching normalises whitespace, so padding must not count: "e" plus spaces would match almost any chunk.
         if len(" ".join(self.quote.split())) < 20:
             raise ValueError("quote is under 20 characters after whitespace is normalised")
+        if self.quote_sha256 not in (None, quote_hash(self.quote)):
+            raise ValueError("quote does not match its quote_sha256")
         return self
+
+    def words(self) -> str:
+        if self.quote is None:
+            raise ValueError(f"quote {self.quote_sha256[:12]} is not restored: put the private case files in evaluation/cases-private/")
+        return self.quote
 
 
 class Case(_Model):

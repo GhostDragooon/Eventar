@@ -15,7 +15,10 @@
   "expected_passages": [
     {
       "source_sha256": "00919b631591ae81cc116cda0116bf0be83018bf3066afabb3f7c64b2ee25ae0",
-      "quote": "0.5 Point per programme hour for retrospective viewing of recorded videos AND a maximum of 15 Points per event."
+      "quote_sha256": "2031e3bf0568f3ddf608bca4c71c6b0f89e3103ca6fcc37cef072d10a2f86831",
+      "quote_start": 10417,
+      "quote_end": 10528,
+      "page": 7
     }
   ],
   "dataset_partition": "development",

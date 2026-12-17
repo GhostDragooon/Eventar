@@ -125,3 +125,16 @@ def test_valid_trace_loads():
 def test_invalid_trace_fails(bad):
     with pytest.raises(ValidationError):
         Trace.model_validate(bad)
+
+
+def test_a_passage_may_carry_a_hash_instead_of_its_words_and_the_words_must_match_the_hash():
+    from evaluation.schema import ExpectedPassage, quote_hash
+
+    words = "a quote of twenty characters or more"
+    bare = ExpectedPassage(source_sha256=SHA, quote_sha256=quote_hash(words), page=2, quote_start=5, quote_end=40)
+    with pytest.raises(ValueError, match="not restored"):
+        bare.words()
+    assert ExpectedPassage(source_sha256=SHA, quote=words, quote_sha256=quote_hash("  " + words)).words() == words  # whitespace is normalised before hashing
+    for bad in ({"quote": words, "quote_sha256": "0" * 64}, {}):
+        with pytest.raises(ValueError):
+            ExpectedPassage(source_sha256=SHA, **bad)

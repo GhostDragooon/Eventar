@@ -51,12 +51,12 @@ def build_row(case: Case, versions: dict[str, dict]) -> tuple[dict, list[str]]:
     ids = sorted({i for s in case.expected_sources if s.source_sha256 in versions for i in versions[s.source_sha256]["ids"]})
     passages, problems = [], []
     for p in case.expected_passages:
-        quote = norm(p.quote)
+        quote = norm(p.words())
         found = [cid for cid, text in versions.get(p.source_sha256, {"chunks": []})["chunks"] if quote in text]
         if not found:
             why = "source not indexed" if p.source_sha256 not in versions else "quote in no child chunk"
             problems.append(f"unresolved {case.case_id} {p.source_sha256[:12]} {why}")
-        passages.append({"source_sha256": p.source_sha256, "quote": p.quote, "chunk_ids": found})
+        passages.append({"source_sha256": p.source_sha256, "quote": p.words(), "chunk_ids": found})
     row = {"case_id": case.case_id, "question": case.question, "use_case": case.use_case,
            "expected_query_class": case.expected_query_class, "answerability": case.answerability,
            "dataset_partition": case.dataset_partition, "dataset_version": case.dataset_version,

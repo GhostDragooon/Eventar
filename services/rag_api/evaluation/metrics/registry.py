@@ -16,7 +16,7 @@ def _normalise(text: str) -> str:
 
 
 def contains(result: Result, passage: ExpectedPassage) -> bool:
-    return result.source_sha256 == passage.source_sha256 and _normalise(passage.quote) in _normalise(result.text)
+    return result.source_sha256 == passage.source_sha256 and _normalise(passage.words()) in _normalise(result.text)
 
 
 def _hit(result: Result, case: Case) -> bool:

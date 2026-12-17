@@ -15,7 +15,10 @@
   "expected_passages": [
     {
       "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
-      "quote": "A maximum of 25 CME/CPD Points per year and 45 Points in each three-year cycle may be accredited under journal reading."
+      "quote_sha256": "954513334a9aabe69344c714fb27e39f926f12ec6ac6b8555a1c4482818695dc",
+      "quote_start": 3298,
+      "quote_end": 3417,
+      "page": 2
     }
   ],
   "dataset_partition": "development",

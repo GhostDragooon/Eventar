@@ -15,11 +15,17 @@
   "expected_passages": [
     {
       "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
-      "quote": "The minimum CME/CPD requirement is 90 Points in each three-year Cycle."
+      "quote_sha256": "2abedd438cce0b609708cd33982157f86931384165bf9b0f4aba984d2e386c7c",
+      "quote_start": 8984,
+      "quote_end": 9054,
+      "page": 5
     },
     {
       "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
-      "quote": "Every Fellow should attain a minimum of 30 active CME/CPD Points per 3-year cycle."
+      "quote_sha256": "36be495810be236a28bbc73a669fb5ed445607d3b049def7e9d04e2f04600cf4",
+      "quote_start": 9294,
+      "quote_end": 9376,
+      "page": 6
     }
   ],
   "dataset_partition": "development",

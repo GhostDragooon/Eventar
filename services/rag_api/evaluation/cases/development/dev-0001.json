@@ -15,7 +15,10 @@
   "expected_passages": [
     {
       "source_sha256": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
-      "quote": "A Cycle of CME/CPD assessment shall span three years."
+      "quote_sha256": "c99af63be92ed4030dc5cbc3dbc3e0bf81f9cd0af31ae9e9fb24a061b676ce60",
+      "quote_start": 1391,
+      "quote_end": 1444,
+      "page": 1
     }
   ],
   "dataset_partition": "development",

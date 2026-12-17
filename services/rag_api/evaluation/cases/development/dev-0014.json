@@ -15,7 +15,10 @@
   "expected_passages": [
     {
       "source_sha256": "00919b631591ae81cc116cda0116bf0be83018bf3066afabb3f7c64b2ee25ae0",
-      "quote": "Approved for a defined number of CME/CPD Points, up to a maximum of 10 Points per course."
+      "quote_sha256": "9f0de1385ef2e4a82883af1436815cd5272245a822d4daafcd1e56ec7795420d",
+      "quote_start": 9672,
+      "quote_end": 9761,
+      "page": 6
     }
   ],
   "dataset_partition": "development",
