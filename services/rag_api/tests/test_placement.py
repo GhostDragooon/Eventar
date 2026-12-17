@@ -6,8 +6,9 @@ import tempfile
 from pathlib import Path
 
 import pytest
+from test_event_record import ENTERED, fact, record
 
-from rag_api.forms import e2e
+from rag_api.forms import e2e, placement
 from rag_api.forms.fill_docx import fill
 
 HERE = Path(__file__).parents[1]
@@ -38,7 +39,7 @@ def problems(world, dossier: dict, claims: dict[str, str] | None = None, contrac
         pdf = e2e.render(filled, Path(d))
         shown = [{**r, "value": (claims or {}).get(r["field"], r["value"])} for r in report["filled"]] + [{"field": k, "value": v} for k, v in (claims or {}).items() if k not in {r["field"] for r in report["filled"]}]
         kinds = {f["id"]: f["kind"] for f in contract["fields"]}
-        return e2e.render_problems(CONTRACT_PATH, base, blank, pdf, shown, kinds, Path(d))
+        return e2e.render_problems(CONTRACT_PATH, contract, blank, pdf, shown, kinds, Path(d))
 
 
 def test_a_plain_fill_and_an_email_wrapped_across_the_page_break_pass(world):
@@ -55,9 +56,44 @@ def test_an_extra_line_that_pushes_a_row_down_fails(world):
     contract = copy.deepcopy(world[0])
     for f in contract["fields"]:
         f.pop("capacity", None)  # the capacity check would refuse this value before it reached the form
+        f.pop("growable", None)  # and a growable field would be allowed to grow
     bad = problems(world, {"learning_objectives": "one\ntwo\nthree\nfour", "contact.tel": "0000 1111"}, contract=contract)
-    assert any("no longer at" in b for b in bad) and any("pixels changed outside" in b or "pages" in b for b in bad)
+    assert any("pt high, the blank form's is" in b for b in bad)  # a field that may not grow made its row taller
 
 
 def test_a_dropped_value_fails(world):
     assert problems(world, {"title": "Alpha"}, claims={"A02": "Org Ltd"})[0].startswith("A02:")
+
+
+def test_a_growable_field_over_capacity_fills_when_growth_is_bounded_and_not_when_it_is_not(world):
+    three = "one\ntwo\nthree"
+    assert problems(world, {"learning_objectives": three, "contact.tel": "0000 1111"}) == []  # the row grows, everything under it moves down by one offset
+    bad = problems(world, {"learning_objectives": "a\nb\nc\nd\ne\nf", "contact.tel": "0000 1111"})
+    assert any("pages 3 against 2" in b for b in bad)  # the form would run onto a third page
+
+
+def test_a_run_fills_a_bounded_growth_and_sends_an_unbounded_one_to_review_blank(world, tmp_path, monkeypatch):
+    monkeypatch.setattr(e2e.rules, "check_evidence", lambda cfg, corpus: [])
+    rules_path = Path(e2e.rules.__file__).with_name("rules") / "hkcp_2026-2028_v1.json"
+    run = lambda lines: e2e.run(rules_path=rules_path, source_path=None, contract_path=CONTRACT_PATH, form_path=FORM, corpus=tmp_path, out=tmp_path / str(lines),
+                                record_path=_write(tmp_path / f"r{lines}.json", record(objectives=fact([f"item {n}" for n in range(lines)], ENTERED), attachments={"value": "none", "provenance": ENTERED})))
+    ok, no = run(3), run(6)
+    assert "E01" in {r["field"] for r in ok["filled"]} and ok["checks"]["rendered"] is True
+    assert "E01" not in {r["field"] for r in no["filled"]} and no["checks"]["rendered"] is True and "E01" in no["blank_required_fields"]
+    assert next(f["reason"] for f in no["REVIEW_REQUIRED"]["form_fields"] if f["field"] == "E01").startswith("growth_rejected: pages 3 against 2")
+
+
+def _write(path: Path, data: dict) -> Path:
+    path.write_text(json.dumps(data))
+    return path
+
+
+def test_a_signature_line_that_leaves_its_page_is_caught(world):
+    base, master, _ = world
+    filled, _ = fill(master, base, {"learning_objectives": {"value": "a\nb\nc", "span": SPAN}}, "8")
+    with tempfile.TemporaryDirectory() as d:
+        pdf = e2e.render(filled, Path(d))
+    cellmap = json.loads(CONTRACT_PATH.with_name("hkcp_cme_application_v1.cellmap.json").read_text(encoding="utf-8"))
+    assert placement.locate(pdf, cellmap, ["J01", "J02"], {"E01"})["bad"] == []
+    cellmap["regions"]["J01"]["page"] = 1  # the signature line was on page 1 in the blank form: now it is not on the page where it started
+    assert any(b.startswith("J01:") for b in placement.locate(pdf, cellmap, ["J01"], {"E01"})["bad"])

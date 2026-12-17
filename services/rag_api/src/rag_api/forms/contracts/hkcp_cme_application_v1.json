@@ -643,6 +643,7 @@
   },
   {
    "id": "E01",
+   "growable": true,
    "capacity": {"lines": 2},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[18]/w:tc[2]",
    "kind": "text_after_label",
@@ -1017,6 +1018,7 @@
   },
   {
    "id": "J01",
+   "anchor": true,
    "xpath": "/w:document/w:body/w:p[31]",
    "kind": "replace_blank",
    "value_type": "string",
@@ -1038,6 +1040,7 @@
   },
   {
    "id": "J02",
+   "anchor": true,
    "xpath": "/w:document/w:body/w:p[31]",
    "kind": "replace_blank",
    "value_type": "date",

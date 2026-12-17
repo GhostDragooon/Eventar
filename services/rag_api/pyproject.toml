@@ -30,6 +30,7 @@ forms-tools = [
     "pdfplumber==0.11.11",
     "pillow>=13.0.0",
     "pypdfium2>=5.15.2",
+    "docx2pdf==0.1.8",  # Word render of the position check; macOS and Word only
 ]
 parse = [
     "docling==2.158.0",

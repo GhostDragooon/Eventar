@@ -15,3 +15,10 @@ Dev and user reviews ran once on `454d843a..eb9c6c07`. Fixed in the same change:
 9. A year outside the rules still writes `filled.UNVERIFIED.docx` with the fields filled.
 10. Day shows start..end while hours are the sum of eligible sessions (a non-eligible block between them). By design, tested.
 11. Speakers are numbered in record order, not by date and time. An inverted span (`quote_start > quote_end`) gets a misleading reason. A mapping path to a non-fact raises `KeyError`.
+
+
+## Update 2026-12-17
+
+- Holdout email render false alarm and `measure_lines` counting the label paragraph: resolved by the position check and E01 capacity 2.
+- E01 is `growable`: over capacity it fills only when the placement and pixel checks pass with one measured growth offset; otherwise it is refused (`growth_rejected: ...`) and re-rendered blank for review. J01/J02 are anchors and must stay on their page.
+- Word render (docx2pdf 0.1.8) not run: Word stalls at 0/1 with no PDF, likely on a macOS dialog. Needs a person to clear it, then `placement` CLI on the Word blank render into a separate cell map.

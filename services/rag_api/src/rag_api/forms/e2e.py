@@ -26,6 +26,7 @@ from rag_api.forms.fill_docx import (
     hours_text,
     integrity,
     measure_lines,
+    over_capacity,
 )
 
 REPO = Path(__file__).resolve().parents[5]
@@ -71,6 +72,12 @@ def trace(report: dict, dossier: dict, source: str, keys: dict) -> list[str]:
     return bad
 
 
+def grown_fields(contract: dict, filled: list[dict]) -> set[str]:
+    """Growable fields written over their capacity: the only ones whose row may be taller than the blank form's."""
+    by_id = {f["id"]: f for f in contract["fields"]}
+    return {r["field"] for r in filled if by_id[r["field"]].get("growable") and over_capacity(by_id[r["field"]], r["value"])}
+
+
 def render_problems(contract_path: Path, contract: dict, blank_pdf: bytes, filled_pdf: bytes, filled: list[dict], kinds: dict[str, str], out: Path) -> list[str]:
     """Why the filled render fails the position check (`placement`), empty when it passes: it is the blank render the cell map was made from, the page count is
     the blank's, every written value is inside its own cell, and nothing outside the written cells moved."""
@@ -81,12 +88,12 @@ def render_problems(contract_path: Path, contract: dict, blank_pdf: bytes, fille
     if placement.raster_hash(blank_pdf) != cellmap["blank_raster_sha256"]:
         return ["the blank render is not the one the cell map was made from (renderer or form changed)"]
     pages = [len(pdfplumber.open(io.BytesIO(b)).pages) for b in (filled_pdf, blank_pdf)]
-    ids = [r["field"] for r in filled if r["field"] in cellmap["regions"]]
-    rects, shifts, bad, rows = placement.locate(filled_pdf, cellmap, ids)
-    values = {r["field"]: r["value"] for r in filled if kinds[r["field"]] != "glyph_choice" and r["field"] in rects}
+    ids = [r["field"] for r in filled if r["field"] in cellmap["regions"]] + [f for f, r in cellmap["regions"].items() if r.get("anchor")]
+    geo = placement.locate(filled_pdf, cellmap, ids, grown_fields(contract, filled))
+    values = {r["field"]: r["value"] for r in filled if kinds[r["field"]] != "glyph_choice" and r["field"] in geo["rects"]}
     out.mkdir(parents=True, exist_ok=True)
-    return ([f"pages {pages[0]} against {pages[1]} in the blank form"] if pages[0] != pages[1] else []) + bad + placement.placement_problems(filled_pdf, rects, values) \
-        + placement.diff_problems(blank_pdf, filled_pdf, rects, shifts, rows, out)
+    return ([f"pages {pages[0]} against {pages[1]} in the blank form"] if pages[0] != pages[1] else []) + geo["bad"] + placement.placement_problems(filled_pdf, geo["rects"], values) \
+        + placement.diff_problems(blank_pdf, filled_pdf, geo, out)
 
 
 def render(docx: bytes, workdir: Path) -> bytes | None:
@@ -164,11 +171,15 @@ def run(rules_path: Path, source_path: Path | None, contract_path: Path, form_pa
     years = [int(v["value"][:4]) for k, v in dossier.items() if keys.get(k, {}).get("type") == "date"]
     checks["dates_within_rule_validity"] = all(cfg["valid_from"] <= y <= cfg["valid_to"] for y in years)
     checks["resolved_none_spans_verify"] = all("quote_start" not in n or source[n["quote_start"]:n["quote_end"]] == n["quote"] for n in none)
-    filled, report = fill(master, contract, dossier, cfg["daily_cap_hours"])
-    checks["deterministic"] = filled == fill(master, contract, dossier, cfg["daily_cap_hours"])[0]
-    checks["touched_only_contracted_fields"] = all(integrity(master, filled, contract).values())
-    checks["filled_values_read_back"] = readback(master, filled, contract, report) == []
-    checks["values_trace_to_source_spans"] = (trace(report, dossier, source, keys) if not record_path else event_record.retrace(dossier, mapping, source) + [r["field"] for r in report["filled"] if r["source_class"] == "dossier" and r["source"]["provenance"] not in ("organiser_entered", "extracted_proposal", "derived")]) == []
+    def fill_checked(refuse: dict[str, str]) -> tuple[bytes, dict]:
+        filled, report = fill(master, contract, dossier, cfg["daily_cap_hours"], refuse)
+        checks["deterministic"] = filled == fill(master, contract, dossier, cfg["daily_cap_hours"], refuse)[0]
+        checks["touched_only_contracted_fields"] = all(integrity(master, filled, contract).values())
+        checks["filled_values_read_back"] = readback(master, filled, contract, report) == []
+        checks["values_trace_to_source_spans"] = (trace(report, dossier, source, keys) if not record_path else event_record.retrace(dossier, mapping, source) + [r["field"] for r in report["filled"] if r["source_class"] == "dossier" and r["source"]["provenance"] not in ("organiser_entered", "extracted_proposal", "derived")]) == []
+        return filled, report
+
+    filled, report = fill_checked({})
     kinds = {f["id"]: f["kind"] for f in contract["fields"]}
     notes = {"rendered_glyph": "NOT VERIFIED (manual Word check)"} if "glyph_choice" in {kinds[r["field"]] for r in report["filled"]} else {}
     if no_render:
@@ -180,6 +191,11 @@ def run(rules_path: Path, source_path: Path | None, contract_path: Path, form_pa
             checks["rendered"] = "FAILED: LibreOffice is not installed"
         else:
             bad = render_problems(contract_path, contract, base, got, report["filled"], kinds, out)
+            if bad and (grown := grown_fields(contract, report["filled"])):  # the growth did not stay bounded: the field goes to review, blank, and the form is rendered again without it
+                filled, report = fill_checked({g: f"growth_rejected: {bad[0]}" for g in grown})
+                with tempfile.TemporaryDirectory() as d1:
+                    got = render(filled, Path(d1))
+                bad = render_problems(contract_path, contract, base, got, report["filled"], kinds, out)
             checks["rendered"] = not bad or f"FAILED: {bad}"
     by_id = {f["id"]: f for f in contract["fields"]}
     capped = {}  # a derived value the rule changed: the uncapped number, so nobody reads 8.00 against a 17:45 end as an error

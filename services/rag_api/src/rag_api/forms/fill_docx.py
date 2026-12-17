@@ -83,8 +83,8 @@ def _value(f: dict, dossier: dict, cap: str | None) -> tuple[str | None, dict | 
         return None, None, "no_source_span"
     if f["options"] and d["value"] not in f["options"]:
         return None, None, "value_not_in_options"
-    if (cap_lines := f.get("capacity", {}).get("lines")) and (n := len(d["value"].split("\n"))) > cap_lines:
-        return None, None, f"over_capacity: {n} lines, capacity {cap_lines}"  # never truncated: the organiser decides
+    if not f.get("growable") and over_capacity(f, d["value"]):
+        return None, None, f"over_capacity: {len(d['value'].split(chr(10)))} lines, capacity {f['capacity']['lines']}"  # never truncated: the organiser decides
     return d["value"], d["span"], None
 
 
@@ -143,13 +143,18 @@ def integrity(before: bytes, after: bytes, contract: dict) -> dict:
             "changed_only_in_fields": same(a, b, allowed)}
 
 
-def fill(master: bytes, contract: dict, dossier: dict, cap: str | None) -> tuple[bytes, dict]:
-    """Returns (filled DOCX bytes, report {filled: [...], flags: [...]}). `dossier`: key -> {"value", "span"}."""
+def over_capacity(f: dict, value: str) -> bool:
+    return bool(f.get("capacity")) and len(value.split("\n")) > f["capacity"]["lines"]
+
+
+def fill(master: bytes, contract: dict, dossier: dict, cap: str | None, refuse: dict[str, str] | None = None) -> tuple[bytes, dict]:
+    """Returns (filled DOCX bytes, report {filled: [...], flags: [...]}). `dossier`: key -> {"value", "span"}. `refuse`: field -> reason, left blank and flagged."""
     zin = zipfile.ZipFile(io.BytesIO(master))
     root = etree.fromstring(zin.read(contract["xml_part"]))
     filled, flags, filled_blanks = [], [], {}
     for f in contract["fields"]:
         value, source, why = _value(f, dossier, cap)
+        why = (refuse or {}).get(f["id"], why)
         if why is None and f["kind"] == "tick_bullet":
             why = "organiser_ticks"  # organiser ticks bullets (Ivan, 2026-12-13); never guess
         if why is None:
