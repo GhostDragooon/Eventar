@@ -126,6 +126,8 @@ def run(rules_path: Path, source_path: Path, contract_path: Path, form_path: Pat
     dossier, review = interpret.interpret(source, keys, source_path.name, ask=ask)
     years = [int(v["value"][:4]) for k, v in dossier.items() if keys[k]["type"] == "date"]
     checks["dates_within_rule_validity"] = all(cfg["valid_from"] <= y <= cfg["valid_to"] for y in years)
+    none = interpret.resolved_none(source, contract, source_path.name)
+    checks["resolved_none_spans_verify"] = all(source[n["quote_start"]:n["quote_end"]] == n["quote"] for n in none)
     checks["interpretation_repeatable"] = interpret.interpret(source, keys, source_path.name, ask=ask) == (dossier, review)
     filled, report = fill(master, contract, dossier, cfg["daily_cap_hours"])
     checks["deterministic"] = filled == fill(master, contract, dossier, cfg["daily_cap_hours"])[0]
@@ -159,7 +161,9 @@ def run(rules_path: Path, source_path: Path, contract_path: Path, form_path: Pat
     result["verified"] = all(v is True for v in checks.values())  # a skipped check is not a pass
     done = {r["field"] for r in report["filled"]}
     open_ = [f for f in contract["fields"] if f["id"] not in done]
-    result["blank_required_fields"] = [f["id"] for f in open_ if not f["optional"] and not f.get("organiser_only")]
+    resolved = {n["field"] for n in none}  # the source says it does not apply: blank on purpose, so not a missing value
+    result["resolved_none"] = none
+    result["blank_required_fields"] = [f["id"] for f in open_ if not f["optional"] and not f.get("organiser_only") and f["id"] not in resolved]
     result["for_organiser"] = [{"field": f["id"], "form_text": f["organiser_text"], "required": not f["optional"]} for f in open_ if f.get("organiser_only")]
     result["complete"] = not result["blank_required_fields"]
     result["filled_file"] = write_outputs(out, filled, result["verified"], result["complete"]).name
@@ -184,7 +188,7 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--out", type=Path, default=scratch / "e2e-out")
     a.add_argument("--no-render", action="store_true", help="skip the render check (exit code 2: not verified)")
     r = run(**vars(a.parse_args(argv)))
-    print(json.dumps({k: r[k] for k in ("rules_version", "contract_version", "checks", "notes", "verified", "complete", "blank_required_fields", "for_organiser", "filled_file")}, indent=1))
+    print(json.dumps({k: r[k] for k in ("rules_version", "contract_version", "checks", "notes", "verified", "complete", "blank_required_fields", "resolved_none", "for_organiser", "filled_file")}, indent=1))
     print(f"filled {len(r['filled'])} fields; REVIEW_REQUIRED: {len(r['REVIEW_REQUIRED']['dossier_keys'])} dossier keys, {len(r['REVIEW_REQUIRED']['form_fields'])} form fields")
     return exit_code(r)
 

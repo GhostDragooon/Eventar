@@ -806,6 +806,7 @@
    "value_type": "bool",
    "label_anchor": "Activity programme",
    "options": null,
+   "none_label": "attachment",
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",
@@ -825,6 +826,7 @@
    "value_type": "bool",
    "label_anchor": "Abstracts",
    "options": null,
+   "none_label": "attachment",
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",

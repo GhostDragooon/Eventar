@@ -100,3 +100,18 @@ def test_a_title_stated_inside_the_name_fills_the_title_box_and_leaves_the_bare_
     assert "contact.title" not in interpret.interpret(src, keys, "s.txt", ask=only)[0]
     # "Mr" is not an option of this form: the name stays whole
     assert interpret.interpret("Contact: Mr Ann\n", keys, "s.txt", ask=lambda s, k, sp: None if k == "contact.title" else ("Mr Ann", 9, "Contact", "Mr Ann"))[0]["contact.name"]["value"] == "Mr Ann"
+
+
+NONE_CONTRACT = {"fields": [{"id": "H01", "none_label": "attachment"}, {"id": "H02", "none_label": "attachment"}, {"id": "X"}]}
+
+
+@pytest.mark.parametrize("line", ["No attachments.", "There are no attachments", "Attachments: none", "  attachment : N/A  "])
+def test_a_source_that_says_the_item_does_not_apply_resolves_it_with_a_span_that_reads_back(line):
+    src = f"Title: Alpha\n{line}\nTel: 123\n"
+    got = interpret.resolved_none(src, NONE_CONTRACT, "s.txt")
+    assert [g["field"] for g in got] == ["H01", "H02"] and all(src[g["quote_start"]:g["quote_end"]] == g["quote"] == line.strip() for g in got)
+
+
+def test_a_source_silent_or_only_near_the_phrase_resolves_nothing():
+    for src in ("Title: Alpha\nTel: 123\n", "No attachments are missing from the file.\n", "Attachments: programme.pdf\n"):
+        assert interpret.resolved_none(src, NONE_CONTRACT, "s.txt") == []

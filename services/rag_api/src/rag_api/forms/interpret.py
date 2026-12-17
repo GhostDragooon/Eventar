@@ -122,6 +122,20 @@ def _split_title(source: str, dossier: dict, review: dict, key: str, tk: str, ti
     review.pop(tk, None)
 
 
+def resolved_none(source: str, contract: dict, doc: str) -> list[dict]:
+    """RESOLVED_NONE: the source itself says a field does not apply ("No attachments." or "Attachments: none" as a whole line). The field stays blank,
+    and the span proves the statement. Silence is not a statement: a source that never mentions the item resolves nothing."""
+    out = []
+    for f in contract["fields"]:
+        if lab := f.get("none_label"):
+            m = re.search(rf"(?im)^[ \t]*(?:(?:there (?:are|is) )?no {lab}s?|{lab}s?[ \t]*:[ \t]*(?:none|nil|n/a|not applicable))[ \t]*\.?[ \t]*$", source)
+            if m:
+                q = m.group(0)
+                lead = len(q) - len(q.lstrip())
+                out.append({"field": f["id"], "doc": doc, "quote": q.strip(), "quote_start": m.start() + lead, "quote_end": m.start() + lead + len(q.strip())})
+    return out
+
+
 def interpret(source: str, keys: dict[str, dict], doc: str, ask=_ask) -> tuple[dict, dict]:
     """(dossier {key: {value, span}}, review {key: reason}). Every key left blank for a reason is in `review` (REVIEW_REQUIRED); a key the
     source does not state is in `review` only when the form requires it."""

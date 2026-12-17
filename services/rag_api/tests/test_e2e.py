@@ -151,3 +151,15 @@ def test_the_report_keeps_each_source_span_the_hashes_and_the_uncapped_hours(job
     rep = json.loads((job["out"] / "report.json").read_text())
     assert all("source" in f for f in rep["filled"]) and set(rep["sha256"]) == {"source", "contract", "form", "rules"}
     assert rep["sha256"]["source"] == hashlib.sha256(SRC.encode()).hexdigest() and r["checks"]["interpretation_repeatable"]
+
+
+def test_a_field_the_source_says_does_not_apply_is_resolved_not_missing_and_a_silent_source_leaves_it_missing(job, tmp_path):
+    c = json.loads(job["contract_path"].read_text())
+    (tmp_path / "n.json").write_text(json.dumps({**c, "fields": [{**f, "none_label": "attachment"} if f["id"] == "TK" else f for f in c["fields"]]}))
+    job2 = {**job, "contract_path": tmp_path / "n.json", "manifest_path": job["contract_path"].with_name("manifest.json")}
+    silent = e2e.run(**job2)
+    assert silent["resolved_none"] == [] and silent["blank_required_fields"] == ["TK"] and silent["complete"] is False
+    (tmp_path / "s2.txt").write_text(SRC + "No attachments.\n")
+    said = e2e.run(**{**job2, "source_path": tmp_path / "s2.txt"})
+    assert [n["field"] for n in said["resolved_none"]] == ["TK"] and said["blank_required_fields"] == [] and said["complete"] is True
+    assert said["checks"]["resolved_none_spans_verify"] is True and "TK" not in {f["field"] for f in said["filled"]}  # blank on purpose
