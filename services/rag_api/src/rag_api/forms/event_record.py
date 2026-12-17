@@ -48,14 +48,28 @@ def problems(record: dict) -> list[str]:
 def _supports(value, text: str) -> bool:
     """Do the words at a proposal's span state the value? A date and a time by the strict parsers of `interpret`, a list item by item, the rest word for word."""
     if isinstance(value, list):
-        return all(norm(v) in norm(text) for v in value)
+        return {norm(v) for v in value} <= {norm(line) for line in text.splitlines()}  # each item is a whole line of the span, never a fragment
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
         d = interpret._date(text)
         return isinstance(d, tuple) and d[0] == value
     if re.fullmatch(r"\d{2}:\d{2}", value):
         c = interpret._clocks(text)
         return bool(c) and len(c) == 1 and c[0][0] == value
-    return norm(re.sub(r"[\W_]+", " ", text)).casefold() == norm(re.sub(r"[\W_]+", " ", value)).casefold()
+    return norm(text).casefold() == norm(value).casefold()  # punctuation counts: an email or a phone number is not its words
+
+
+def retrace(dossier: dict, mapping: dict, source: str | None) -> list[str]:
+    """Dossier keys whose proposal span, re-read from the source now, no longer states the value. Independent of `_use`, which set the span."""
+    back = {k: {v: r for r, v in e.items()} for k, e in mapping.get("enums", {}).items()}
+    bad = []
+    for k, d in dossier.items():
+        sp = d["span"]
+        if sp.get("provenance") != "extracted_proposal":
+            continue
+        v = back.get(k, {}).get(d["value"], d["value"])
+        if source is None or sp["quote_end"] > len(source) or not _supports(v.split("\n") if k in mapping.get("lists", ()) else v, source[sp["quote_start"]:sp["quote_end"]]):
+            bad.append(k)
+    return bad
 
 
 def _use(fact: dict, pointer: str, source: str | None, doc: str | None) -> tuple[object, dict] | str:
@@ -125,10 +139,16 @@ def _days(facts, cfg, dossier, review) -> None:
 def _speakers(facts, cfg, dossier, review) -> None:
     if not cfg:
         return
-    seen: dict[str, dict] = {}
-    for _, got in facts:
-        if got["cme_eligible"][0] and "speaker" in got:
-            seen.setdefault(got["speaker"][0], got)
+    seen: dict[str, dict] = {}  # key: the name with spacing and case ignored
+    for i, got in facts:
+        if not (got["cme_eligible"][0] and "speaker" in got):
+            continue
+        row = seen.setdefault(norm(got["speaker"][0]).casefold(), got)
+        if row is not got and "speaker_qualifications" in got:
+            if "speaker_qualifications" not in row:
+                row["speaker_qualifications"] = got["speaker_qualifications"]
+            elif norm(row["speaker_qualifications"][0]) != norm(got["speaker_qualifications"][0]):
+                review["speakers"] = f"qualifications_differ_for_{got['speaker'][0]}_at_/sessions/{i}"
     if len(seen) > cfg["max"]:
         review["speakers"] = f"event_has_{len(seen)}_speakers_form_holds_{cfg['max']}"
     for n, got in enumerate(list(seen.values())[:cfg["max"]], 1):

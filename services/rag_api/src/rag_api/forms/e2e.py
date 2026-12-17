@@ -146,6 +146,7 @@ def run(rules_path: Path, source_path: Path | None, contract_path: Path, form_pa
         dossier, review, none = build()
         checks["record_valid"] = not bad
         checks["mapping_keys_in_contract"] = mapping["contract"] == contract["contract_version"] and {k for k in dossier if not k.endswith(".minutes")} <= set(keys)
+        checks["record_fits_form"] = not {"days", "speakers"} & review.keys()  # an event with more days or speakers than the form holds is not complete
         checks["no_proposal_refused"] = not any("proposal_" in r for r in review.values())
         checks["interpretation_repeatable"] = build() == (dossier, review, none)
     else:
@@ -159,7 +160,7 @@ def run(rules_path: Path, source_path: Path | None, contract_path: Path, form_pa
     checks["deterministic"] = filled == fill(master, contract, dossier, cfg["daily_cap_hours"])[0]
     checks["touched_only_contracted_fields"] = all(integrity(master, filled, contract).values())
     checks["filled_values_read_back"] = readback(master, filled, contract, report) == []
-    checks["values_trace_to_source_spans"] = (trace(report, dossier, source, keys) if not record_path else [r["field"] for r in report["filled"] if r["source_class"] == "dossier" and r["source"]["provenance"] not in ("organiser_entered", "extracted_proposal")]) == []
+    checks["values_trace_to_source_spans"] = (trace(report, dossier, source, keys) if not record_path else event_record.retrace(dossier, mapping, source) + [r["field"] for r in report["filled"] if r["source_class"] == "dossier" and r["source"]["provenance"] not in ("organiser_entered", "extracted_proposal", "derived")]) == []
     kinds = {f["id"]: f["kind"] for f in contract["fields"]}
     notes = {"rendered_glyph": "NOT VERIFIED (manual Word check)"} if "glyph_choice" in {kinds[r["field"]] for r in report["filled"]} else {}
     if no_render:

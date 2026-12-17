@@ -74,7 +74,7 @@ def _value(f: dict, dossier: dict, cap: str | None) -> tuple[str | None, dict | 
         except ValueError:
             return None, None, "calculation_input_invalid"
     d = dossier.get(f["provenance"]["source"].removeprefix("event_dossier:"))
-    if not d or d.get("value") in (None, ""):
+    if not d or not str(d.get("value") or "").strip():
         return None, None, "dossier_value_missing"
     if not d.get("span"):
         return None, None, "no_source_span"

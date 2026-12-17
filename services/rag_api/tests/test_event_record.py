@@ -112,3 +112,30 @@ def test_a_record_driven_run_fills_without_a_model_and_a_refused_proposal_fails_
         bad = e2e.run(**{**run, "record_path": tmp_path / "rec2.json"})
         assert bad["checks"]["record_valid"] is False or bad["checks"]["no_proposal_refused"] is False
         assert bad["verified"] is False
+
+
+def test_a_proposal_must_state_the_value_whole_lines_and_exact_punctuation_and_the_run_re_reads_every_span():
+    assert not event_record._supports(["an", "Q"], "Lunch break. Questions and answers.")
+    assert event_record._supports(["one", "two"], "one\n two \nthree")
+    assert not event_record._supports("a.b@x.com", "a-b x com") and not event_record._supports("+852 1234", "852-1234")
+    assert event_record._supports("A.B@X.com", " a.b@x.com ")
+    src = "Activity: Alpha Meeting\n"
+    d, _, _ = event_record.to_dossier(record(title=fact("Alpha Meeting", proposal(10, 23))), MAPPING, src, "s.txt")
+    assert event_record.retrace(d, MAPPING, src) == [] and event_record.retrace(d, MAPPING, "Activity: Beta Meeting\n") == ["title"]
+
+
+def test_a_blank_or_control_character_value_is_not_a_value():
+    for bad in ("   ", "A\x0bB", "A\nB", "A\rB"):
+        assert event_record.problems(record(title=fact(bad)))
+    assert event_record.problems(record(objectives=fact(["ok", "a\nb"])))
+    from rag_api.forms.fill_docx import _value
+    f = {"source_class": "dossier", "options": None, "provenance": {"source": "event_dossier:t"}}
+    assert _value(f, {"t": {"value": "  ", "span": {"x": 1}}}, "8")[2] == "dossier_value_missing"
+
+
+def test_one_speaker_is_one_row_whatever_the_spacing_and_case_and_the_first_qualifications_given_are_kept_and_a_clash_is_named():
+    r = record(sessions=[sess("2027-02-01", "09:00", "10:00", speaker="Dr. A"), sess("2027-02-01", "10:00", "11:00", speaker="dr.  a", quals="MD PhD"), sess("2027-02-02", "09:00", "10:00", speaker="Dr. B")])
+    d, review, _ = event_record.to_dossier(r, MAPPING)
+    assert d["speaker1.name"]["value"] == "Dr. A" and d["speaker1.qualifications"]["value"] == "MD PhD" and d["speaker2.name"]["value"] == "Dr. B" and review == {}
+    clash = record(sessions=[sess("2027-02-01", "09:00", "10:00", speaker="Dr. A", quals="MD"), sess("2027-02-01", "10:00", "11:00", speaker="Dr. A", quals="FRCP")])
+    assert "qualifications_differ" in event_record.to_dossier(clash, MAPPING)[1]["speakers"]
