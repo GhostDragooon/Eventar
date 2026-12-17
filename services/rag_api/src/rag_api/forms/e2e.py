@@ -19,7 +19,15 @@ from lxml import etree
 from pypdf import PdfReader
 
 from rag_api.forms import event_record, interpret, rules
-from rag_api.forms.fill_docx import CHECKED, NS, fill, hours, hours_text, integrity, measure_lines
+from rag_api.forms.fill_docx import (
+    CHECKED,
+    NS,
+    fill,
+    hours,
+    hours_text,
+    integrity,
+    measure_lines,
+)
 
 REPO = Path(__file__).resolve().parents[5]
 SERVICE = Path(__file__).resolve().parents[3]
