@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from collections import Counter
 from pathlib import Path
 
 from lxml import etree
@@ -26,17 +27,22 @@ SOFFICE = [shutil.which("soffice") or "", "/Applications/LibreOffice.app/Content
 _flat = lambda t: re.sub(r"\s+", "", t)
 
 
-def readback(filled: bytes, contract: dict, report: dict) -> list[str]:
-    """Each filled field, re-read from the output file, holds its value."""
-    root = etree.fromstring(zipfile.ZipFile(io.BytesIO(filled)).read(contract["xml_part"]))
+def readback(master: bytes, filled: bytes, contract: dict, report: dict) -> list[str]:
+    """Each filled field, re-read from the output file, holds its value. A choice field has exactly its chosen option checked and every
+    other option still holds the character the blank form had."""
+    part = lambda data: etree.fromstring(zipfile.ZipFile(io.BytesIO(data)).read(contract["xml_part"]))
+    root, blank = part(filled), part(master)
     by_id = {f["id"]: f for f in contract["fields"]}
+    char = lambda sym: sym.get(f"{{{NS['w']}}}char")
     bad = []
     for r in report["filled"]:
         f = by_id[r["field"]]
         node = root.xpath(f["xpath"], namespaces=NS)[0]
         if f["kind"] == "glyph_choice":
-            sym = node.findall(".//w:sym", NS)[f["options"].index(r["value"])]
-            ok = sym.get(f"{{{NS['w']}}}char") == CHECKED[sym.get(f"{{{NS['w']}}}font")]
+            got, was = ([char(s) for s in n.findall(".//w:sym", NS)] for n in (node, blank.xpath(f["xpath"], namespaces=NS)[0]))
+            font = node.findall(".//w:sym", NS)[0].get(f"{{{NS['w']}}}font")
+            want = f["options"].index(r["value"])
+            ok = len(got) == len(was) == len(f["options"]) and all((g == CHECKED[font]) == (i == want) and (i == want or g == w) for i, (g, w) in enumerate(zip(got, was, strict=True)))
         else:
             ok = all(_flat(line) in _flat("".join(node.itertext())) for line in r["value"].split("\n"))
         if not ok:
@@ -55,6 +61,14 @@ def trace(report: dict, dossier: dict, source: str, keys: dict) -> list[str]:
     return bad
 
 
+def render_check(filled_fields: list[dict], kinds: dict[str, str], filled_text: str, blank_text: str) -> list[str]:
+    """Lines of text values that the filled render does not show MORE often than the blank render, by at least the number of fields
+    that put that line there. Glyph fields and option labels are not evidence."""
+    need = Counter(_flat(line) for r in filled_fields if kinds[r["field"]] != "glyph_choice" for line in r["value"].split("\n") if line.strip())
+    f, b = _flat(filled_text), _flat(blank_text)
+    return [line for line, n in need.items() if f.count(line) < b.count(line) + n]
+
+
 def render(docx: bytes, workdir: Path) -> tuple[str, int] | None:
     """(text, page count) of the DOCX rendered to PDF by the pinned LibreOffice, or None when it is not installed."""
     soffice = next((c for c in SOFFICE if c and Path(c).is_file()), None)
@@ -71,19 +85,32 @@ def render(docx: bytes, workdir: Path) -> tuple[str, int] | None:
     return "\n".join(p.extract_text() for p in pages), len(pages)
 
 
-def run(rules_path: Path, source_path: Path, contract_path: Path, form_path: Path, corpus: Path, out: Path, no_render: bool = False) -> dict:
+def write_outputs(out: Path, filled: bytes, passed: bool) -> Path:
+    """filled.docx only when every check passed; otherwise filled.UNVERIFIED.docx, and no filled.docx from an earlier run stays behind."""
+    out.mkdir(parents=True, exist_ok=True)
+    keep, drop = ("filled.docx", "filled.UNVERIFIED.docx")[::1 if passed else -1]
+    (out / keep).write_bytes(filled)
+    (out / drop).unlink(missing_ok=True)
+    return out / keep
+
+
+def run(rules_path: Path, source_path: Path, contract_path: Path, form_path: Path, corpus: Path, out: Path, no_render: bool = False,
+        ask=interpret._ask, model_info=interpret.model_info) -> dict:
     cfg = rules.load(rules_path)
     contract = json.loads(contract_path.read_text(encoding="utf-8"))
     master, source = form_path.read_bytes(), source_path.read_text(encoding="utf-8")
     checks = {"rule_evidence": rules.check_evidence(cfg, corpus) == [],
               "form_is_the_contracted_file": hashlib.sha256(master).hexdigest() == contract["form_sha256"]}
     keys = interpret.keys_from_contract(contract)
-    dossier, review = interpret.interpret(source, keys, source_path.name)
+    dossier, review = interpret.interpret(source, keys, source_path.name, ask=ask)
+    checks["interpretation_repeatable"] = interpret.interpret(source, keys, source_path.name, ask=ask) == (dossier, review)
     filled, report = fill(master, contract, dossier, cfg["daily_cap_hours"])
     checks["deterministic"] = filled == fill(master, contract, dossier, cfg["daily_cap_hours"])[0]
     checks["touched_only_contracted_fields"] = all(integrity(master, filled, contract).values())
-    checks["filled_values_read_back"] = readback(filled, contract, report) == []
+    checks["filled_values_read_back"] = readback(master, filled, contract, report) == []
     checks["values_trace_to_source_spans"] = trace(report, dossier, source, keys) == []
+    kinds = {f["id"]: f["kind"] for f in contract["fields"]}
+    notes = {"rendered_glyph": "NOT VERIFIED (manual Word check)"} if "glyph_choice" in {kinds[r["field"]] for r in report["filled"]} else {}
     if no_render:
         checks["rendered"] = "SKIPPED (--no-render)"
     else:
@@ -92,16 +119,21 @@ def run(rules_path: Path, source_path: Path, contract_path: Path, form_path: Pat
         if got is None:
             checks["rendered"] = "FAILED: LibreOffice is not installed"
         else:
-            missing = [r["field"] for r in report["filled"] if _flat(r["value"].split("\n")[0]) not in _flat(got[0])]
-            checks["rendered"] = (not missing and got[1] == base[1]) or f"FAILED: values missing {missing}, pages {got[1]} against {base[1]} in the blank form"
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "filled.docx").write_bytes(filled)
-    result = {"rules_version": cfg["rules_version"], "checks": checks,
+            short = render_check(report["filled"], kinds, got[0], base[0])
+            checks["rendered"] = (not short and got[1] == base[1]) or f"FAILED: lines not shown more often than in the blank form {short}, pages {got[1]} against {base[1]}"
+    result = {"rules_version": cfg["rules_version"], "checks": checks, "notes": notes, "interpretation_model": model_info(),
               "filled": [{"field": r["field"], "value": r["value"], "source_class": r["source_class"]} for r in report["filled"]],
               "REVIEW_REQUIRED": {"dossier_keys": review, "form_fields": report["flags"]}}
+    result["passed"] = all(v is True for v in checks.values())  # a skipped check is not a pass
+    result["filled_file"] = write_outputs(out, filled, result["passed"]).name
     (out / "report.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
-    result["passed"] = all(v is True or str(v).startswith("SKIPPED") for v in checks.values())
     return result
+
+
+def exit_code(r: dict) -> int:
+    """0 every check passed; 1 a check failed; 2 nothing failed but a check did not run."""
+    failed = any(v is False or str(v).startswith("FAILED") for v in r["checks"].values())
+    return 1 if failed else 0 if r["passed"] else 2
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -113,11 +145,11 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--form", dest="form_path", type=Path, default=scratch / "rag-corpus" / "HKCP_CME_Application_Form.docx")
     a.add_argument("--corpus", type=Path, default=scratch / "rag-corpus")
     a.add_argument("--out", type=Path, default=scratch / "e2e-out")
-    a.add_argument("--no-render", action="store_true", help="skip the render check (reported as SKIPPED, never as passed)")
+    a.add_argument("--no-render", action="store_true", help="skip the render check (exit code 2: not passed)")
     r = run(**vars(a.parse_args(argv)))
-    print(json.dumps({k: r[k] for k in ("rules_version", "checks", "passed")}, indent=1))
+    print(json.dumps({k: r[k] for k in ("rules_version", "checks", "notes", "passed", "filled_file")}, indent=1))
     print(f"filled {len(r['filled'])} fields; REVIEW_REQUIRED: {len(r['REVIEW_REQUIRED']['dossier_keys'])} dossier keys, {len(r['REVIEW_REQUIRED']['form_fields'])} form fields")
-    return 0 if r["passed"] else 1
+    return exit_code(r)
 
 
 if __name__ == "__main__":

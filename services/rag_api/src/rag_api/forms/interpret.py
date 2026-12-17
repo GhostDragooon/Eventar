@@ -13,6 +13,7 @@ import httpx
 
 OLLAMA = "http://127.0.0.1:11434"
 MODEL = "llama3.2:3b"
+OPTIONS = {"temperature": 0, "seed": 0}
 TYPES = {"string", "date", "time", "enum", "text_lines"}  # bool keys are ticks: the organiser ticks, so they are never interpreted
 HINT = {"date": "a calendar date", "time": "a time of day", "enum": "one of: {enum}", "text_lines": "a list, one item per line", "string": "text"}
 
@@ -35,10 +36,21 @@ def keys_from_contract(contract: dict) -> dict[str, dict]:
     return {k: v for k, v in keys.items() if v["type"] in TYPES}
 
 
-def _chat(prompt: str, schema: dict, base: str) -> dict:
+def _local(base: str) -> None:
     if urlparse(base).hostname not in ("127.0.0.1", "localhost", "::1"):
         raise ValueError(f"interpretation runs on this machine only, not {base}")
-    r = httpx.post(f"{base}/api/chat", timeout=300, json={"model": MODEL, "stream": False, "options": {"temperature": 0, "seed": 0},
+
+
+def model_info(base: str = OLLAMA) -> dict:
+    """What produced a run: the model name, its content digest as the local server reports it, and the sampling settings."""
+    _local(base)
+    tags = httpx.get(f"{base}/api/tags", timeout=30).json()["models"]
+    return {"model": MODEL, "digest": next(m["digest"] for m in tags if m["name"] == MODEL), **OPTIONS}
+
+
+def _chat(prompt: str, schema: dict, base: str) -> dict:
+    _local(base)
+    r = httpx.post(f"{base}/api/chat", timeout=300, json={"model": MODEL, "stream": False, "options": OPTIONS,
                                                            "messages": [{"role": "user", "content": prompt}], "format": schema})
     r.raise_for_status()
     return json.loads(r.json()["message"]["content"])

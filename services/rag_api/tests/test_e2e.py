@@ -1,0 +1,103 @@
+"""Gate 3 e2e checks, each proven on a mutated input that the earlier version of the check let through."""
+
+import hashlib
+import io
+import json
+import shutil
+import zipfile
+from pathlib import Path
+
+import pytest
+from test_fill_docx import CONTRACT, DOSSIER, NS, etree, master
+
+from rag_api.forms import e2e, rules
+from rag_api.forms.fill_docx import CHECKED, fill
+
+SRC = "Title: Alpha\nTel: 123\nMode: Hybrid\nName: Ann\nPost: Chair\nObjectives\none\ntwo\nthree\n"
+TABLE = {"title": ("Alpha", "Title"), "tel": ("123", "Tel"), "mode": ("Hybrid", "Mode"), "name": ("Ann", "Name"), "post": ("Chair", "Post")}
+INFO = {"model": "m", "digest": "d", "temperature": 0, "seed": 0}
+
+
+def ask(source, key, spec):
+    if key == "obj":
+        return "one\ntwo\nthree", source.index("one"), None
+    quote, label = TABLE[key]
+    return quote, source.index(quote), label
+
+
+@pytest.fixture
+def job(tmp_path, monkeypatch):
+    monkeypatch.setattr(e2e.rules, "check_evidence", lambda cfg, corpus: [])
+    (tmp_path / "f.docx").write_bytes(master())
+    contract = {**CONTRACT, "form_sha256": hashlib.sha256(master()).hexdigest(), "fields": [{**f, "label_anchor": ""} for f in CONTRACT["fields"]]}
+    (tmp_path / "c.json").write_text(json.dumps(contract))
+    (tmp_path / "s.txt").write_text(SRC)
+    shutil.copy(Path(rules.__file__).with_name("rules") / "hkcp_2026-2028_v1.json", tmp_path / "r.json")
+    return {"rules_path": tmp_path / "r.json", "source_path": tmp_path / "s.txt", "contract_path": tmp_path / "c.json", "form_path": tmp_path / "f.docx",
+            "corpus": tmp_path, "out": tmp_path / "out", "no_render": True, "ask": ask, "model_info": lambda: INFO}
+
+
+def test_a_run_that_skipped_the_render_has_not_passed_and_exits_2(job):
+    r = e2e.run(**job)
+    assert [k for k, v in r["checks"].items() if v is not True] == ["rendered"] and r["passed"] is False and e2e.exit_code(r) == 2
+    assert e2e.exit_code({"checks": {"a": False}, "passed": False}) == 1 and e2e.exit_code({"checks": {"a": True}, "passed": True}) == 0
+
+
+def test_a_value_already_on_the_blank_form_is_not_evidence_of_a_fill():
+    one = [{"field": "A", "value": "Alpha"}]
+    kinds = {"A": "text_in_cell", "G": "glyph_choice"}
+    assert e2e.render_check(one, kinds, "Name Alpha Co", "Name Alpha Co") == ["Alpha"]  # the word was already a label: it used to count as found
+    assert e2e.render_check(one, kinds, "Name Alpha Co Alpha", "Name Alpha Co") == []
+    assert e2e.render_check([{"field": "A", "value": "Alpha\nBeta"}], kinds, "Alpha Alpha", "Alpha") == ["Beta"]  # every line
+    two = [{"field": "A", "value": "09:00"}, {"field": "A", "value": "09:00"}]
+    assert e2e.render_check(two, kinds, "09:00 09:00", "09:00") == ["09:00"]  # two fields need two more
+    assert e2e.render_check([{"field": "G", "value": "Hybrid"}], kinds, "", "") == []  # a glyph choice is never proven by text
+
+
+def test_the_same_source_must_give_the_same_dossier_twice_and_the_run_records_the_model(job):
+    r = e2e.run(**job)
+    assert r["checks"]["interpretation_repeatable"] is True and r["interpretation_model"] == INFO
+    assert json.loads((job["out"] / "report.json").read_text())["interpretation_model"] == INFO
+    seen = []
+
+    def flaky(source, key, spec):
+        seen.append(key)
+        return None if key == "tel" and seen.count("tel") == 2 else ask(source, key, spec)
+
+    assert e2e.run(**{**job, "ask": flaky})["checks"]["interpretation_repeatable"] is False
+
+
+def _checked_chars(filled: bytes, mutate=None) -> bytes:
+    zin = zipfile.ZipFile(io.BytesIO(filled))
+    root = etree.fromstring(zin.read("word/document.xml"))
+    if mutate:
+        mutate(root.xpath("/w:document/w:body/w:p[2]//w:sym", namespaces=NS))
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        for i in zin.infolist():
+            z.writestr(i, etree.tostring(root) if i.filename == "word/document.xml" else zin.read(i.filename))
+    return out.getvalue()
+
+
+def test_a_choice_field_has_exactly_one_option_checked_and_the_rest_unchanged():
+    filled, rep = fill(master(), CONTRACT, DOSSIER, "8")
+    ok = lambda data: e2e.readback(master(), data, CONTRACT, rep)
+    assert ok(filled) == []
+    check = lambda syms: syms[0].set(f"{{{NS['w']}}}char", CHECKED["Wingdings 2"])  # a second option also checked
+    stray = lambda syms: syms[0].set(f"{{{NS['w']}}}char", "F0A4")  # the other option's character changed
+    assert ok(_checked_chars(filled, check)) == ["MODE"] and ok(_checked_chars(filled, stray)) == ["MODE"]
+
+
+def test_a_failed_run_leaves_no_filled_docx_and_writes_the_unverified_name(tmp_path):
+    (tmp_path / "filled.docx").write_bytes(b"stale")
+    assert e2e.write_outputs(tmp_path, b"new", passed=False).name == "filled.UNVERIFIED.docx"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["filled.UNVERIFIED.docx"]
+    assert e2e.write_outputs(tmp_path, b"new", passed=True).name == "filled.docx"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["filled.docx"]
+
+
+def test_a_run_whose_check_failed_writes_the_unverified_file(job):
+    (job["out"]).mkdir()
+    (job["out"] / "filled.docx").write_bytes(b"stale")
+    r = e2e.run(**{**job, "ask": lambda s, k, sp: None if k == "title" else ask(s, k, sp)})  # a required value is absent: still a draft
+    assert r["filled_file"] == "filled.UNVERIFIED.docx" and not (job["out"] / "filled.docx").exists()
