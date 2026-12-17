@@ -1,0 +1,16 @@
+{
+ "mapping_version": "event_record_v1_to_hkcp_cme_application_v1",
+ "schema": "event_record_v1",
+ "contract": "hkcp_cme_application_v1",
+ "note": "Left side: a dossier key of the contract. Right side: a path in the event record. Days and speakers are built from the CME eligible sessions. A day's minutes are the sum of its eligible sessions; the hours rule and its cap come from the rules config, not from here.",
+ "scalars": {
+  "title": "title", "organizer": "organiser", "co_organizer": "co_organiser", "sponsors": "sponsor", "venue": "venue", "mode": "mode",
+  "learning_objectives": "objectives",
+  "contact.title": "contact.title", "contact.name": "contact.name", "contact.tel": "contact.tel", "contact.fax": "contact.fax", "contact.email": "contact.email",
+  "submitter.name": "submitter.name", "submitter.post_title": "submitter.post", "submitter.organisation": "submitter.organisation"
+ },
+ "enums": {"mode": {"online": "Online", "face_to_face": "Face-to-Face", "hybrid": "Hybrid"}},
+ "days": {"max": 3, "date": "day{n}.date", "start": "day{n}.start", "end": "day{n}.end", "minutes": "day{n}.minutes"},
+ "speakers": {"max": 6, "name": "speaker{n}.name", "qualifications": "speaker{n}.qualifications"},
+ "resolved_none": {"attachments": ["H01", "H02", "H03", "H04"]}
+}

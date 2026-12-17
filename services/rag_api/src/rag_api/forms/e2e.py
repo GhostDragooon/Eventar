@@ -18,11 +18,12 @@ from pathlib import Path
 from lxml import etree
 from pypdf import PdfReader
 
-from rag_api.forms import interpret, rules
-from rag_api.forms.fill_docx import CHECKED, NS, fill, hours, integrity
+from rag_api.forms import event_record, interpret, rules
+from rag_api.forms.fill_docx import CHECKED, NS, fill, hours, hours_text, integrity
 
 REPO = Path(__file__).resolve().parents[5]
 SERVICE = Path(__file__).resolve().parents[3]
+MAPPINGS = Path(__file__).with_name("mappings")
 CONTRACTS = Path(__file__).with_name("contracts")  # versioned contracts and their manifest; the form itself is the regulator's file and stays out of the public repo
 PIN = "LibreOffice 26.8"  # the renderer this check is proven with: `soffice --version` must start with it
 SOFFICE = [shutil.which("soffice") or "", "/Applications/LibreOffice.app/Contents/MacOS/soffice"]
@@ -110,11 +111,11 @@ def write_outputs(out: Path, filled: bytes, verified: bool, complete: bool) -> P
     return out / keep
 
 
-def run(rules_path: Path, source_path: Path, contract_path: Path, form_path: Path, corpus: Path, out: Path, no_render: bool = False,
-        ask=interpret._ask, model_info=interpret.model_info, manifest_path: Path | None = None) -> dict:
+def run(rules_path: Path, source_path: Path | None, contract_path: Path, form_path: Path, corpus: Path, out: Path, no_render: bool = False,
+        ask=interpret._ask, model_info=interpret.model_info, manifest_path: Path | None = None, record_path: Path | None = None, mapping_path: Path | None = None) -> dict:
     cfg = rules.load(rules_path)
     contract = json.loads(contract_path.read_text(encoding="utf-8"))
-    master, source = form_path.read_bytes(), source_path.read_text(encoding="utf-8")
+    master, source = form_path.read_bytes(), source_path.read_text(encoding="utf-8") if source_path else None
     manifest = json.loads((manifest_path or contract_path.with_name("manifest.json")).read_text(encoding="utf-8")).get(contract["contract_version"], {})
     sha = lambda b: hashlib.sha256(b).hexdigest()
     checks = {"rule_evidence": rules.check_evidence(cfg, corpus) == [],
@@ -123,17 +124,27 @@ def run(rules_path: Path, source_path: Path, contract_path: Path, form_path: Pat
               "form_is_the_contracted_file": hashlib.sha256(master).hexdigest() == contract["form_sha256"],
               "rules_apply_to_this_form": contract["form"] in cfg["forms"]}
     keys = interpret.keys_from_contract(contract)
-    dossier, review = interpret.interpret(source, keys, source_path.name, ask=ask)
-    years = [int(v["value"][:4]) for k, v in dossier.items() if keys[k]["type"] == "date"]
+    if record_path:  # the organiser's event record instead of a source text: no model, no interpretation
+        record, mapping = (json.loads(p.read_text(encoding="utf-8")) for p in (record_path, mapping_path or MAPPINGS / f"{contract['contract_version']}.json"))
+        bad = event_record.problems(record)
+        build = lambda: event_record.to_dossier(record, mapping, source, source_path.name if source_path else None) if not bad else ({}, {"record": "; ".join(bad)}, [])
+        dossier, review, none = build()
+        checks["record_valid"] = not bad
+        checks["mapping_keys_in_contract"] = mapping["contract"] == contract["contract_version"] and {k for k in dossier if not k.endswith(".minutes")} <= set(keys)
+        checks["no_proposal_refused"] = not any("proposal_" in r for r in review.values())
+        checks["interpretation_repeatable"] = build() == (dossier, review, none)
+    else:
+        dossier, review = interpret.interpret(source, keys, source_path.name, ask=ask)
+        none = interpret.resolved_none(source, contract, source_path.name)
+        checks["interpretation_repeatable"] = interpret.interpret(source, keys, source_path.name, ask=ask) == (dossier, review)
+    years = [int(v["value"][:4]) for k, v in dossier.items() if keys.get(k, {}).get("type") == "date"]
     checks["dates_within_rule_validity"] = all(cfg["valid_from"] <= y <= cfg["valid_to"] for y in years)
-    none = interpret.resolved_none(source, contract, source_path.name)
-    checks["resolved_none_spans_verify"] = all(source[n["quote_start"]:n["quote_end"]] == n["quote"] for n in none)
-    checks["interpretation_repeatable"] = interpret.interpret(source, keys, source_path.name, ask=ask) == (dossier, review)
+    checks["resolved_none_spans_verify"] = all("quote_start" not in n or source[n["quote_start"]:n["quote_end"]] == n["quote"] for n in none)
     filled, report = fill(master, contract, dossier, cfg["daily_cap_hours"])
     checks["deterministic"] = filled == fill(master, contract, dossier, cfg["daily_cap_hours"])[0]
     checks["touched_only_contracted_fields"] = all(integrity(master, filled, contract).values())
     checks["filled_values_read_back"] = readback(master, filled, contract, report) == []
-    checks["values_trace_to_source_spans"] = trace(report, dossier, source, keys) == []
+    checks["values_trace_to_source_spans"] = (trace(report, dossier, source, keys) if not record_path else [r["field"] for r in report["filled"] if r["source_class"] == "dossier" and r["source"]["provenance"] not in ("organiser_entered", "extracted_proposal")]) == []
     kinds = {f["id"]: f["kind"] for f in contract["fields"]}
     notes = {"rendered_glyph": "NOT VERIFIED (manual Word check)"} if "glyph_choice" in {kinds[r["field"]] for r in report["filled"]} else {}
     if no_render:
@@ -150,11 +161,12 @@ def run(rules_path: Path, source_path: Path, contract_path: Path, form_path: Pat
     capped = {}  # a derived value the rule changed: the uncapped number, so nobody reads 8.00 against a 17:45 end as an error
     for r in report["filled"]:
         if r["source_class"] == "rule_derived":
-            raw = hours(*(dossier[k.removeprefix("event_dossier:")]["value"] for k in by_id[r["field"]]["provenance"]["inputs"]), None)
+            ins = [k.removeprefix("event_dossier:") for k in by_id[r["field"]]["provenance"]["inputs"]]
+            raw = hours_text(int(dossier[ins[0].rpartition(".")[0] + ".minutes"]["value"]), None) if ins[0].rpartition(".")[0] + ".minutes" in dossier else hours(*(dossier[k]["value"] for k in ins), None)
             if raw != r["value"]:
                 capped[r["field"]] = raw
-    result = {"rules_version": cfg["rules_version"], "contract_version": contract["contract_version"], "checks": checks, "notes": notes, "interpretation_model": model_info(),
-              "sha256": {"source": sha(source.encode()), "contract": sha(contract_path.read_bytes()), "form": sha(master), "rules": sha(rules_path.read_bytes())},
+    result = {"rules_version": cfg["rules_version"], "contract_version": contract["contract_version"], "checks": checks, "notes": notes, "interpretation_model": None if record_path else model_info(), **({"record": {"mapping_version": mapping["mapping_version"], "sha256": sha(record_path.read_bytes())}} if record_path else {}),
+              "sha256": {**({"source": sha(source.encode())} if source is not None else {}), "contract": sha(contract_path.read_bytes()), "form": sha(master), "rules": sha(rules_path.read_bytes())},
               "filled": [{"field": r["field"], "value": r["value"], "source_class": r["source_class"], "source": r["source"],
                           **({"capped_from": capped[r["field"]]} if r["field"] in capped else {})} for r in report["filled"]],
               "REVIEW_REQUIRED": {"dossier_keys": review, "form_fields": report["flags"]}}
@@ -180,14 +192,19 @@ def exit_code(r: dict) -> int:
 def main(argv: list[str] | None = None) -> int:
     a = argparse.ArgumentParser(prog="rag_api.forms.e2e")
     a.add_argument("--rules", dest="rules_path", type=Path, required=True)
-    a.add_argument("--source", dest="source_path", type=Path, required=True)
+    a.add_argument("--source", dest="source_path", type=Path, help="the source text to interpret; with --record, the text the record's proposals point into")
+    a.add_argument("--record", dest="record_path", type=Path, help="an event record (event_record_v1) to fill from instead of interpreting a source text")
+    a.add_argument("--mapping", dest="mapping_path", type=Path, help="the record-to-contract mapping (default: mappings/<contract_version>.json)")
     scratch = REPO / "scratch-demo"
     a.add_argument("--contract", dest="contract_path", type=Path, default=CONTRACTS / "hkcp_cme_application_v1.json")
     a.add_argument("--form", dest="form_path", type=Path, default=SERVICE / "forms-private" / "hkcp_cme_application_v1" / "HKCP_CME_Application_Form.docx")
     a.add_argument("--corpus", type=Path, default=scratch / "rag-corpus")
     a.add_argument("--out", type=Path, default=scratch / "e2e-out")
     a.add_argument("--no-render", action="store_true", help="skip the render check (exit code 2: not verified)")
-    r = run(**vars(a.parse_args(argv)))
+    args = a.parse_args(argv)
+    if not (args.source_path or args.record_path):
+        a.error("give --source, or --record")
+    r = run(**vars(args))
     print(json.dumps({k: r[k] for k in ("rules_version", "contract_version", "checks", "notes", "verified", "complete", "blank_required_fields", "resolved_none", "for_organiser", "filled_file")}, indent=1))
     print(f"filled {len(r['filled'])} fields; REVIEW_REQUIRED: {len(r['REVIEW_REQUIRED']['dossier_keys'])} dossier keys, {len(r['REVIEW_REQUIRED']['form_fields'])} form fields")
     return exit_code(r)

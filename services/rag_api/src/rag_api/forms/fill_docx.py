@@ -37,13 +37,18 @@ def _run(text: str, like) -> etree._Element:
     return r
 
 
+def hours_text(minutes: int, cap: str | None) -> str:
+    """Hours for `minutes`, at most `cap` (None = no cap; the cap comes from a versioned rule config), truncated to two decimals: "450" in, "7.50" out."""
+    h = Decimal(minutes) / 60
+    return str((h if cap is None else min(h, Decimal(cap))).quantize(Decimal("0.01"), ROUND_DOWN))
+
+
 def hours(start: str, end: str, cap: str | None) -> str:
-    """Rule-derived day hours: (end - start) in hours, at most `cap` (None = no cap; the cap comes from a versioned rule config), truncated to two decimals. "HH:MM" in, "7.50" out."""
+    """Rule-derived day hours: (end - start), "HH:MM" in, "7.50" out, with the cap of `hours_text`."""
     minutes = lambda s: int(s[:2]) * 60 + int(s[3:5])
     if not (re.fullmatch(r"\d\d:\d\d", start) and re.fullmatch(r"\d\d:\d\d", end)) or minutes(end) <= minutes(start):
         raise ValueError("start and end must be HH:MM with end after start")
-    h = Decimal(minutes(end) - minutes(start)) / 60
-    return str((h if cap is None else min(h, Decimal(cap))).quantize(Decimal("0.01"), ROUND_DOWN))
+    return hours_text(minutes(end) - minutes(start), cap)
 
 
 def _value(f: dict, dossier: dict, cap: str | None) -> tuple[str | None, dict | None, str | None]:
@@ -53,6 +58,8 @@ def _value(f: dict, dossier: dict, cap: str | None) -> tuple[str | None, dict | 
         return None, None, "organiser_only"
     if cls == "rule_derived":
         keys = f["provenance"]["inputs"]
+        if m := dossier.get(keys[0].removeprefix("event_dossier:").rpartition(".")[0] + ".minutes"):  # a record gives the minutes of the CME eligible sessions, which need not run from start to end
+            return hours_text(int(m["value"]), cap), {"rule_clause": f["provenance"]["rule_clause"], "inputs": [m["span"]]}, None
         got = [dossier.get(k.removeprefix("event_dossier:")) for k in keys]
         if not all(g and g.get("span") for g in got):
             return None, None, "dossier_value_missing"
