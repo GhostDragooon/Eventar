@@ -1,5 +1,5 @@
 """End-to-end official-form fill for one body (Gate 3), run offline: rule config, source text, local interpretation, fill of the
-ORIGINAL DOCX, checks, render. `python -m rag_api.forms.e2e --rules <rules.json> --source <text>`. Exit 0 only when every check passed.
+ORIGINAL DOCX, checks, render. `python -m rag_api.forms.e2e --rules <rules.json> --source <text>`. Exit 0 only when every check passed (`verified`); `complete` says no required field is blank.
 A key the run could not state with a verified span is REVIEW_REQUIRED and its form field stays blank; the organiser decides."""
 
 import argparse
@@ -85,12 +85,17 @@ def render(docx: bytes, workdir: Path) -> tuple[str, int] | None:
     return "\n".join(p.extract_text() for p in pages), len(pages)
 
 
-def write_outputs(out: Path, filled: bytes, passed: bool) -> Path:
-    """filled.docx only when every check passed; otherwise filled.UNVERIFIED.docx, and no filled.docx from an earlier run stays behind."""
+NAMES = ("filled.docx", "filled.INCOMPLETE.docx", "filled.UNVERIFIED.docx")
+
+
+def write_outputs(out: Path, filled: bytes, verified: bool, complete: bool) -> Path:
+    """filled.docx only when verified and complete; filled.INCOMPLETE.docx when verified with a required field blank; else filled.UNVERIFIED.docx. No other name from an earlier run stays behind."""
     out.mkdir(parents=True, exist_ok=True)
-    keep, drop = ("filled.docx", "filled.UNVERIFIED.docx")[::1 if passed else -1]
+    keep = NAMES[0] if verified and complete else NAMES[1] if verified else NAMES[2]
     (out / keep).write_bytes(filled)
-    (out / drop).unlink(missing_ok=True)
+    for n in NAMES:
+        if n != keep:
+            (out / n).unlink(missing_ok=True)
     return out / keep
 
 
@@ -137,16 +142,19 @@ def run(rules_path: Path, source_path: Path, contract_path: Path, form_path: Pat
               "filled": [{"field": r["field"], "value": r["value"], "source_class": r["source_class"], "source": r["source"],
                           **({"capped_from": capped[r["field"]]} if r["field"] in capped else {})} for r in report["filled"]],
               "REVIEW_REQUIRED": {"dossier_keys": review, "form_fields": report["flags"]}}
-    result["passed"] = all(v is True for v in checks.values())  # a skipped check is not a pass
-    result["filled_file"] = write_outputs(out, filled, result["passed"]).name
+    result["verified"] = all(v is True for v in checks.values())  # a skipped check is not a pass
+    done = {r["field"] for r in report["filled"]}
+    result["blank_required_fields"] = [f["id"] for f in contract["fields"] if not f["optional"] and f["id"] not in done]
+    result["complete"] = not result["blank_required_fields"]
+    result["filled_file"] = write_outputs(out, filled, result["verified"], result["complete"]).name
     (out / "report.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
     return result
 
 
 def exit_code(r: dict) -> int:
-    """0 every check passed; 1 a check failed; 2 nothing failed but a check did not run."""
+    """0 every check passed; 1 a check failed; 2 nothing failed but a check did not run. Blank required fields do not change it: read `complete`."""
     failed = any(v is False or str(v).startswith("FAILED") for v in r["checks"].values())
-    return 1 if failed else 0 if r["passed"] else 2
+    return 1 if failed else 0 if r["verified"] else 2
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -158,9 +166,9 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--form", dest="form_path", type=Path, default=scratch / "rag-corpus" / "HKCP_CME_Application_Form.docx")
     a.add_argument("--corpus", type=Path, default=scratch / "rag-corpus")
     a.add_argument("--out", type=Path, default=scratch / "e2e-out")
-    a.add_argument("--no-render", action="store_true", help="skip the render check (exit code 2: not passed)")
+    a.add_argument("--no-render", action="store_true", help="skip the render check (exit code 2: not verified)")
     r = run(**vars(a.parse_args(argv)))
-    print(json.dumps({k: r[k] for k in ("rules_version", "checks", "notes", "passed", "filled_file")}, indent=1))
+    print(json.dumps({k: r[k] for k in ("rules_version", "checks", "notes", "verified", "complete", "blank_required_fields", "filled_file")}, indent=1))
     print(f"filled {len(r['filled'])} fields; REVIEW_REQUIRED: {len(r['REVIEW_REQUIRED']['dossier_keys'])} dossier keys, {len(r['REVIEW_REQUIRED']['form_fields'])} form fields")
     return exit_code(r)
 

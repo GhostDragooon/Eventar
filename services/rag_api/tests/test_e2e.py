@@ -40,8 +40,8 @@ def job(tmp_path, monkeypatch):
 
 def test_a_run_that_skipped_the_render_has_not_passed_and_exits_2(job):
     r = e2e.run(**job)
-    assert [k for k, v in r["checks"].items() if v is not True] == ["rendered"] and r["passed"] is False and e2e.exit_code(r) == 2
-    assert e2e.exit_code({"checks": {"a": False}, "passed": False}) == 1 and e2e.exit_code({"checks": {"a": True}, "passed": True}) == 0
+    assert [k for k, v in r["checks"].items() if v is not True] == ["rendered"] and r["verified"] is False and e2e.exit_code(r) == 2
+    assert e2e.exit_code({"checks": {"a": False}, "verified": False}) == 1 and e2e.exit_code({"checks": {"a": True}, "verified": True}) == 0
 
 
 def test_a_value_already_on_the_blank_form_is_not_evidence_of_a_fill():
@@ -89,12 +89,20 @@ def test_a_choice_field_has_exactly_one_option_checked_and_the_rest_unchanged():
     assert ok(_checked_chars(filled, check)) == ["MODE"] and ok(_checked_chars(filled, stray)) == ["MODE"]
 
 
-def test_a_failed_run_leaves_no_filled_docx_and_writes_the_unverified_name(tmp_path):
+def test_output_name_follows_verified_and_complete_and_no_other_name_stays(tmp_path):
     (tmp_path / "filled.docx").write_bytes(b"stale")
-    assert e2e.write_outputs(tmp_path, b"new", passed=False).name == "filled.UNVERIFIED.docx"
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["filled.UNVERIFIED.docx"]
-    assert e2e.write_outputs(tmp_path, b"new", passed=True).name == "filled.docx"
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["filled.docx"]
+    names = lambda: sorted(p.name for p in tmp_path.iterdir())
+    for v, c, name in [(False, True, "filled.UNVERIFIED.docx"), (False, False, "filled.UNVERIFIED.docx"), (True, False, "filled.INCOMPLETE.docx"), (True, True, "filled.docx")]:
+        assert e2e.write_outputs(tmp_path, b"new", verified=v, complete=c).name == name and names() == [name]
+
+
+def test_blank_required_fields_make_the_run_incomplete_not_unverified(job, monkeypatch):
+    monkeypatch.setattr(e2e, "render", lambda data, d: ("", 1))  # LibreOffice is not the subject here
+    monkeypatch.setattr(e2e, "render_check", lambda *a: [])
+    job["no_render"] = False
+    r = e2e.run(**job)  # TK has no dossier value and SIG is organiser-only: both required, both blank
+    assert r["verified"] is True and r["blank_required_fields"] == ["TK", "SIG"] and r["complete"] is False
+    assert r["filled_file"] == "filled.INCOMPLETE.docx" and not (job["out"] / "filled.docx").exists()
 
 
 def test_a_run_that_did_not_pass_leaves_no_stale_filled_docx(job):
