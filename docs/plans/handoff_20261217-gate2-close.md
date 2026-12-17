@@ -39,4 +39,6 @@ Live API matched the emulation on tune: 0 status mismatches, 119/119 identical t
 - Dev review: block verdict on scope and key defects, recorded as G4-4, not fixed. User review: README fixed; response detail field recorded as G4-5.
 - Backtest: live API against the local database, tune and holdout, fixture user torn down (rows left 0).
 
-Closing: repo graph pending · vault note pending · vault graph pending
+The vault graph refresh used the merge path plus `graphify cluster-only .` (backup in the vault's `graphify-out/2026-12-17/`); nodes 936 to 937, links 1628 to 1630, INFERRED unchanged at 144. Repo graph: 13996 to 14195 nodes, INFERRED 698 to 770.
+
+Closing: repo graph done (2026-12-17) · vault note done (20 — Roadmap/B9 Gate 2 — Frozen Configuration and Holdout (2026-12-17).md) · vault graph done (2026-12-17)
