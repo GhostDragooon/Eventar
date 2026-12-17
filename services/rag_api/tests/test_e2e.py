@@ -163,3 +163,13 @@ def test_a_field_the_source_says_does_not_apply_is_resolved_not_missing_and_a_si
     said = e2e.run(**{**job2, "source_path": tmp_path / "s2.txt"})
     assert [n["field"] for n in said["resolved_none"]] == ["TK"] and said["blank_required_fields"] == [] and said["complete"] is True
     assert said["checks"]["resolved_none_spans_verify"] is True and "TK" not in {f["field"] for f in said["filled"]}  # blank on purpose
+
+
+def test_the_shipped_contract_capacity_equals_what_the_blank_form_gives_each_field_and_a_wrong_one_is_named():
+    contract = json.loads((e2e.CONTRACTS / "hkcp_cme_application_v1.json").read_text())
+    form = next((p for p in (Path(__file__).parents[1] / "forms-private").rglob("HKCP_CME_Application_Form.docx")), None)
+    if form is None:
+        pytest.skip("the regulator's form stays out of the public repo")
+    assert e2e.capacity_mismatches(form.read_bytes(), contract) == []
+    contract["fields"][next(i for i, f in enumerate(contract["fields"]) if f["id"] == "E01")]["capacity"] = {"lines": 9}
+    assert e2e.capacity_mismatches(form.read_bytes(), contract) == ["E01"]

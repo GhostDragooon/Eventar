@@ -51,6 +51,12 @@ def hours(start: str, end: str, cap: str | None) -> str:
     return hours_text(minutes(end) - minutes(start), cap)
 
 
+def measure_lines(root, f: dict) -> int:
+    """Lines the blank form gives a free-text field: the paragraphs of its cell, else 1. The contract's `capacity.lines` must equal this."""
+    node = root.xpath(f["xpath"], namespaces=NS)[0]
+    return len(node.findall(".//w:p", NS)) if node.tag == _q("tc") else 1
+
+
 def _value(f: dict, dossier: dict, cap: str | None) -> tuple[str | None, dict | None, str | None]:
     """(value, source, reason it is blank)."""
     cls = f["source_class"]
@@ -74,6 +80,8 @@ def _value(f: dict, dossier: dict, cap: str | None) -> tuple[str | None, dict | 
         return None, None, "no_source_span"
     if f["options"] and d["value"] not in f["options"]:
         return None, None, "value_not_in_options"
+    if (cap_lines := f.get("capacity", {}).get("lines")) and (n := len(d["value"].split("\n"))) > cap_lines:
+        return None, None, f"over_capacity: {n} lines, capacity {cap_lines}"  # never truncated: the organiser decides
     return d["value"], d["span"], None
 
 

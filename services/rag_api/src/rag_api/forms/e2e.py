@@ -19,7 +19,7 @@ from lxml import etree
 from pypdf import PdfReader
 
 from rag_api.forms import event_record, interpret, rules
-from rag_api.forms.fill_docx import CHECKED, NS, fill, hours, hours_text, integrity
+from rag_api.forms.fill_docx import CHECKED, NS, fill, hours, hours_text, integrity, measure_lines
 
 REPO = Path(__file__).resolve().parents[5]
 SERVICE = Path(__file__).resolve().parents[3]
@@ -100,6 +100,12 @@ def organiser_citations_missing(master: bytes, contract: dict) -> list[str]:
             or f.get("organiser_only") and (not f.get("organiser_text") or _flat(f["organiser_text"]) not in "".join(text(x) for x in [f["xpath"], *f["context_xpaths"]]))]
 
 
+def capacity_mismatches(master: bytes, contract: dict) -> list[str]:
+    """Every free-text field's contract capacity equals what the blank form gives it."""
+    root = etree.fromstring(zipfile.ZipFile(io.BytesIO(master)).read(contract["xml_part"]))
+    return [f["id"] for f in contract["fields"] if "capacity" in f and f["capacity"] != {"lines": measure_lines(root, f)}]
+
+
 def write_outputs(out: Path, filled: bytes, verified: bool, complete: bool) -> Path:
     """filled.docx only when verified and complete; filled.INCOMPLETE.docx when verified with a required field blank; else filled.UNVERIFIED.docx. No other name from an earlier run stays behind."""
     out.mkdir(parents=True, exist_ok=True)
@@ -120,6 +126,7 @@ def run(rules_path: Path, source_path: Path | None, contract_path: Path, form_pa
     sha = lambda b: hashlib.sha256(b).hexdigest()
     checks = {"rule_evidence": rules.check_evidence(cfg, corpus) == [],
               "versioned_files_match_manifest": (manifest.get("contract_sha256"), manifest.get("form_sha256")) == (sha(contract_path.read_bytes()), sha(master)),
+              "capacity_matches_the_form": capacity_mismatches(master, contract) == [],
               "organiser_flags_cite_the_form": organiser_citations_missing(master, contract) == [],
               "form_is_the_contracted_file": hashlib.sha256(master).hexdigest() == contract["form_sha256"],
               "rules_apply_to_this_form": contract["form"] in cfg["forms"]}

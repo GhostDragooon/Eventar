@@ -116,3 +116,19 @@ def test_real_form_fill_with_the_placeholder_test_dossier():
     assert changed_only_in_fields(FORM.read_bytes(), out, contract)
     assert (len(rep["filled"]), len(rep["flags"])) == (24, 26)
     assert {f["field"] for f in rep["filled"] if f["source_class"] == "rule_derived"} == {"B14", "B24"}
+
+
+def test_a_value_over_the_blank_forms_capacity_stays_blank_and_names_both_counts_and_nothing_is_truncated():
+    from copy import deepcopy
+
+    from rag_api.forms.fill_docx import measure_lines
+    contract = deepcopy(CONTRACT)
+    root = etree.fromstring(zipfile.ZipFile(io.BytesIO(master())).read("word/document.xml"))
+    obj = next(f for f in contract["fields"] if f["id"] == "L1")
+    obj["capacity"] = {"lines": measure_lines(root, obj)}
+    assert obj["capacity"] == {"lines": 3} and measure_lines(root, next(f for f in contract["fields"] if f["id"] == "T1")) == 1
+    for n, ok in ((3, True), (4, False)):
+        data, report = fill(master(), contract, {**DOSSIER, "obj": {"value": "\n".join("x" * n for _ in range(n)), "span": SPAN}}, "8")
+        assert ("L1" in {r["field"] for r in report["filled"]}) is ok
+        if not ok:
+            assert [fl["reason"] for fl in report["flags"] if fl["field"] == "L1"] == ["over_capacity: 4 lines, capacity 3"] and "xxxx" not in "".join(texts(data))

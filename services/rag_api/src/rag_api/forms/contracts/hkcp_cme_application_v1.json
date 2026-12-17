@@ -7,6 +7,7 @@
  "fields": [
   {
    "id": "A01",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[1]/w:tc[2]",
    "kind": "text_in_cell",
    "value_type": "string",
@@ -25,6 +26,7 @@
   },
   {
    "id": "A02",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[2]/w:tc[2]",
    "kind": "text_in_cell",
    "value_type": "string",
@@ -43,6 +45,7 @@
   },
   {
    "id": "A03",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[3]/w:tc[2]",
    "kind": "text_in_cell",
    "value_type": "string",
@@ -61,6 +64,7 @@
   },
   {
    "id": "A04",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[4]/w:tc[2]",
    "kind": "text_in_cell",
    "value_type": "string",
@@ -334,6 +338,7 @@
   },
   {
    "id": "C01",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[9]/w:tc[2]",
    "kind": "text_in_cell",
    "value_type": "string",
@@ -374,6 +379,7 @@
   },
   {
    "id": "D11",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[12]/w:tc[2]",
    "kind": "text_in_cell",
    "value_type": "string",
@@ -395,6 +401,7 @@
   },
   {
    "id": "D12",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[12]/w:tc[3]",
    "kind": "text_in_cell",
    "value_type": "string",
@@ -416,6 +423,7 @@
   },
   {
    "id": "D21",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[13]/w:tc[2]",
    "kind": "text_in_cell",
    "value_type": "string",
@@ -437,6 +445,7 @@
   },
   {
    "id": "D22",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[13]/w:tc[3]",
    "kind": "text_in_cell",
    "value_type": "string",
@@ -458,6 +467,7 @@
   },
   {
    "id": "D31",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[14]/w:tc[2]",
    "kind": "text_in_cell",
    "value_type": "string",
@@ -479,6 +489,7 @@
   },
   {
    "id": "D32",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[14]/w:tc[3]",
    "kind": "text_in_cell",
    "value_type": "string",
@@ -500,6 +511,7 @@
   },
   {
    "id": "D41",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[15]/w:tc[2]",
    "kind": "text_in_cell",
    "value_type": "string",
@@ -521,6 +533,7 @@
   },
   {
    "id": "D42",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[15]/w:tc[3]",
    "kind": "text_in_cell",
    "value_type": "string",
@@ -542,6 +555,7 @@
   },
   {
    "id": "D51",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[16]/w:tc[2]",
    "kind": "text_in_cell",
    "value_type": "string",
@@ -563,6 +577,7 @@
   },
   {
    "id": "D52",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[16]/w:tc[3]",
    "kind": "text_in_cell",
    "value_type": "string",
@@ -584,6 +599,7 @@
   },
   {
    "id": "D61",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[17]/w:tc[2]",
    "kind": "text_in_cell",
    "value_type": "string",
@@ -605,6 +621,7 @@
   },
   {
    "id": "D62",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[17]/w:tc[3]",
    "kind": "text_in_cell",
    "value_type": "string",
@@ -626,6 +643,7 @@
   },
   {
    "id": "E01",
+   "capacity": {"lines": 3},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[18]/w:tc[2]",
    "kind": "text_after_label",
    "value_type": "text_lines",
@@ -668,6 +686,7 @@
   },
   {
    "id": "F02",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[19]/w:tc[2]",
    "kind": "text_after_label",
    "value_type": "string",
@@ -688,6 +707,7 @@
   },
   {
    "id": "F03",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[20]/w:tc[2]",
    "kind": "text_after_label",
    "value_type": "string",
@@ -706,6 +726,7 @@
   },
   {
    "id": "F04",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[20]/w:tc[3]",
    "kind": "text_after_label",
    "value_type": "string",
@@ -724,6 +745,7 @@
   },
   {
    "id": "F05",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:tbl[2]/w:tr[20]/w:tc[4]",
    "kind": "text_after_label",
    "value_type": "string",
@@ -907,6 +929,7 @@
   },
   {
    "id": "H04",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:p[23]",
    "kind": "replace_blank",
    "value_type": "string",
@@ -928,6 +951,7 @@
   },
   {
    "id": "I01",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:p[27]",
    "kind": "replace_blank",
    "value_type": "string",
@@ -949,6 +973,7 @@
   },
   {
    "id": "I02",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:p[27]",
    "kind": "replace_blank",
    "value_type": "string",
@@ -970,6 +995,7 @@
   },
   {
    "id": "I03",
+   "capacity": {"lines": 1},
    "xpath": "/w:document/w:body/w:p[29]",
    "kind": "replace_blank",
    "value_type": "string",
