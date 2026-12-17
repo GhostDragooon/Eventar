@@ -65,3 +65,4 @@ __pycache__/
 .pytest_cache/
 *.pyc
 /services/rag_api/forms-private/
+/services/rag_api/dossiers*
