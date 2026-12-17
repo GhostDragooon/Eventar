@@ -12,6 +12,7 @@
    "value_type": "string",
    "label_anchor": "Name of Activity",
    "options": null,
+   "aliases": ["activity", "title", "event", "event title", "name of activity", "activity title"],
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",
@@ -29,6 +30,7 @@
    "value_type": "string",
    "label_anchor": "Name of Organizer",
    "options": null,
+   "aliases": ["organiser", "organizer", "organised by", "organized by", "name of organiser", "name of organizer", "host", "hosted by", "presented by"],
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",
@@ -46,6 +48,7 @@
    "value_type": "string",
    "label_anchor": "Co-organizer",
    "options": null,
+   "aliases": ["co organiser", "co organizer", "co organised by", "co organized by", "in collaboration with", "jointly organised by", "jointly organized by"],
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -63,6 +66,7 @@
    "value_type": "string",
    "label_anchor": "Sponsor",
    "options": null,
+   "aliases": ["sponsor", "sponsors", "sponsored by", "supported by", "educational grant from", "grant from"],
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -80,6 +84,7 @@
    "value_type": "date",
    "label_anchor": "Day 1",
    "options": null,
+   "aliases": ["day date", "date", "dates", "day", "event date", "date of event"],
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",
@@ -99,6 +104,7 @@
    "value_type": "time",
    "label_anchor": "Date(s) and Time",
    "options": null,
+   "aliases": ["day start", "day start time", "time", "times", "session", "scientific session", "scientific programme", "programme time", "session time", "date and time", "timing", "talks", "start", "start time", "begins", "commences"],
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",
@@ -118,6 +124,7 @@
    "value_type": "time",
    "label_anchor": "Date(s) and Time",
    "options": null,
+   "aliases": ["day end", "day end time", "time", "times", "session", "scientific session", "scientific programme", "programme time", "session time", "date and time", "timing", "talks", "end", "end time", "finish", "finishes", "ends"],
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",
@@ -162,6 +169,7 @@
    "value_type": "date",
    "label_anchor": "Day 2",
    "options": null,
+   "aliases": ["day date", "date", "dates", "day", "event date", "date of event"],
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -181,6 +189,7 @@
    "value_type": "time",
    "label_anchor": "Date(s) and Time",
    "options": null,
+   "aliases": ["day start", "day start time", "time", "times", "session", "scientific session", "scientific programme", "programme time", "session time", "date and time", "timing", "talks", "start", "start time", "begins", "commences"],
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -200,6 +209,7 @@
    "value_type": "time",
    "label_anchor": "Date(s) and Time",
    "options": null,
+   "aliases": ["day end", "day end time", "time", "times", "session", "scientific session", "scientific programme", "programme time", "session time", "date and time", "timing", "talks", "end", "end time", "finish", "finishes", "ends"],
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -244,6 +254,7 @@
    "value_type": "date",
    "label_anchor": "Day 3",
    "options": null,
+   "aliases": ["day date", "date", "dates", "day", "event date", "date of event"],
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -263,6 +274,7 @@
    "value_type": "time",
    "label_anchor": "Date(s) and Time",
    "options": null,
+   "aliases": ["day start", "day start time", "time", "times", "session", "scientific session", "scientific programme", "programme time", "session time", "date and time", "timing", "talks", "start", "start time", "begins", "commences"],
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -282,6 +294,7 @@
    "value_type": "time",
    "label_anchor": "Date(s) and Time",
    "options": null,
+   "aliases": ["day end", "day end time", "time", "times", "session", "scientific session", "scientific programme", "programme time", "session time", "date and time", "timing", "talks", "end", "end time", "finish", "finishes", "ends"],
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -326,6 +339,7 @@
    "value_type": "string",
    "label_anchor": "Venue",
    "options": null,
+   "aliases": ["venue", "location", "place", "held at", "where"],
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",
@@ -347,6 +361,7 @@
     "Face-to-Face",
     "Hybrid"
    ],
+   "aliases": ["mode", "mode of delivery", "mode of cme delivery", "delivery", "delivery mode", "format"],
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",
@@ -364,6 +379,8 @@
    "value_type": "string",
    "label_anchor": "Speaker",
    "options": null,
+   "aliases": ["speaker name", "name of speaker", "lecturer", "speaker", "presenter"],
+   "split": {"labels": ["speaker", "presenter"], "part": "0"},
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",
@@ -383,6 +400,8 @@
    "value_type": "string",
    "label_anchor": "Speaker",
    "options": null,
+   "aliases": ["qualifications", "qualification", "speaker qualifications", "credentials", "speaker credentials"],
+   "split": {"labels": ["speaker", "presenter"], "part": "1:"},
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",
@@ -402,6 +421,8 @@
    "value_type": "string",
    "label_anchor": "Speaker",
    "options": null,
+   "aliases": ["speaker name", "name of speaker", "lecturer", "speaker", "presenter"],
+   "split": {"labels": ["speaker", "presenter"], "part": "0"},
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -421,6 +442,8 @@
    "value_type": "string",
    "label_anchor": "Speaker",
    "options": null,
+   "aliases": ["qualifications", "qualification", "speaker qualifications", "credentials", "speaker credentials"],
+   "split": {"labels": ["speaker", "presenter"], "part": "1:"},
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -440,6 +463,8 @@
    "value_type": "string",
    "label_anchor": "Speaker",
    "options": null,
+   "aliases": ["speaker name", "name of speaker", "lecturer", "speaker", "presenter"],
+   "split": {"labels": ["speaker", "presenter"], "part": "0"},
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -459,6 +484,8 @@
    "value_type": "string",
    "label_anchor": "Speaker",
    "options": null,
+   "aliases": ["qualifications", "qualification", "speaker qualifications", "credentials", "speaker credentials"],
+   "split": {"labels": ["speaker", "presenter"], "part": "1:"},
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -478,6 +505,8 @@
    "value_type": "string",
    "label_anchor": "Speaker",
    "options": null,
+   "aliases": ["speaker name", "name of speaker", "lecturer", "speaker", "presenter"],
+   "split": {"labels": ["speaker", "presenter"], "part": "0"},
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -497,6 +526,8 @@
    "value_type": "string",
    "label_anchor": "Speaker",
    "options": null,
+   "aliases": ["qualifications", "qualification", "speaker qualifications", "credentials", "speaker credentials"],
+   "split": {"labels": ["speaker", "presenter"], "part": "1:"},
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -516,6 +547,8 @@
    "value_type": "string",
    "label_anchor": "Speaker",
    "options": null,
+   "aliases": ["speaker name", "name of speaker", "lecturer", "speaker", "presenter"],
+   "split": {"labels": ["speaker", "presenter"], "part": "0"},
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -535,6 +568,8 @@
    "value_type": "string",
    "label_anchor": "Speaker",
    "options": null,
+   "aliases": ["qualifications", "qualification", "speaker qualifications", "credentials", "speaker credentials"],
+   "split": {"labels": ["speaker", "presenter"], "part": "1:"},
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -554,6 +589,8 @@
    "value_type": "string",
    "label_anchor": "Speaker",
    "options": null,
+   "aliases": ["speaker name", "name of speaker", "lecturer", "speaker", "presenter"],
+   "split": {"labels": ["speaker", "presenter"], "part": "0"},
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -573,6 +610,8 @@
    "value_type": "string",
    "label_anchor": "Speaker",
    "options": null,
+   "aliases": ["qualifications", "qualification", "speaker qualifications", "credentials", "speaker credentials"],
+   "split": {"labels": ["speaker", "presenter"], "part": "1:"},
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -592,6 +631,7 @@
    "value_type": "text_lines",
    "label_anchor": "Learning Objective",
    "options": null,
+   "aliases": ["learning objectives", "objectives", "learning outcomes", "aims", "aims and objectives", "objective"],
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",
@@ -615,6 +655,7 @@
     "Mrs",
     "Ms."
    ],
+   "aliases": [],
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",
@@ -632,6 +673,8 @@
    "value_type": "string",
    "label_anchor": "Contact Person",
    "options": null,
+   "aliases": ["contact person", "contact name", "name of contact person", "contact"],
+   "split": {"labels": ["contact"], "part": "0"},
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",
@@ -650,6 +693,7 @@
    "value_type": "string",
    "label_anchor": "Tel",
    "options": null,
+   "aliases": ["tel", "telephone", "phone", "phone number", "tel no", "contact number", "contact tel", "mobile"],
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",
@@ -667,6 +711,7 @@
    "value_type": "string",
    "label_anchor": "Fax",
    "options": null,
+   "aliases": ["fax", "fax no"],
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -684,6 +729,7 @@
    "value_type": "string",
    "label_anchor": "Email",
    "options": null,
+   "aliases": ["email", "e mail", "email address", "contact email"],
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",
@@ -867,6 +913,7 @@
    "label_anchor": "Others (please specify)",
    "options": null,
    "none_label": "attachment",
+   "aliases": [],
    "optional": true,
    "provenance": {
     "rule": "verbatim_span",
@@ -886,6 +933,8 @@
    "value_type": "string",
    "label_anchor": "Post Title",
    "options": null,
+   "aliases": ["name of submitter"],
+   "split": {"labels": ["submitted by", "submitter", "prepared by", "applicant"], "part": "0"},
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",
@@ -905,6 +954,8 @@
    "value_type": "string",
    "label_anchor": "Post Title",
    "options": null,
+   "aliases": ["post title", "post", "position", "designation", "job title"],
+   "split": {"labels": ["submitted by", "submitter", "prepared by", "applicant"], "part": "1"},
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",
@@ -924,6 +975,8 @@
    "value_type": "string",
    "label_anchor": "Name of Organization",
    "options": null,
+   "aliases": ["organisation", "organization", "name of organization", "name of organisation", "company", "affiliation"],
+   "split": {"labels": ["submitted by", "submitter", "prepared by", "applicant"], "part": "2:"},
    "optional": false,
    "provenance": {
     "rule": "verbatim_span",

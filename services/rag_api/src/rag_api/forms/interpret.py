@@ -7,6 +7,7 @@ REVIEW_REQUIRED and the form field stays blank. Same source and model give the s
 import json
 import re
 from datetime import datetime
+from typing import NamedTuple
 from urllib.parse import urlparse
 
 import httpx
@@ -33,9 +34,50 @@ def keys_from_contract(contract: dict) -> dict[str, dict]:
             t = {"decimal_hours": "time"}.get(f["value_type"], f["value_type"])
             e = keys.setdefault(k, {"type": t if f["source_class"] == "dossier" else "time", "required": False, "enum": f["options"], "label": f["label_anchor"]})
             e["required"] = e["required"] or not f["optional"]
+            if f["source_class"] == "dossier" and "aliases" in f:  # label wording the contract accepts for this key: candidate lines come from it
+                e["aliases"] = {_label(a)[0] for a in f["aliases"] + (f.get("split") or {}).get("labels", [])}
+                e["split"] = f.get("split") and {"labels": {_label(a)[0] for a in f["split"]["labels"]}, "part": f["split"]["part"]}
             if lead := f["provenance"].get("strip_leading_option_of"):  # the form has a separate title box: a leading "Dr." in this value belongs there
                 e["title_key"] = lead.removeprefix("event_dossier:")
     return {k: v for k, v in keys.items() if v["type"] in TYPES}
+
+
+def _label(text: str) -> tuple[str, int | None]:
+    """(letters of a label, lower case, one space between words; its first number or None). "Speaker 1 name" is ("speaker name", 1)."""
+    n = re.search(r"\d+", text)
+    return " ".join(re.sub(r"[^a-z]+", " ", text.casefold()).split()), int(n[0]) if n else None
+
+
+class Row(NamedTuple):
+    line: int
+    label: str
+    number: int | None
+    rest: str  # the text after the colon, stripped
+    start: int  # where `rest` starts in the source
+    end: int
+
+
+LABELLED = re.compile(r"^[ \t]*([A-Za-z][^:\n]{0,40}?)[ \t]*:(?:[ \t]+|$)")  # a colon inside a time (18:30) is not a label
+
+
+def _rows(source: str) -> tuple[list[Row], list[str], list[int]]:
+    lines, starts, rows, at = source.split("\n"), [], [], 0
+    for i, line in enumerate(lines):
+        starts.append(at)
+        at += len(line) + 1
+        if m := LABELLED.match(line):
+            rest = line[m.end():].rstrip()
+            rows.append(Row(i, *_label(m[1]), rest, starts[i] + m.end(), starts[i] + m.end() + len(rest)))
+    return rows, lines, starts
+
+
+def _candidates(key: str, spec: dict, rows: list[Row]) -> list[Row]:
+    """Lines whose whole label is one the contract lists for this key. A numbered key (day2.date, speaker1.name) takes the lines labelled with
+    its number; with none, the nth unnumbered match in source order."""
+    hits = [r for r in rows if r.label in spec["aliases"]]
+    if not (n := re.search(r"\d+", key)):
+        return hits
+    return [r for r in hits if r.number == int(n[0])] or [r for r in hits if r.number is None][int(n[0]) - 1:int(n[0])]
 
 
 def _local(base: str) -> None:
@@ -71,8 +113,9 @@ def _ask(source: str, key: str, spec: dict, base: str = OLLAMA) -> tuple[str, in
     starts = [0]
     for x in lines[:-1]:
         starts.append(starts[-1] + len(x) + 1)
-    n = _chat("Numbered lines:\n" + "\n".join(f"{i}: {x}" for i, x in enumerate(lines)) + f"\n\nWhich line gives: {item}?\nAnswer with the line number, or null when no line gives it.",
-              {"type": "object", "properties": {"line": {"type": ["integer", "null"], "minimum": 0, "maximum": len(lines) - 1}}, "required": ["line"], "additionalProperties": False}, base)["line"]
+    only = spec.get("only") or range(len(lines))  # candidate lines from the contract's aliases: the model sees these and no others
+    n = _chat("Numbered lines:\n" + "\n".join(f"{i}: {lines[i]}" for i in only) + f"\n\nWhich line gives: {item}?\nAnswer with the line number, or null when no line gives it.",
+              {"type": "object", "properties": {"line": {"enum": [*only, None]}}, "required": ["line"], "additionalProperties": False}, base)["line"]
     if n is None:
         return None
     q = _chat(f"Example. Line: 'City: Paris'. Item: city. Answer: Paris\nExample. Line: 'Held on 3 May 2031 at the hall'. Item: date. Answer: 3 May 2031\n\nLine: {lines[n]}\nItem: {item}\n"
@@ -83,18 +126,45 @@ def _ask(source: str, key: str, spec: dict, base: str = OLLAMA) -> tuple[str, in
     return (q, starts[n] + i if i >= 0 else -1, label if rest else "", rest.strip() if rest else None) if q else None
 
 
+WEEKDAY = r"(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?\.?"
+DATE = r"\d{4}-\d{2}-\d{2}|\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,9}\.?\s+\d{4}"
+DATE_LINE = re.compile(rf"\s*(?:({WEEKDAY})\s*,?\s*)?({DATE})(?:\s*,?\s*({WEEKDAY}))?\s*", re.IGNORECASE)
+NOTHING = {"", "none", "nil", "n/a", "na", "not applicable", "-", "–"}
+CLOCK = r"(\d{1,2}):(\d{2})"
+TIMES = re.compile(rf"\s*(?:(?:from|at|starts?|ends?|until)\s+)?{CLOCK}\s*(?:(?:to|until|-|–|—)\s*{CLOCK})?\s*(?:hrs|hours)?\s*", re.IGNORECASE)
+
+
+def _date(text: str) -> tuple[str, int, int] | str | None:
+    """(ISO date, where the date sits in `text`, end) when `text` is only a date, with a weekday before or after it allowed. A weekday that is not that
+    date's weekday gives the reason "weekday_does_not_match_date"; anything else gives None."""
+    if not (m := DATE_LINE.fullmatch(text)):
+        return None
+    day = re.sub(r"(?<=\d)(st|nd|rd|th)|\.", "", " ".join(m[2].split()))
+    for fmt in ("%Y-%m-%d", "%d %B %Y", "%d %b %Y"):
+        try:
+            d = datetime.strptime(day, fmt)
+        except ValueError:
+            continue
+        wd = m[1] or m[3]
+        return "weekday_does_not_match_date" if wd and wd[:3].casefold() != d.strftime("%a").casefold() else (d.strftime("%Y-%m-%d"), m.start(2), m.end(2))
+    return None
+
+
+def _clocks(text: str) -> list[tuple[str, int, int]] | None:
+    """[(HH:MM, start, end)] of the one or two clock times that make up `text` ("19:00", "19:00 to 21:00"), nothing else, or None."""
+    m = TIMES.fullmatch(text)
+    out = [(f"{int(m[i]):02d}:{m[i + 1]}", m.start(i), m.end(i + 1)) for i in (1, 3) if m and m[i]]
+    return out if out and all(int(h) < 24 and int(mm) < 60 for h, mm in (x[0].split(":") for x in out)) else None
+
+
 def _typed(quote: str, spec: dict) -> str | None:
     t = spec["type"]
     if t == "date":
-        for fmt in ("%Y-%m-%d", "%d %B %Y", "%d %b %Y"):
-            try:
-                return datetime.strptime(quote.strip(), fmt).strftime("%Y-%m-%d")
-            except ValueError:
-                pass
-        return None
+        d = _date(quote)
+        return d[0] if isinstance(d, tuple) else None
     if t == "time":
-        m = re.fullmatch(r"(\d{1,2}):(\d{2})", quote.strip())
-        return f"{int(m[1]):02d}:{m[2]}" if m and int(m[1]) < 24 and int(m[2]) < 60 else None
+        c = _clocks(quote)
+        return c[0][0] if c and len(c) == 1 else None
     if t == "enum":
         return next((o for o in spec["enum"] if o.casefold() == quote.strip().casefold()), None)
     return quote.strip() or None
@@ -107,6 +177,47 @@ def _names(label: str, key: str, spec: dict) -> bool:
     if (nums := re.findall(r"\d+", key)) and (re.findall(r"\d+", label) != nums or key.rpartition(".")[2][:4] not in label.casefold()):
         return False
     return bool(words(label) & words(f"{spec['label']} {key}"))
+
+
+def _items(text: str, base: int) -> list[tuple[int, int]]:
+    """Spans of the comma-separated items of `text`, a comma inside brackets not counted."""
+    return [(base + m.start() + len(m[0]) - len(m[0].lstrip()), base + m.end() - len(m[0]) + len(m[0].rstrip()))
+            for m in re.finditer(r"(?:[^,(\[]|\([^)]*\)|\[[^\]]*\])+", text) if m[0].strip()]
+
+
+def _parse(row: Row, key: str, spec: dict, source: str, lines: list[str], starts: list[int]) -> tuple[str, int, int] | str | None:
+    """(value, start, end) read from one candidate line by the type's strict parser, a reason it was refused, or None when the line holds no such part."""
+    a, b, t = row.start, row.end, spec["type"]
+    if t == "text_lines":  # the lines under the label, up to the blank line
+        last = row.line
+        while last + 1 < len(lines) and lines[last + 1].strip():
+            last += 1
+        a = row.start if row.rest else starts[row.line + 1] if row.line + 1 < len(lines) else len(source)
+        b = starts[last] + len(lines[last].rstrip())
+        return (source[a:b], a, b) if b > a else None
+    if (sp := spec.get("split")) and row.label in sp["labels"]:  # "Name, Post, Organisation": the part by position
+        items, part = _items(row.rest, row.start), sp["part"]
+        i = int(part.rstrip(":"))
+        if i >= len(items):
+            return None
+        a, b = items[i][0], items[-1][1] if part.endswith(":") else items[i][1]
+    text = source[a:b]
+    if t == "date":
+        d = _date(text)
+        return (d[0], a + d[1], a + d[2]) if isinstance(d, tuple) else d or "not_a_valid_date"
+    if t == "time":
+        c, end = _clocks(text), key.rpartition(".")[2]
+        if c and len(c) == 2:
+            return (c[0][0], a + c[0][1], a + c[0][2]) if end == "start" else (c[1][0], a + c[1][1], a + c[1][2])
+        stems = ("start", "begin", "commenc") if end == "start" else ("end", "finish")
+        return (c[0][0], a + c[0][1], a + c[0][2]) if c and any(w.startswith(stems) for w in row.label.split()) else "not_a_valid_time"
+    if t == "enum":
+        norm = lambda x: " ".join(re.sub(r"[\W_]+", " ", x.casefold()).split())
+        v = next((o for o in spec["enum"] if norm(o) == norm(text)), None)
+        return (v, a, b) if v else "not_a_valid_enum"
+    if text.strip().casefold().rstrip(".") in NOTHING:  # "Sponsor: none" states that there is no sponsor, not a sponsor called none
+        return None
+    return (text.strip(), a + len(text) - len(text.lstrip()), b - len(text) + len(text.rstrip())) if text.strip() else None
 
 
 def _split_title(source: str, dossier: dict, review: dict, key: str, tk: str, titles: list[str]) -> None:
@@ -134,28 +245,46 @@ def resolved_none(source: str, contract: dict, doc: str) -> list[dict]:
     return out
 
 
+def _checked(source: str, key: str, spec: dict, got, rows: list[Row] | None) -> tuple[str, int, int] | str | None:
+    """The model's copy through the guards: (value, start, end), the reason it was refused, or None when it stated nothing. With candidate `rows` the line
+    label is already one the contract lists, so the label-names-the-item guard is replaced by: the copy sits on one of those lines."""
+    if not got or not got[0].strip():
+        return None
+    quote, start, label, rest = got
+    if rows is None and label is not None and not _names(label, key, spec):  # the model picked a line whose label is about something else
+        return "label_does_not_name_item"
+    if rows is not None and not any(r.start <= start and start + len(quote) <= r.end for r in rows):
+        return "not_on_a_candidate_line"
+    if spec["type"] in ("date", "time", "enum") and rest is not None and quote.strip() != rest:  # "5:45" out of "5:45 pm" is a different value
+        return "quote_not_whole_value"
+    if start < 0 or source[start:start + len(quote)] != quote:
+        return "quote_not_in_source"
+    return (v, start, start + len(quote)) if (v := _typed(quote, spec)) is not None else f"not_a_valid_{spec['type']}"
+
+
 def interpret(source: str, keys: dict[str, dict], doc: str, ask=_ask) -> tuple[dict, dict]:
     """(dossier {key: {value, span}}, review {key: reason}). Every key left blank for a reason is in `review` (REVIEW_REQUIRED); a key the
-    source does not state is in `review` only when the form requires it."""
+    source does not state is in `review` only when the form requires it. A key with `aliases` (the contract's wording for it) reads only the lines
+    labelled so: one such line is parsed by the type's strict parser with no model call, several go to the model (those lines only), none is not stated.
+    A key without aliases asks the model over the whole text."""
     dossier, review, claimed = {}, {}, {}
+    rows, lines, starts = _rows(source)
     for key, spec in keys.items():
-        got = ask(source, key, spec)
-        if not got or not got[0].strip():
+        if "aliases" not in spec:
+            res = _checked(source, key, spec, ask(source, key, spec), None)
+        elif len(cands := _candidates(key, spec, rows)) == 1:
+            res = _parse(cands[0], key, spec, source, lines, starts)
+        else:
+            res = _checked(source, key, spec, ask(source, key, {**spec, "only": [r.line for r in cands]}), cands) if cands else None
+        if res is None:
             if spec["required"]:
                 review[key] = "not_stated"
-            continue
-        quote, start, label, rest = got
-        if label is not None and not _names(label, key, spec):  # the model picked a line whose label is about something else
-            review[key] = "label_does_not_name_item"
-        elif spec["type"] in ("date", "time", "enum") and rest is not None and quote.strip() != rest:  # "5:45" out of "5:45 pm" is a different value
-            review[key] = "quote_not_whole_value"
-        elif start < 0 or source[start:start + len(quote)] != quote:
-            review[key] = "quote_not_in_source"
-        elif (value := _typed(quote, spec)) is None:
-            review[key] = f"not_a_valid_{spec['type']}"
+        elif isinstance(res, str):
+            review[key] = res
         else:
-            dossier[key] = {"value": value, "span": {"doc": doc, "loc": key, "quote_start": start, "quote_end": start + len(quote)}}
-            claimed.setdefault((start, start + len(quote)), []).append(key)
+            value, start, end = res
+            dossier[key] = {"value": value, "span": {"doc": doc, "loc": key, "quote_start": start, "quote_end": end}}
+            claimed.setdefault((start, end), []).append(key)
     for key, spec in keys.items():
         if key in dossier and (tk := spec.get("title_key")) and tk not in dossier:
             _split_title(source, dossier, review, key, tk, keys[tk]["enum"])

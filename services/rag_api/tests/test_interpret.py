@@ -115,3 +115,72 @@ def test_a_source_that_says_the_item_does_not_apply_resolves_it_with_a_span_that
 def test_a_source_silent_or_only_near_the_phrase_resolves_nothing():
     for src in ("Title: Alpha\nTel: 123\n", "No attachments are missing from the file.\n", "Attachments: programme.pdf\n"):
         assert interpret.resolved_none(src, NONE_CONTRACT, "s.txt") == []
+
+
+SRC2 = """Activity: Alpha Meeting
+Organised by: Org Ltd
+Date: 24 December 2026, Thursday
+Time: 19:00 to 21:00
+Registration from 18:30
+Day 2: Saturday 26 December 2026
+Speakers: Dr. A and Dr. B
+Speaker 1: Dr. Ann Lee, MBBS, MD (HK, UK)
+Speaker 2: Dr. Bo Wu
+Sponsor: none
+Learning objectives:
+First aim
+Second aim
+
+Submitted by: Jo Doe, Officer, Org Ltd
+"""
+
+
+def keys2(**extra):
+    k = lambda t, req, al, **kw: {"type": t, "required": req, "enum": None, "label": "", "aliases": {interpret._label(a)[0] for a in al} | kw.get("split", {"labels": set()})["labels"], **kw}
+    sub = {"submitted by"}
+    return {"title": k("string", True, ["activity"]), "organizer": k("string", True, ["organised by"]), "co_organizer": k("string", False, ["co organised by"]),
+            "sponsors": k("string", False, ["sponsor"]), "day1.date": k("date", True, ["date"]), "day2.date": k("date", False, ["day"]),
+            "day1.start": k("time", True, ["time"]), "day1.end": k("time", True, ["time"]), "speaker1.name": k("string", True, ["speaker"], split={"labels": {"speaker"}, "part": "0"}),
+            "speaker1.qualifications": k("string", False, ["qualifications"], split={"labels": {"speaker"}, "part": "1:"}),
+            "speaker2.name": k("string", False, ["speaker"], split={"labels": {"speaker"}, "part": "0"}), "learning_objectives": k("text_lines", True, ["objectives", "learning objectives"]),
+            "submitter.name": k("string", True, ["x"], split={"labels": sub, "part": "0"}), "submitter.organisation": k("string", True, ["x"], split={"labels": sub, "part": "2:"}), **extra}
+
+
+def no_model(source, key, spec):
+    raise AssertionError(f"model asked for {key}")
+
+
+def test_one_labelled_line_is_parsed_by_the_type_with_no_model_and_each_value_reads_back_from_its_span():
+    d, review = interpret.interpret(SRC2, keys2(), "s", ask=no_model)
+    assert {k: v["value"] for k, v in d.items()} == {
+        "title": "Alpha Meeting", "organizer": "Org Ltd", "day1.date": "2026-12-24", "day2.date": "2026-12-26", "day1.start": "19:00", "day1.end": "21:00",
+        "speaker1.name": "Dr. Ann Lee", "speaker1.qualifications": "MBBS, MD (HK, UK)", "speaker2.name": "Dr. Bo Wu",
+        "learning_objectives": "First aim\nSecond aim", "submitter.name": "Jo Doe", "submitter.organisation": "Org Ltd"}
+    assert review == {} and all(interpret._typed(SRC2[v["span"]["quote_start"]:v["span"]["quote_end"]], keys2()[k]) == v["value"] for k, v in d.items())
+
+
+def test_a_weekday_that_is_not_the_dates_weekday_is_review_and_a_none_value_or_a_plural_label_fills_nothing():
+    d, review = interpret.interpret(SRC2.replace("Thursday", "Friday"), keys2(), "s", ask=no_model)
+    assert "day1.date" not in d and review["day1.date"] == "weekday_does_not_match_date"
+    assert "sponsors" not in d and "speaker1.name" in d and d["speaker1.name"]["value"] == "Dr. Ann Lee"  # "Speakers: Dr. A and Dr. B" is not speaker 1
+
+
+def test_two_matching_lines_go_to_the_model_with_those_lines_only_and_none_is_not_stated():
+    asked = {}
+
+    def ask(source, key, spec):
+        asked[key] = spec["only"]
+        return ("Org Ltd", SRC2.index("Org Ltd"), "Organised by", "Org Ltd")
+
+    two = SRC2 + "Organised by: Other Ltd\n"
+    d, review = interpret.interpret(two, keys2(), "s", ask=ask)
+    assert asked == {"organizer": [1, len(SRC2.split("\n")) - 1]} and d["organizer"]["value"] == "Org Ltd"
+    d, review = interpret.interpret(SRC2.replace("Organised by: Org Ltd\n", ""), keys2(), "s", ask=no_model)
+    assert "organizer" not in d and review["organizer"] == "not_stated"  # no such line: review, no model
+
+
+def test_a_model_copy_from_a_line_that_is_not_a_candidate_is_refused_and_one_time_without_start_or_end_in_its_label_is_not_a_range():
+    _, review = interpret.interpret(SRC2 + "Organised by: Other Ltd\n", keys2(), "s", ask=lambda s, k, sp: ("Alpha Meeting", 10, "Activity", "Alpha Meeting"))
+    assert review["organizer"] == "not_on_a_candidate_line"
+    _, review = interpret.interpret(SRC2.replace("19:00 to 21:00", "19:00"), keys2(), "s", ask=no_model)
+    assert {"day1.start", "day1.end"} <= set(review) and review["day1.start"] == "not_a_valid_time"  # "Time: 19:00" is neither start nor end by its label
