@@ -5,7 +5,7 @@ from urllib.parse import urlparse
 
 from fastapi import Depends, FastAPI
 
-from rag_api import __version__, settings
+from rag_api import __version__, config_pins, settings
 from rag_api.api import current_staff, install_handlers
 from rag_api.auth.membership import Staff
 from rag_api.routers import documents, retrieve, snapshots
@@ -16,6 +16,7 @@ log = logging.getLogger("rag_api")
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
+    config_pins.verify()
     log.info(
         "start env=%s supabase_host=%s version=%s",
         settings.RAG_ENV, urlparse(settings.SUPABASE_URL).hostname, __version__,

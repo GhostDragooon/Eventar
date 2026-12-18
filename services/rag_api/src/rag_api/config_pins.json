@@ -1,0 +1,10 @@
+{
+ "forms/contracts/hkcp_cme_application_v1.cellmap.json": "548d42324d33e94d0d1b8f052c1797d52cc40c944c24d2421a75d2f45d37bc9a",
+ "forms/contracts/hkcp_cme_application_v1.json": "9a7e8d2ddf7ff6a5e890ba43805ee583fd0ab06e8661a59b7b14583912c55c57",
+ "forms/contracts/manifest.json": "a9cfd4a4ecf38f5df3796423025393e7809d1c440e9eb187e8ce62c51da4362f",
+ "forms/mappings/hkcp_cme_application_v1.json": "7b81c509801b29148670b5e95b3466bba813387235c755f2c56bf66b12847d83",
+ "forms/rules/hkam_2026-28_v1.json": "9c42a6e814634fd62d413549c6b74b5622fb73c9bfc165ddcbdedfc87fef0822",
+ "forms/rules/hkcp_2026-2028_v1.json": "dc8f728888a2c35f9d5b64ac7427f1043af844f7896336f01bcadaf3e71760d6",
+ "forms/schemas/event_record_v1.schema.json": "7934e62d083a65e60f9d0912f72116d1aee47f5724c47ff4340d55467b923655",
+ "scope_v1.json": "fc5432b0f89d64439c6f1185deeafad395a957a2d2c4fece4a46c8686a40ab76"
+}
