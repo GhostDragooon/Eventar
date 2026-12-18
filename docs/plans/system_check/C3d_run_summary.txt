@@ -1,0 +1,20 @@
+API Operations:
+  Selected: 12/12
+  Tested: 12
+
+Test Phases:
+  ⏭  Examples
+  ✅ Coverage
+  ✅ Fuzzing
+  ⏭  Stateful (not applicable)
+
+Warnings:
+  ⚠️ Missing test data: 8 operations repeatedly returned 404 responses
+  ⚠️ Schema validation mismatch: 3 operations mostly rejected generated data
+
+Test cases:
+  593 generated, 593 passed
+
+Seed: 127392382271719850385415041391018696538
+
+============================= 2 warnings in 5.66s ==============================
