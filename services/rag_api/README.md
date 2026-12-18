@@ -7,9 +7,19 @@ Staff-only retrieval service (B9). Routes: `/health`, `/whoami`, the document an
 - `uv` and the Supabase CLI. Python 3.12 to 3.14: uv uses an installed one.
 - The local stack running: `supabase start` from the repo root.
 
+## Dependency groups
+
+The API itself needs only the default install (`uv sync --frozen`). The tests, the form fill (`make e2e-hkcp`) and the workers need groups, and without them test collection stops with `ModuleNotFoundError` (pdfplumber, docx, lxml, hypothesis):
+
+| Need | Command |
+|---|---|
+| Everything (tests, e2e, ingest worker, embeddings) | `uv sync --frozen --group corpus --group embed --group forms-tools --group parse --group verify` (`dev` is on by default) |
+| `make e2e-hkcp` | `corpus`, `forms-tools`, `parse` (the Makefile passes them) |
+| Embeddings (`worker.embed`, an assigned index) | `embed` |
+
 ## Run
 
-    cd services/rag_api && uv sync
+    cd services/rag_api && uv sync --frozen
     _e="$(supabase status -o env)"; g(){ printf '%s\n' "$_e" | sed -n "s/^$1=\"\(.*\)\"\$/\1/p"; }
     export SUPABASE_URL="$(g API_URL)" SUPABASE_ANON_KEY="$(g ANON_KEY)" SUPABASE_SERVICE_ROLE_KEY="$(g SERVICE_ROLE_KEY)"
     : "${SUPABASE_URL:?local stack not running}" "${SUPABASE_ANON_KEY:?local stack not running}" "${SUPABASE_SERVICE_ROLE_KEY:?local stack not running}"
@@ -23,8 +33,8 @@ The service never reads `.env.local`. All three variables are required and the s
 
 ## Tests
 
-- Unit only: `uv run pytest -q -m "not integration"`.
-- Full run: export the three variables as above, then `uv run pytest -q`. The integration test needs the stack, write `b9s1b-*`, `b9f2a-*`, `B9S3C-*` and `B9S3D-*` fixtures and delete them.
+- Unit only: `uv run --frozen --group corpus --group forms-tools --group parse --group verify pytest -q -m "not integration"`.
+- Full run: export the three variables as above, then `uv run --frozen --group corpus --group embed --group forms-tools --group parse --group verify pytest -q`. The integration tests need the stack, make their own staff row and look up the HKCP body by short name (nothing to prepare by hand on a fresh `supabase db reset`), write `b9s1b-*`, `b9f2a-*`, `B9S3C-*` and `B9S3D-*` fixtures and delete them.
 - A full run refuses any stack but the local one: with a real key, `SUPABASE_URL` must be `http://127.0.0.1:54321` and `RAG_ENV` unset or `local` (pytest exits 4, no test runs).
 - Global assignments: a full run stops at start if a `global_authority` assignment is open and its index id is not in `RAG_TEST_DECLARED_ASSIGNMENTS` (comma-separated). A declared one is closed for each integration module and reassigned after, so other sessions get lexical-only answers meanwhile. The run also stops if an earlier run was killed after closing one; the message gives the `indexes assign` command for each.
 

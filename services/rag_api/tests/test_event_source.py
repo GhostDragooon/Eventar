@@ -1,8 +1,10 @@
 """event_source: the pure rules on hand-made rows, then the invariants as Hypothesis properties over events built through the real RPCs
 (local stack only, 200 events at most). A counterexample Hypothesis finds goes into `COUNTEREXAMPLES` as a fixed `@example` so it stays a test."""
 
+import atexit
 import json
 import os
+import secrets
 from decimal import ROUND_DOWN, Decimal
 from pathlib import Path
 
@@ -12,7 +14,7 @@ from hypothesis import strategies as st
 
 from rag_api.forms import event_record, event_source
 
-HKCP = "f2477ea5-f9fb-4d9e-b348-9aab1d70b52c"
+HKCP = "f2477ea5-f9fb-4d9e-b348-9aab1d70b52c"  # an arbitrary id for the pure tests; the integration tests use ctx(c)["hkcp"], the real one
 MAPPING = json.loads(Path(event_source.__file__).with_name("mappings").joinpath("hkcp_cme_application_v1.json").read_text(encoding="utf-8"))
 EV = "e0000000-0000-0000-0000-000000000001"
 
@@ -132,6 +134,28 @@ COUNTEREXAMPLES: list[dict] = [
 ]
 
 
+_ctx: dict = {}
+
+
+def ctx(c):
+    """Fixtures the integration tests make themselves: an active organiser_admin staff row (random email, removed at exit) and the HKCP body id, looked up by short name
+    because every `supabase db reset` gives the body a new id."""
+    from rag_api import postgrest
+    if not _ctx:
+        staff = postgrest.send(c, "POST", "/rest/v1/staff", headers={"Prefer": "return=representation"}, json={
+            "email": f"test-{secrets.token_hex(4)}@rls-test.invalid", "full_name": "test organiser", "role": "organiser_admin",
+            "organisation_id": "00000000-0000-0000-0000-000000000001", "status": "active"})[0]["id"]
+        hkcp = postgrest.send(c, "GET", "/rest/v1/accrediting_bodies", params={"short_name": "eq.HKCP", "select": "id"})[0]["id"]
+        _ctx.update(staff=staff, hkcp=hkcp)
+
+        def remove():
+            from rag_api.privileged.client import privileged_client
+            with privileged_client() as k:
+                k.delete(f"/rest/v1/staff?id=eq.{staff}")
+        atexit.register(remove)
+    return _ctx
+
+
 def _rpc(c, name, **p):
     from rag_api import postgrest
     return postgrest.send(c, "POST", f"/rest/v1/rpc/{name}", json=p)
@@ -171,8 +195,9 @@ def _fill(c, staff, spec, eid, at):
     for n, (s, e, kind, who) in enumerate(spec["blocks"]):
         postgrest.send(c, "POST", "/rest/v1/agenda_blocks", json={"event_id": eid, "start_time": at(s), "end_time": at(e), "kind": kind, "title": f"b{n}",
                                                                    "display_order": n, "topics": [{"title": "t", "speaker_name": who}] if who else []})
-    other = postgrest.send(c, "GET", "/rest/v1/organisation_body_authorisations", params={"organisation_id": "eq.00000000-0000-0000-0000-000000000001", "body_id": f"neq.{HKCP}", "status": "eq.active", "select": "body_id", "limit": "1"})[0]["body_id"]
-    for body, links in ((HKCP, spec["hkcp"]), (other, spec["hkam"])):
+    hkcp = ctx(c)["hkcp"]
+    other = postgrest.send(c, "GET", "/rest/v1/organisation_body_authorisations", params={"organisation_id": "eq.00000000-0000-0000-0000-000000000001", "body_id": f"neq.{hkcp}", "status": "eq.active", "select": "body_id", "limit": "1"})[0]["body_id"]
+    for body, links in ((hkcp, spec["hkcp"]), (other, spec["hkam"])):
         if not links:
             continue
         g = _rpc(c, "add_event_accreditation_group", p_event_id=eid, p_body_id=body, p_category_code=None, p_unit="hours", p_award_scheme="explicit_schedule", p_actor_override=staff)
@@ -196,18 +221,14 @@ def test_fixed_counterexamples(spec):
     _check(spec)
 
 
-_staff: list[str] = []
-
-
 def _check(spec):
     from rag_api import postgrest
     from rag_api.privileged.client import privileged_client
     with privileged_client() as c:
-        if not _staff:
-            _staff.append(postgrest.send(c, "GET", "/rest/v1/staff", params={"role": "eq.organiser_admin", "status": "eq.active", "select": "id", "limit": "1"})[0]["id"])
-        eid = build(c, _staff[0], spec)
+        k = ctx(c)
+        eid = build(c, k["staff"], spec)
         try:
-            out = event_source.derive(event_source.read_rows(c, eid), HKCP, spec["cap"])
+            out = event_source.derive(event_source.read_rows(c, eid), k["hkcp"], spec["cap"])
         finally:
             c.delete(f"/rest/v1/events?id=eq.{eid}")
     ok, hours = oracle(spec)

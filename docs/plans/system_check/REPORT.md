@@ -31,3 +31,7 @@ So the code is a deliberate idempotent replay, and the criterion describes a dif
 
 ## Not tested
 UI, Word rendering, checked-box glyph, anything after C3c, Seoul (untouched), the original `Eventar` stack (untouched).
+
+## Update 2 (pass resumed, usage limit reached mid-pass, NOT complete, no tag)
+Amendment 1 committed (`3b5641a8`). Results: C3c 22 of 22 pass (`16122812`); C3d schemathesis 593 cases, 0 server errors, 0 schema mismatches, cap `--max-examples 25` (`3db41533`; caveat: 8 operations mostly returned 404 under fuzz, so their core logic is covered by C3b/C3c, not by fuzz); C4 19 of 19 pass (`d0dc1e58`; one earlier run killed the DB mid-request and got 500 `DATABASE_ERROR`, which README lists as documented; a later run got 200; no job stuck; no job type calls Ollama). C5 F1+F5: README groups, Makefile groups, tests make their own staff row and look up the HKCP body by short name: 15 passed from a fresh `db reset` with no hand-made fixtures.
+Not run: C5 F6 (Docker/syft), fail-open config, F7 (traced inputs, harness commit), F8, claims, C6 reproduce.sh, C2 coverage split, Stage 8 grant note, ponytail-review over `b7035d11..HEAD`, push. Lines not run are BLOCKED/NOT RUN: the tag is withheld.

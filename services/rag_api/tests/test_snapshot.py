@@ -5,7 +5,7 @@ import pytest
 from rag_api import postgrest
 from rag_api.forms import snapshot
 from rag_api.privileged.client import privileged_client
-from tests.test_event_source import HKCP, LOCAL, build
+from tests.test_event_source import HKCP, LOCAL, build, ctx
 
 pytestmark = [pytest.mark.integration, pytest.mark.skipif(not LOCAL or not snapshot.FORM.exists(), reason="needs the local Supabase stack and the private HKCP form")]
 SPEC = {"occs": [(0, 300)], "blocks": [(0, 120, "lecture", "Dr Alpha")], "hkcp": {0}, "hkam": set(), "credit": "2", "cap": "8"}
@@ -13,7 +13,7 @@ SPEC = {"occs": [(0, 300)], "blocks": [(0, 120, "lecture", "Dr Alpha")], "hkcp":
 
 def test_snapshot_regenerates_byte_identical_and_drift_names_the_change():
     with privileged_client() as c:
-        staff = postgrest.send(c, "GET", "/rest/v1/staff", params={"role": "eq.organiser_admin", "status": "eq.active", "select": "id", "limit": "1"})[0]["id"]
+        staff, HKCP = ctx(c)["staff"], ctx(c)["hkcp"]
         eid = build(c, staff, SPEC, year=2027)
         try:
             got = snapshot.generate(c, eid, HKCP, staff)
@@ -37,7 +37,7 @@ def test_snapshot_regenerates_byte_identical_and_drift_names_the_change():
 
 def test_no_snapshot_while_a_required_value_is_missing():
     with privileged_client() as c:
-        staff = postgrest.send(c, "GET", "/rest/v1/staff", params={"role": "eq.organiser_admin", "status": "eq.active", "select": "id", "limit": "1"})[0]["id"]
+        staff, HKCP = ctx(c)["staff"], ctx(c)["hkcp"]
         eid = build(c, staff, SPEC, year=2027)
         try:
             postgrest.send(c, "PATCH", "/rest/v1/events", params={"id": f"eq.{eid}"}, json={"organized_by": []})
