@@ -1,0 +1,5 @@
+C2 uncovered statements: 1955 of 4349 (45%). Split by file class (statement counts from C2_coverage_report.txt):
+    510  unused / not on the API journey (verify tooling, schemas, boundary, exchange, grid, test mock)
+    931  worker and CLI paths (workers, login, Ollama interpret, extraction)
+    514  error branches and other uncovered lines in covered modules
+  sum 1955

@@ -15,6 +15,8 @@ for rel, h in traced.items():
         # tracked file: compare content hash with HEAD's blob content
         head = subprocess.run(["git", "show", f"HEAD:{rel}"], cwd=ROOT, capture_output=True).stdout
         if hashlib.sha256(head).hexdigest() != h: changed.append(rel)
+    elif rel == f"scratch-demo/rag-store/{h}.pdf" and h in private.values():
+        pass  # the store copy of a pinned corpus file (content-addressed: the name is the hash, and the same bytes are pinned in the manifest)
     else:
         unaccounted.append(rel)
 section = HERE / "traced_inputs.manifest.json"

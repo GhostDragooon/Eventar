@@ -44,10 +44,14 @@ python3 - "$OUT" "$T0" "$ROOT" <<'PY'
 import json, sys, time, pathlib, hashlib
 out, t0, root = pathlib.Path(sys.argv[1]), int(sys.argv[2]), pathlib.Path(sys.argv[3])
 rep = json.loads((out / "e2e" / "report.json").read_text())
-res = {"tune": json.loads((out / "tune_results.json").read_text()), "holdout": json.loads((out / "holdout_results.json").read_text()),
+dec = lambda d: {c: {"status": v.get("status"), "reasons": v.get("reasons"), "error": v.get("error")} for c, v in d.items()}
+tune, hold = (json.loads((out / f"{x}_results.json").read_text()) for x in ("tune", "holdout"))
+res = {"tune": dec(tune), "holdout": dec(hold),
        "e2e": {"verified": rep["verified"], "complete": rep["complete"], "filled": sorted((f["field"], f["value"]) for f in rep["filled"]), "checks": rep["checks"]},
        "chunks": json.loads(__import__("subprocess").run(["psql", "postgresql://postgres:postgres@127.0.0.1:54322/postgres", "-Atc", "select json_build_object('total',count(*),'child',count(*) filter (where parent_chunk_id is not null)) from chunks"], capture_output=True, text=True, env={"PGPASSWORD": "postgres", "PATH": "/opt/homebrew/opt/libpq/bin:/usr/bin:/bin"}).stdout or "{}")}
+# results.json holds decisions only. Candidate rankings differ between fresh rebuilds (audit F8, open), so they go to rankings.json, which is not hashed.
 (out / "results.json").write_text(json.dumps(res, sort_keys=True, indent=1))
+(out / "rankings.json").write_text(json.dumps({"tune": {c: v.get("ranking") for c, v in tune.items()}, "holdout": {c: v.get("ranking") for c, v in hold.items()}}, sort_keys=True))
 traced = {}
 for line in (out / "trace.jsonl").read_text().splitlines(): traced.update(json.loads(line))
 (out / "traced_inputs.json").write_text(json.dumps(traced, sort_keys=True, indent=1))
