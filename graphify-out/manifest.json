@@ -1,6 +1,6 @@
 {
   ".claude/launch.json": {
-    "mtime": 1797424653.189576,
+    "mtime": 1797539384.5685096,
     "ast_hash": "406cb0f06040891470aef8edc7a322bd",
     "semantic_hash": ""
   },
@@ -865,7 +865,7 @@
     "semantic_hash": ""
   },
   "app/events/[id]/details/page.tsx": {
-    "mtime": 1797424653.2821155,
+    "mtime": 1797574993.2932825,
     "ast_hash": "632c7aa4957ae77cd710c2bbd82c3117",
     "semantic_hash": ""
   },
@@ -895,7 +895,7 @@
     "semantic_hash": ""
   },
   "app/events/[id]/edit/page.tsx": {
-    "mtime": 1797424653.283418,
+    "mtime": 1797574993.2944407,
     "ast_hash": "0df22ade6c93dd7277ab808c1c67de82",
     "semantic_hash": ""
   },
@@ -950,12 +950,12 @@
     "semantic_hash": ""
   },
   "app/events/new/NewEventForm.test.tsx": {
-    "mtime": 1797424653.2857168,
+    "mtime": 1797574993.2956371,
     "ast_hash": "8c6e96cb686c4451f90599ff458e5dd3",
     "semantic_hash": ""
   },
   "app/events/new/NewEventForm.tsx": {
-    "mtime": 1797424653.2862012,
+    "mtime": 1797574993.296497,
     "ast_hash": "98c61adb15ee015a7eaeae8503929a5e",
     "semantic_hash": ""
   },
@@ -990,7 +990,7 @@
     "semantic_hash": ""
   },
   "app/events/new/schema.ts": {
-    "mtime": 1797424653.28716,
+    "mtime": 1797574993.2969687,
     "ast_hash": "75c3f8261c091360c814cbec84202426",
     "semantic_hash": ""
   },
@@ -3170,8 +3170,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/pyproject.toml": {
-    "mtime": 1797425081.7557237,
-    "ast_hash": "60611e5ceeb64c763867fe476580208c",
+    "mtime": 1797520817.8658538,
+    "ast_hash": "809e4385035aae477a73d599a205d3f5",
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/__init__.py": {
@@ -3200,8 +3200,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/main.py": {
-    "mtime": 1797424653.6889145,
-    "ast_hash": "34cdbcf713baa49d2d9b9f26bc2b9a47",
+    "mtime": 1797540157.2452261,
+    "ast_hash": "84fb1b2d2560800020a99880fdaa2aa6",
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/privileged/__init__.py": {
@@ -4300,8 +4300,8 @@
     "semantic_hash": ""
   },
   "tests/rls/audited_table_writes.rls.test.ts": {
-    "mtime": 1797424653.730138,
-    "ast_hash": "02fa1b1dedc26fd2e1f9ae796ac28851",
+    "mtime": 1797540030.2097034,
+    "ast_hash": "1ee9bcd4ea63fd0e0c63b9701d24205e",
     "semantic_hash": ""
   },
   "tests/rls/auth_email_confirmed.rls.test.ts": {
@@ -6920,8 +6920,8 @@
     "semantic_hash": ""
   },
   "docs/DEFERRED.md": {
-    "mtime": 1797424653.3231728,
-    "ast_hash": "6f6a2ccb74a8f99cd00c3633a9d0602b",
+    "mtime": 1797573469.5220191,
+    "ast_hash": "f97ce00d8f7567e73a58c8b5bc3092e0",
     "semantic_hash": ""
   },
   "docs/adr/0001-model-the-regulators-taxonomy-not-a-simplification.md": {
@@ -6970,8 +6970,8 @@
     "semantic_hash": ""
   },
   "docs/db/SCHEMA_SUMMARY.md": {
-    "mtime": 1797424653.3256075,
-    "ast_hash": "44bdd55e7761213694ca59ddd0495fe9",
+    "mtime": 1797574454.3310325,
+    "ast_hash": "f0645f560e0a567b38d1dfcd4bb57566",
     "semantic_hash": ""
   },
   "docs/demo/essential-tier-walkthrough.md": {
@@ -8620,8 +8620,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/README.md": {
-    "mtime": 1797477793.3363688,
-    "ast_hash": "e21162c1481389ebe4fea0a587da4333",
+    "mtime": 1797514882.587295,
+    "ast_hash": "7681e6878c3d4e2d0bf3b7594188d0a2",
     "semantic_hash": ""
   },
   "skills/eventar-evidence/README.md": {
@@ -9470,8 +9470,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/metrics/registry.py": {
-    "mtime": 1797424653.6836474,
-    "ast_hash": "ba06b4614f6d04f50c1a9b555595a72a",
+    "mtime": 1797515113.483528,
+    "ast_hash": "6ac0662d681a0ca982d7b71156ce55e3",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/pipelines.py": {
@@ -9480,18 +9480,18 @@
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/runner.py": {
-    "mtime": 1797441220.7199008,
-    "ast_hash": "ec1964ab1dfecd8da663cebf6e24a039",
+    "mtime": 1797515122.5195184,
+    "ast_hash": "407aa1fbf4e86112aa3eede542b6d20a",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/schema.py": {
-    "mtime": 1797424653.6846256,
-    "ast_hash": "58403defda1079624a20d1b85164e8e3",
+    "mtime": 1797515113.4827669,
+    "ast_hash": "e67316d07f1f38097d1316d7f481e4f6",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_case_schema.py": {
-    "mtime": 1797424653.6955652,
-    "ast_hash": "0f7899f93c4152b3f308668f0dcfd08d",
+    "mtime": 1797515140.7892876,
+    "ast_hash": "d115728f25377d44307a3a04901e05d0",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_metrics.py": {
@@ -9500,8 +9500,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_runner.py": {
-    "mtime": 1797424653.7010698,
-    "ast_hash": "d119fc960407740dbcda083629487766",
+    "mtime": 1797515140.7907963,
+    "ast_hash": "6070046811669af1495bddd9fcfd8dc9",
     "semantic_hash": ""
   },
   "supabase/migrations/20261126100000_rag_forms_schema.sql": {
@@ -10165,122 +10165,122 @@
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0001.json": {
-    "mtime": 1797424653.680632,
-    "ast_hash": "8305c28630e90a4962bc67ee9b48f968",
+    "mtime": 1797515148.7273986,
+    "ast_hash": "f7115732d663151fbb5a9957cb32e6cd",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0002.json": {
-    "mtime": 1797424653.680694,
-    "ast_hash": "8b1747fcd829e7367d991c9bdcd989fa",
+    "mtime": 1797515101.303939,
+    "ast_hash": "4883e584d1ddeb2236cb713826917cca",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0003.json": {
-    "mtime": 1797424653.680758,
-    "ast_hash": "c4fb1ac58eedd1b5fe788b12bda8ef2f",
+    "mtime": 1797515101.304034,
+    "ast_hash": "a4a11608adfebc57d76de86e4c9c53e4",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0004.json": {
-    "mtime": 1797424653.6809278,
-    "ast_hash": "96b228cd6d9e54c8d5f65208123d9b50",
+    "mtime": 1797515101.3042665,
+    "ast_hash": "b861ee2ad09754a59a8cbfb4ca085fbf",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0005.json": {
-    "mtime": 1797424653.6809983,
-    "ast_hash": "fb03e3f4728603654962933d7627ffc8",
+    "mtime": 1797515101.589295,
+    "ast_hash": "29ccc8b255cf6959c35877ba78e25ecb",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0006.json": {
-    "mtime": 1797424653.681064,
-    "ast_hash": "6c180db7e1ad3169f112baa445cc7f22",
+    "mtime": 1797515101.589423,
+    "ast_hash": "70c1e6449b5e855b650b4c0ff59794c1",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0007.json": {
-    "mtime": 1797424653.6811278,
-    "ast_hash": "f6136b21a4d3fed731ba1bd247e9fea6",
+    "mtime": 1797515101.5895133,
+    "ast_hash": "5c6c01a4ffd4f2c547092fdb67b1238b",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0008.json": {
-    "mtime": 1797424653.6811879,
-    "ast_hash": "03c9a6dd393ab4051015266496505e15",
+    "mtime": 1797515101.6267242,
+    "ast_hash": "2b81eda0c0903dea3ef97430c5e9f936",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0009.json": {
-    "mtime": 1797424653.6812499,
-    "ast_hash": "36ac4be16c963bb508f8221962e835aa",
+    "mtime": 1797515101.6268606,
+    "ast_hash": "75ce92ad7b2d914b31b4e6134287e079",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0010.json": {
-    "mtime": 1797424653.6813128,
-    "ast_hash": "df071b0b73d04616f7f08d249ba6ce49",
+    "mtime": 1797515101.8732462,
+    "ast_hash": "afd3df55b70778d8852812c57e41e9b4",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0011.json": {
-    "mtime": 1797424653.681379,
-    "ast_hash": "33db7b6b3de632964da3765bb49b31bc",
+    "mtime": 1797515101.8735216,
+    "ast_hash": "29839811580e216e15cfd9ee5a84ed20",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0012.json": {
-    "mtime": 1797424653.6814437,
-    "ast_hash": "5f4ae64709eb02a2d660b8131035e9b0",
+    "mtime": 1797515101.8833427,
+    "ast_hash": "d349eb87e743e1e33eedf76189fb95ad",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0013.json": {
-    "mtime": 1797424653.6815007,
-    "ast_hash": "36826f556847cf52448302b78db586bc",
+    "mtime": 1797515101.8835983,
+    "ast_hash": "17b9cfc4be4a3afc2644d4d8fcd69dfd",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0014.json": {
-    "mtime": 1797424653.6815655,
-    "ast_hash": "5478ef87be2bd081a1ae0fb1182439b7",
+    "mtime": 1797515101.8837478,
+    "ast_hash": "94c06727b6cb13681413c25b0a86d0c2",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0015.json": {
-    "mtime": 1797424653.6816235,
-    "ast_hash": "c71e61566023c516ad4127732e50ba18",
+    "mtime": 1797515101.8841221,
+    "ast_hash": "22b730bbec5aaf80da8d884db75e40cf",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0016.json": {
-    "mtime": 1797424653.681688,
-    "ast_hash": "ac5c6207dc70dcd1992a99687ce0d204",
+    "mtime": 1797515101.884251,
+    "ast_hash": "55177dca7224c2911ab064bd4a5f35fa",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0017.json": {
-    "mtime": 1797424653.6817513,
-    "ast_hash": "cb27bc9b8ac00236156526ec68a1ad9a",
+    "mtime": 1797515101.8844006,
+    "ast_hash": "e429259516be8ba29bfd2ee6ac33834f",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0018.json": {
-    "mtime": 1797424653.6818173,
-    "ast_hash": "59f0a9c237b6d350ee9f2e879d9e3b22",
+    "mtime": 1797515101.8845518,
+    "ast_hash": "876f965fa1b79f5975a4cfb6c0bdeb92",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0019.json": {
-    "mtime": 1797424653.6818776,
-    "ast_hash": "18e84db1627fab0eb4cf7dcfee1dee2d",
+    "mtime": 1797515101.8849583,
+    "ast_hash": "725a2ad39095832b97ed1d7bd8174108",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0020.json": {
-    "mtime": 1797424653.6819384,
-    "ast_hash": "4f16ac57906fc1adfbff368fb2477283",
+    "mtime": 1797515101.8850799,
+    "ast_hash": "aeed73927bfc9393b73a31ff18fd0973",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0021.json": {
-    "mtime": 1797424653.6819994,
+    "mtime": 1797515101.885167,
     "ast_hash": "9322a262ae5915c15958febf048e84a0",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0022.json": {
-    "mtime": 1797424653.6820695,
+    "mtime": 1797515101.8852818,
     "ast_hash": "8fe02a2acc85978f6c14eb2596ba5c41",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0023.json": {
-    "mtime": 1797424653.6821363,
+    "mtime": 1797515101.8853853,
     "ast_hash": "2809f8eb2fb352943632f440250b5411",
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/cases/development/dev-0024.json": {
-    "mtime": 1797424653.6822057,
+    "mtime": 1797515101.8854775,
     "ast_hash": "4b4c734b83f8c736cfcb8a2fb5e9bae1",
     "semantic_hash": ""
   },
@@ -10300,8 +10300,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/tools/check_quotes.py": {
-    "mtime": 1797424653.6848798,
-    "ast_hash": "b390d9eff1928f7c918f0364030eabb6",
+    "mtime": 1797515122.5279295,
+    "ast_hash": "fcc59a05f035795db1fac475095c2472",
     "semantic_hash": ""
   },
   "docs/plans/handoff_20261207-b9-s2b-seed.md": {
@@ -10310,8 +10310,8 @@
     "semantic_hash": ""
   },
   "docs/plans/rag-evaluation-cases-seed.md": {
-    "mtime": 1797424653.378106,
-    "ast_hash": "0ee44230d90b77a7ad9d2a6030006966",
+    "mtime": 1797515157.4440932,
+    "ast_hash": "437c0aba9f26e20bdc2563f40a94f6bc",
     "semantic_hash": ""
   },
   "docs/plans/rag/B9-S2-B.md": {
@@ -10420,8 +10420,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/routers/documents.py": {
-    "mtime": 1797441921.2451494,
-    "ast_hash": "174447524c802f4e118bce26ef3c6748",
+    "mtime": 1797538493.0774605,
+    "ast_hash": "a6f19418bf3eebe98821048e03727e9d",
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/store.py": {
@@ -10500,7 +10500,7 @@
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/routers/retrieve.py": {
-    "mtime": 1797476278.398964,
+    "mtime": 1797575462.8498688,
     "ast_hash": "1ae08c33528771895b2e9df73c032c94",
     "semantic_hash": ""
   },
@@ -10545,8 +10545,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/evaluation/tools/load_cases.py": {
-    "mtime": 1797424653.6852868,
-    "ast_hash": "934ddf5f0a7e84536738dc440b4feea0",
+    "mtime": 1797515552.2547333,
+    "ast_hash": "feeeb12ee625d4ba3cc4695fb6e5eae3",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_live_pipeline.py": {
@@ -10655,7 +10655,7 @@
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/worker/embed.py": {
-    "mtime": 1797424653.6932342,
+    "mtime": 1797575457.8219872,
     "ast_hash": "fe352c2d496a2a45cc598fa27d5a0b35",
     "semantic_hash": ""
   },
@@ -10665,13 +10665,13 @@
     "semantic_hash": ""
   },
   "services/rag_api/tests/helpers_stage4.py": {
-    "mtime": 1797424653.6952665,
-    "ast_hash": "47585833d7021160b5d34a54ff1a0706",
+    "mtime": 1797575390.840337,
+    "ast_hash": "e3e0457bffd4e6c674f2d0643fbae1b5",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_embed_integration.py": {
-    "mtime": 1797424653.6962757,
-    "ast_hash": "addeef6664b36a6715e7339d4fc2e7f8",
+    "mtime": 1797575420.7498627,
+    "ast_hash": "d457dd240a6f323712e5409251695139",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_embedders.py": {
@@ -10685,8 +10685,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_hybrid_integration.py": {
-    "mtime": 1797424653.6984277,
-    "ast_hash": "943625602c15174c1a72596e65261148",
+    "mtime": 1797575416.5985463,
+    "ast_hash": "e93b08a29f6a77d2e93993970cf0bf86",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_retrieve_hybrid.py": {
@@ -10815,8 +10815,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/forms/fill_docx.py": {
-    "mtime": 1797476427.6510608,
-    "ast_hash": "48dee73bdda2942e00c23cb2be3ebc54",
+    "mtime": 1797521372.4672973,
+    "ast_hash": "baaab816df78031aa61ee324f919aed3",
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/normalise.py": {
@@ -10880,8 +10880,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_fill_docx.py": {
-    "mtime": 1797476427.6512203,
-    "ast_hash": "a17738459b21d7aad132536b6a5fa749",
+    "mtime": 1797518984.9614315,
+    "ast_hash": "3ddf385b3088254f2bd7ff6730175ce9",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_passages.py": {
@@ -10960,13 +10960,13 @@
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/forms/e2e.py": {
-    "mtime": 1797482810.4936805,
-    "ast_hash": "6bbc7292a41cf816a666b8d36eeb1c82",
+    "mtime": 1797520399.6335986,
+    "ast_hash": "8390f273cfa2c4aff4e8588ff55ebdc2",
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/forms/interpret.py": {
-    "mtime": 1797482793.2083998,
-    "ast_hash": "938884fc5fb176f8f03a8981f332beb0",
+    "mtime": 1797516164.9875526,
+    "ast_hash": "3bea87513442b8571bb272b914c6380f",
     "semantic_hash": ""
   },
   "services/rag_api/src/rag_api/forms/rules.py": {
@@ -10985,13 +10985,13 @@
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_e2e.py": {
-    "mtime": 1797483312.391471,
-    "ast_hash": "5bcc73f5b8ecab4ff41c6d0ac6769dc5",
+    "mtime": 1797519614.241285,
+    "ast_hash": "5108a9757fc10477da62eb6caacf45ad",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_interpret.py": {
-    "mtime": 1797482906.2600043,
-    "ast_hash": "e413f5ce9aa9a0fae49be8684176f67c",
+    "mtime": 1797516278.4430985,
+    "ast_hash": "47ead400e398a1a8e68d617ef57b185c",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_rules.py": {
@@ -11000,13 +11000,173 @@
     "semantic_hash": ""
   },
   "docs/plans/handoff_20261217-gate3-close.md": {
-    "mtime": 1797483409.2517295,
-    "ast_hash": "01fc250b11860bf754f8b99b572e8ffa",
+    "mtime": 1797483510.4918416,
+    "ast_hash": "2f7a0bfdc97f6e24cd0ac827600cccb7",
     "semantic_hash": ""
   },
   "services/rag_api/tests/data/hkcp_test_dossier_source.txt": {
     "mtime": 1797482793.2288651,
     "ast_hash": "caf746b9bcb8fbf0747b15883085c1bb",
+    "semantic_hash": ""
+  },
+  "services/rag_api/src/rag_api/forms/contracts/hkcp_cme_application_v1.cellmap.json": {
+    "mtime": 1797520346.6898434,
+    "ast_hash": "cd22084c30ff3cdd20636b5610eeffb7",
+    "semantic_hash": ""
+  },
+  "services/rag_api/src/rag_api/forms/contracts/hkcp_cme_application_v1.json": {
+    "mtime": 1797520346.2973814,
+    "ast_hash": "b14603615cd9bd3208f86804a110572f",
+    "semantic_hash": ""
+  },
+  "services/rag_api/src/rag_api/forms/contracts/manifest.json": {
+    "mtime": 1797520346.2979357,
+    "ast_hash": "b00a480455d5fb9d569f97120e2bfea6",
+    "semantic_hash": ""
+  },
+  "services/rag_api/src/rag_api/forms/event_record.py": {
+    "mtime": 1797519641.0150971,
+    "ast_hash": "aa7fda2941389c19553c752d2441864f",
+    "semantic_hash": ""
+  },
+  "services/rag_api/src/rag_api/forms/event_source.py": {
+    "mtime": 1797571421.1913245,
+    "ast_hash": "0fafb3bd057270eee28c6c71a19cf7b6",
+    "semantic_hash": ""
+  },
+  "services/rag_api/src/rag_api/forms/mappings/hkcp_cme_application_v1.json": {
+    "mtime": 1797519641.0165927,
+    "ast_hash": "b6bb61e1fc7cb86fc7c2e036d2b17f0c",
+    "semantic_hash": ""
+  },
+  "services/rag_api/src/rag_api/forms/placement.py": {
+    "mtime": 1797520700.9431455,
+    "ast_hash": "ea5dac33f659b620e75056e7860c1f48",
+    "semantic_hash": ""
+  },
+  "services/rag_api/src/rag_api/forms/schemas/event_record_v1.schema.json": {
+    "mtime": 1797517544.410488,
+    "ast_hash": "b45903f6fd557734252f5660d295ba17",
+    "semantic_hash": ""
+  },
+  "services/rag_api/src/rag_api/forms/snapshot.py": {
+    "mtime": 1797569666.3962135,
+    "ast_hash": "edc0c8e3adb3449aa04dedf9bf8e2432",
+    "semantic_hash": ""
+  },
+  "services/rag_api/src/rag_api/routers/snapshots.py": {
+    "mtime": 1797569235.6715286,
+    "ast_hash": "15ab4a804c52e6b326cc48b379875fb7",
+    "semantic_hash": ""
+  },
+  "services/rag_api/tests/test_event_record.py": {
+    "mtime": 1797518973.691418,
+    "ast_hash": "22ff81ca38b5e35d1982059feb44e4cd",
+    "semantic_hash": ""
+  },
+  "services/rag_api/tests/test_event_source.py": {
+    "mtime": 1797571355.1998935,
+    "ast_hash": "39e7ec874e3b44a940baf5d101837e18",
+    "semantic_hash": ""
+  },
+  "services/rag_api/tests/test_placement.py": {
+    "mtime": 1797521336.3364694,
+    "ast_hash": "7d905592098f4a1a9d4d76808648e393",
+    "semantic_hash": ""
+  },
+  "services/rag_api/tests/test_public_repo.py": {
+    "mtime": 1797515140.7859502,
+    "ast_hash": "ce5036c11613add56bb8b36a5d25c31f",
+    "semantic_hash": ""
+  },
+  "services/rag_api/tests/test_snapshot.py": {
+    "mtime": 1797569524.458544,
+    "ast_hash": "a1c18b69e98f3ad70d22c871808b95a4",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261218000000_event_submission_fields.sql": {
+    "mtime": 1797522678.373227,
+    "ast_hash": "32debc354273a02062351107db5c1e83",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261218010000_event_save_audit.sql": {
+    "mtime": 1797539103.6889548,
+    "ast_hash": "8e2a394c0f00f261aeda49126b45c5e1",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261218020000_event_submission_in_save.sql": {
+    "mtime": 1797539256.0355675,
+    "ast_hash": "b67cc50aca06a9858779f2c2c917214b",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261218030000_submission_helper_gate.sql": {
+    "mtime": 1797539329.4974613,
+    "ast_hash": "dbe816b17e0c2aa3c324f55301048c79",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261218040000_event_application_snapshots.sql": {
+    "mtime": 1797569217.6616373,
+    "ast_hash": "b7d7d4497e0bf4a47d9df2a7e0eeb9ed",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261218050000_submission_details_after_publish.sql": {
+    "mtime": 1797573351.6181996,
+    "ast_hash": "337353544cf0bd9c333e1592b692d44d",
+    "semantic_hash": ""
+  },
+  "supabase/rollbacks/20261218000000_event_submission_fields.down.sql": {
+    "mtime": 1797522662.8657932,
+    "ast_hash": "ae3db83fa77a105a91040b149913df59",
+    "semantic_hash": ""
+  },
+  "supabase/rollbacks/20261218010000_event_save_audit.down.sql": {
+    "mtime": 1797539103.6883745,
+    "ast_hash": "807bf0e3633d452a9b8cc3f5887171ec",
+    "semantic_hash": ""
+  },
+  "supabase/rollbacks/20261218020000_event_submission_in_save.down.sql": {
+    "mtime": 1797539256.0315893,
+    "ast_hash": "38febc1c77e235715baddb3509673956",
+    "semantic_hash": ""
+  },
+  "supabase/rollbacks/20261218030000_submission_helper_gate.down.sql": {
+    "mtime": 1797539329.4973173,
+    "ast_hash": "970f5a9594ed24dd9c1f0e2606e235c2",
+    "semantic_hash": ""
+  },
+  "supabase/rollbacks/20261218040000_event_application_snapshots.down.sql": {
+    "mtime": 1797539936.1243994,
+    "ast_hash": "1cf092c40174bfd75a075ad23a98b9e6",
+    "semantic_hash": ""
+  },
+  "supabase/rollbacks/20261218050000_submission_details_after_publish.down.sql": {
+    "mtime": 1797573351.618529,
+    "ast_hash": "32202c7cc8a02bfcfa40d77e31033efe",
+    "semantic_hash": ""
+  },
+  "tests/rls/event_application_snapshots.rls.test.ts": {
+    "mtime": 1797569267.5039535,
+    "ast_hash": "85f09415c8f5222336b63377e608a592",
+    "semantic_hash": ""
+  },
+  "tests/rls/event_save_audit.rls.test.ts": {
+    "mtime": 1797574438.8568435,
+    "ast_hash": "af8b09a51b3bd9f61639242e7d554f5a",
+    "semantic_hash": ""
+  },
+  "tests/rls/event_submission_fields.rls.test.ts": {
+    "mtime": 1797573361.9666407,
+    "ast_hash": "ff6df782c0414787e4f393aad62fa9c6",
+    "semantic_hash": ""
+  },
+  "docs/plans/handoff_20261218-rag-close.md": {
+    "mtime": 1797575681.561506,
+    "ast_hash": "682e04e89aba542ed7941bddfead39a4",
+    "semantic_hash": ""
+  },
+  "docs/plans/rag/EVENT-RECORD-REVIEW-LOG.md": {
+    "mtime": 1797521407.5697482,
+    "ast_hash": "36aef3b5466d26ace5ee25770c2743b8",
     "semantic_hash": ""
   }
 }
