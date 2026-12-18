@@ -1,0 +1,13 @@
+{
+ "tables": 60,
+ "cells": 720,
+ "mismatches": 0,
+ "anon_write_cells": [],
+ "states": {
+  "42501-grant": 432,
+  "ok": 238,
+  "42501-rls": 13,
+  "22023": 1,
+  "23502": 36
+ }
+}
