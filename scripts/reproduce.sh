@@ -54,7 +54,6 @@ rk = {"tune": {c: v.get("ranking") for c, v in tune.items()}, "holdout": {c: v.g
 (out / "rankings.json").write_text(json.dumps(rk, sort_keys=True))
 res["rankings"] = rk
 res["tune_metrics"] = json.loads(__import__("subprocess").run(["python3", str(root / "docs/plans/system_check/r5_mrr.py"), str(out / "rankings.json")], capture_output=True, text=True, check=True, env={"PATH": "/opt/homebrew/opt/libpq/bin:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin"}).stdout)
-res["tune_metrics"].pop("rankings")
 (out / "results.json").write_text(json.dumps(res, sort_keys=True, indent=1))
 traced = {}
 for line in (out / "trace.jsonl").read_text().splitlines(): traced.update(json.loads(line))

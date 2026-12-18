@@ -26,5 +26,5 @@ def rr(rank, ps):
 for f in sys.argv[1:]:
     ranks = json.load(open(f))["tune"]
     r5, r10, mrr = ([fn(ranks[c], PS[c]) for c in scored] for fn in (lambda r, p: P.recall_at(r, p, 5), lambda r, p: P.recall_at(r, p, 10), rr))
-    print(json.dumps({"rankings": f, "tune_answerable": len(cases), "scored": len(scored), "lost": sorted(set(PS) - set(scored)),
+    print(json.dumps({"tune_answerable": len(cases), "scored": len(scored), "lost": sorted(set(PS) - set(scored)),
                       "r5": round(statistics.mean(r5), 4), "r10": round(statistics.mean(r10), 4), "mrr10": round(statistics.mean(mrr), 4)}))
