@@ -73,13 +73,14 @@ describe.skipIf(!process.env.RLS_TESTS)('event create/edit audit', () => {
     expect((await admin.from('events').select('contact_tel').eq('id', d).single()).data).toEqual({ contact_tel: '2' });
   }, 30_000);
 
-  it('the shared writer refuses a signed-in caller that is not staff of the event, and a published event', async () => {
+  it('the shared writer refuses a signed-in caller that is not staff of the event, and a completed event', async () => {
     const id = (await admin.rpc('create_event_with_blocks', { event_input: input(), blocks_input: [block('A')] })).data as string; events.push(id);
     // authenticated with no staff row (no JWT claims): refused by SQLSTATE, not by a constraint
     await sqlSuperuser(`do $$ begin set local role authenticated; perform app_private.write_submission_details('${id}', '{"sponsor":"x"}');
       raise exception 'NOT REFUSED'; exception when sqlstate '42501' then null; end $$`);
-    const pub = (await admin.rpc('create_event_with_blocks', { event_input: input({ status: 'published' }), blocks_input: [block('A')] })).data as string; events.push(pub);
-    await sqlSuperuser(`do $$ begin perform set_config('request.jwt.claim.role', 'service_role', true); perform app_private.write_submission_details('${pub}', '{"sponsor":"x"}');
+    const done = (await admin.rpc('create_event_with_blocks', { event_input: input(), blocks_input: [block('A')] })).data as string; events.push(done);
+    await sqlSuperuser(`update public.events set status = 'completed' where id = '${done}'`);
+    await sqlSuperuser(`do $$ begin perform set_config('request.jwt.claim.role', 'service_role', true); perform app_private.write_submission_details('${done}', '{"sponsor":"x"}');
       raise exception 'NOT REFUSED'; exception when sqlstate '22023' then null; end $$`);
     expect((await admin.from('events').select('sponsor').eq('id', id).single()).data).toEqual({ sponsor: null });
   }, 30_000);

@@ -93,12 +93,17 @@ describe.skipIf(!process.env.RLS_TESTS)('event submission fields and occurrence 
       expect(await row(id)).toMatchObject({ contact_name: null, sponsor: null, delivery_mode: null, learning_objectives: null });
     }, 30_000);
 
-    it('refuses an unknown field, a non-draft event, a non-event role, and a direct write by a signed-in user', async () => {
+    it('refuses an unknown field, a completed or cancelled event, a non-event role, and a direct write by a signed-in user', async () => {
       const id = await event();
       expect((await details(id, { title: 'x' })).error?.code).toBe('22023');
       expect((await details(id, { delivery_mode: 'online' }, await staff('auditor', 'aud'))).error?.code).toBe('42501');
-      const pub = await event('published');
-      expect((await details(pub, { delivery_mode: 'online' })).error?.code).toBe('22023');
+      for (const locked of ['completed', 'cancelled']) {
+        const lid = await event(locked);
+        const res = await details(lid, { delivery_mode: 'online' });
+        expect(res.error?.code, locked).toBe('22023');
+        expect(res.error?.message, locked).toContain('event_locked');
+        expect((await row(lid)).delivery_mode, locked).toBeNull();
+      }
       const user = await createTestUser('sub-direct');
       try {
         const res = await user.client.from('events').update({ delivery_mode: 'online' }).eq('id', id);
@@ -107,6 +112,18 @@ describe.skipIf(!process.env.RLS_TESTS)('event submission fields and occurrence 
         await deleteTestUser(user);
       }
     }, 60_000);
+  });
+
+  describe('after publish', () => {
+    it('a published event keeps its application details editable, and the audit entry names only the columns that changed', async () => {
+      const id = await event('published');
+      expect((await details(id, { delivery_mode: 'online', sponsor: 'Acme' })).error).toBeNull();
+      expect((await details(id, { delivery_mode: 'online', sponsor: 'Acme Ltd' })).error).toBeNull();
+      expect(await row(id)).toMatchObject({ delivery_mode: 'online', sponsor: 'Acme Ltd' });
+      const { data } = await admin.from('audit_events').select('payload').eq('subject_id', id).eq('event_type', 'event_submission_details_set').order('chain_seq');
+      expect(data!.map((a) => (a.payload as { fields: string[] }).fields)).toEqual([['delivery_mode', 'sponsor'], ['sponsor']]);
+      expect(JSON.stringify(data)).not.toContain('Acme');
+    }, 30_000);
   });
 
   describe('occurrence writers', () => {
