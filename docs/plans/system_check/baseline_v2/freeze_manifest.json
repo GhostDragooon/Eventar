@@ -1,0 +1,21 @@
+{
+ "frozen_at": "2026-12-17",
+ "git_commit": "f306296329f6203f7d18c4dc50ca142b7fbe25a9",
+ "dense": "snowflake-arctic-embed-l-v2.0@ac6544c8a46e00af67e330e85a9028c66b8cfd9a (index 0b6e0003, hier-v2)",
+ "reranker": "cross-encoder/ms-marco-MiniLM-L-6-v2@233902d25c440f23af6f7d6e94d2946bac0bee0a",
+ "rerank_top": 20,
+ "RAG_RERANK_MIN_SCORE": "2.85 (decision-equivalent interval (2.8167, 2.8825])",
+ "gate": "gate-v2-scope-span-rerank-min-score",
+ "key_span_top": 5,
+ "scope_v1_json_sha256": "e5a317f8ce59094b572c406184c2a42c8de0344d31f814b5139acc69e1e2ed08",
+ "scope_py_sha256": "3653f178f63792fde322ac0d3fd47ff719935bb5f6e63e0abdafa6d358213573",
+ "gate_py_sha256": "544cac2c497dbf10a11701f9bf9351dbba62735d15f55a27496d0fe123ff269b",
+ "retrieve_py_sha256": "63f3323c89714b9e9fbd4aa3d0f702956e2cd7ae29d2202387a00145fbe6fb70",
+ "passages_py_sha256": "e0e9fc41f476288d91c35b5acc88915b3a6050fb0a039298294a63cedaf705c3",
+ "cases_frozen_sha256": "43e8f2865db332e34309d389e3fdc0dac0ffbc659e0217c95b4d96a2e5ae70bf",
+ "rules_file_sha256": "01a355b1a4d6bdd4eb421397ae0b2c995922bb2d6f36973f66e911268a397628",
+ "tune_live_sha256": "1ae62047590ffa47a27f51a4d31b773ae7f1590c95589fff6a5840ffcf91de15",
+ "config_sha256": "3b8b25d655278ebc6e529fb6d3802e8699371734468e1bb691c7f184448de70c",
+ "tune_live_sha256_original_unrecoverable": "369da6409df2b79f189924477dc03846245126f273fe43ef5a573c08353aefdb",
+ "tune_live_baseline": "v2: built by baseline_v2.py from a clean-room tune run with commit 60e2d798 code (F8 fixes); the original live_tune.json (369da640...) is unrecoverable, and the file was rewritten at 10:55 on 2026-12-17 after the 10:08 manifest"
+}
