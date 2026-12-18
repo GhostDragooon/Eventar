@@ -44,7 +44,7 @@ out, t0, root = pathlib.Path(sys.argv[1]), int(sys.argv[2]), pathlib.Path(sys.ar
 rep = json.loads((out / "e2e" / "report.json").read_text())
 res = {"tune": json.loads((out / "tune_results.json").read_text()), "holdout": json.loads((out / "holdout_results.json").read_text()),
        "e2e": {"verified": rep["verified"], "complete": rep["complete"], "filled": sorted((f["field"], f["value"]) for f in rep["filled"]), "checks": rep["checks"]},
-       "chunks": json.loads(__import__("subprocess").run(["psql", "postgresql://postgres:postgres@127.0.0.1:54322/postgres", "-Atc", "select json_build_object('total',count(*),'child',count(*) filter (where chunk_type='child')) from chunks"], capture_output=True, text=True, env={"PGPASSWORD": "postgres", "PATH": "/opt/homebrew/opt/libpq/bin:/usr/bin:/bin"}).stdout or "{}")}
+       "chunks": json.loads(__import__("subprocess").run(["psql", "postgresql://postgres:postgres@127.0.0.1:54322/postgres", "-Atc", "select json_build_object('total',count(*),'child',count(*) filter (where parent_chunk_id is not null)) from chunks"], capture_output=True, text=True, env={"PGPASSWORD": "postgres", "PATH": "/opt/homebrew/opt/libpq/bin:/usr/bin:/bin"}).stdout or "{}")}
 (out / "results.json").write_text(json.dumps(res, sort_keys=True, indent=1))
 traced = {}
 for line in (out / "trace.jsonl").read_text().splitlines(): traced.update(json.loads(line))
