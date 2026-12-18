@@ -41,5 +41,6 @@ if RAG_RERANKER and RAG_RERANK_MIN_SCORE is None:
     raise RuntimeError("RAG_RERANKER is set but RAG_RERANK_MIN_SCORE is not. A reranker never runs without a confidence minimum.")
 
 # B9-S3-C file store: <RAG_STORE_DIR>/<sha256>.pdf. Read at call time by store.py, so tests can monkeypatch it.
-REPO_ROOT = Path(__file__).resolve().parents[4]
+_up = Path(__file__).resolve().parents
+REPO_ROOT = _up[4] if len(_up) > 4 else _up[-1]  # the image keeps the code at /app/src/rag_api: there is no repo root, the deploy sets RAG_STORE_DIR
 RAG_STORE_DIR = Path(os.environ.get("RAG_STORE_DIR", str(REPO_ROOT / "scratch-demo" / "rag-store")))

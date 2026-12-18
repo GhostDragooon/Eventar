@@ -1,5 +1,10 @@
 .venv
 __pycache__
 .pytest_cache
+.hypothesis
+.ruff_cache
 tests
 evaluation/cases
+evaluation/cases-private
+forms-private
+dossiers-private

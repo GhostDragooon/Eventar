@@ -10,7 +10,6 @@ from pydantic import BaseModel
 
 from rag_api import postgrest
 from rag_api.api import ApiError, Caller, current_caller
-from rag_api.forms import snapshot
 from rag_api.routers.documents import api_error
 from rag_api.user_scoped.client import user_client
 
@@ -31,6 +30,7 @@ class Generate(BaseModel):
 
 def guarded(fn, caller: Caller):
     """Runs `fn(client)` as the caller, so row-level security and the RPC's organisation gate decide. A database refusal becomes its API error."""
+    from rag_api.forms import snapshot  # lazy: the form stack (docx, pdfplumber, lxml) is not in the default install, so the API must import without it
     try:
         with user_client(caller.token) as c:
             return fn(c)
@@ -46,6 +46,7 @@ def guarded(fn, caller: Caller):
 
 @router.post("/events/{event_id}/application-snapshots")
 def create(event_id: UUID, req: Generate, caller: Annotated[Caller, Depends(organiser)]) -> dict:
+    from rag_api.forms import snapshot
     out = guarded(lambda c: snapshot.generate(c, str(event_id), str(req.body_id), actor=str(caller.staff.id)), caller)
     if out["snapshot"] is None:
         return {"snapshot_id": None, "review": out["review"], "unverified": out.get("unverified", [])}
@@ -56,10 +57,12 @@ def create(event_id: UUID, req: Generate, caller: Annotated[Caller, Depends(orga
 
 @router.get("/application-snapshots/{snapshot_id}/docx")
 def docx(snapshot_id: UUID, caller: Annotated[Caller, Depends(organiser)]) -> dict:
+    from rag_api.forms import snapshot
     return {"docx_base64": base64.b64encode(guarded(lambda c: snapshot.regenerate(c, str(snapshot_id)), caller)).decode()}
 
 
 @router.get("/application-snapshots/{snapshot_id}/drift")
 def drift(snapshot_id: UUID, caller: Annotated[Caller, Depends(organiser)]) -> dict:
+    from rag_api.forms import snapshot
     changed = guarded(lambda c: snapshot.drift(c, str(snapshot_id)), caller)
     return {"changed": changed, "source_changed": bool(changed)}
