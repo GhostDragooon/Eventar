@@ -108,6 +108,16 @@ def test_the_pinned_cross_encoder_scores_finite_and_orders_a_relevant_passage_fi
     assert math.isfinite(good) and math.isfinite(bad) and good > bad  # finite: the mmap workaround holds
 
 
+def test_a_score_does_not_depend_on_the_order_the_texts_arrive_in():
+    pytest.importorskip("transformers")
+    try:
+        model = rerankers.get(VERSION)
+    except rerankers.RerankerError:
+        pytest.skip("weights not in the Hugging Face cache (embed fetch)")
+    texts = [f"A fellow needs {n} points each year, counted over a cycle of {n % 7 + 1} years." * (n % 3 + 1) for n in range(11)]
+    assert model.score("points each year", texts) == model.score("points each year", texts[::-1])[::-1]  # same batches whatever the order (F8)
+
+
 def test_a_short_rerank_pool_logs_the_missing_count(as_role, fake, reranked, caplog):  # noqa: F811 - fixtures
     reranked([3.0])
     fake(routes(**{CHUNKS: [(200, [{"id": C1, "text_for_embedding": "first"}]), (200, [chunk(), chunk(C2)])]}))

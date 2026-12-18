@@ -27,10 +27,12 @@ class LocalReranker:
             raise RerankerError
 
     def score(self, query: str, texts: list[str]) -> list[float]:
-        out: list[float] = []
-        for i in range(0, len(texts), BATCH):
-            batch = texts[i:i + BATCH]
-            enc = self.tokenizer([query] * len(batch), batch, truncation=True, max_length=MAX_LENGTH, padding=True, return_tensors="pt")
+        order = sorted(range(len(texts)), key=lambda i: texts[i])  # a fixed batch order: the same text always sits in the same batch slot
+        out = [0.0] * len(texts)
+        for i in range(0, len(order), BATCH):
+            idx = order[i:i + BATCH]
+            enc = self.tokenizer([query] * len(idx), [texts[j] for j in idx], truncation=True, max_length=MAX_LENGTH, padding=True, return_tensors="pt")
             with torch.no_grad():
-                out += self.model(**enc).logits[:, 0].tolist()
+                for j, s in zip(idx, self.model(**enc).logits[:, 0].tolist()):
+                    out[j] = s
         return out

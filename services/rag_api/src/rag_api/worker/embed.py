@@ -154,6 +154,7 @@ def cmd_build(args, db: Db) -> None:
     if status == "draft":
         db.set_status(index["id"], "building")
         status = "building"
+    todo.sort(key=lambda c: c["text_for_embedding"])  # a fixed batch order: a rebuild batches the same texts together, whatever the random chunk ids
     for i in range(0, len(todo), INSERT_BATCH):
         batch = todo[i:i + INSERT_BATCH]
         vectors = embedder.embed_documents([c["text_for_embedding"] for c in batch])
