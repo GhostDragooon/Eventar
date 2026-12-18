@@ -17,11 +17,11 @@ for rel, h in man.items():
 if bad: sys.exit("private inputs refused:\n  " + "\n  ".join(bad))
 print("private inputs ok:", len(man), "files")
 PY
-rsync -rt --chmod=Du+rwx,Fu+rw "$EVENTAR_PRIVATE_INPUTS"/ "$ROOT"/  # writable copies: the source stays read-only
+rsync -rt "$EVENTAR_PRIVATE_INPUTS"/ "$ROOT"/ && chmod -R u+rwX "$ROOT/scratch-demo" "$SVC/forms-private" "$SVC/dossiers-private" "$SVC/evaluation/cases-private"  # writable copies: the source stays read-only
 # 2. disposable stack: project id and ports must be free
 sed -i.bak 's/^project_id = .*/project_id = "reproduce"/' supabase/config.toml; rm -f supabase/config.toml.bak
 ! lsof -nP -iTCP:54321 -sTCP:LISTEN >/dev/null 2>&1 || { echo "refusing: something already listens on 54321 (stop the other stack first)"; exit 2; }
-cleanup() { [ -n "${API:-}" ] && kill "$API" 2>/dev/null; supabase stop --no-backup >/dev/null 2>&1 || true; git checkout -q supabase/config.toml; }
+cleanup() { cd "$ROOT"; [ -n "${API:-}" ] && kill "$API" 2>/dev/null; supabase stop --no-backup >/dev/null 2>&1 || true; git checkout -q supabase/config.toml; }
 trap cleanup EXIT
 T0=$(date +%s); supabase start >"$OUT/supabase_start.log" 2>&1
 _e="$(supabase status -o env)"; g(){ printf '%s\n' "$_e" | sed -n "s/^$1=\"\(.*\)\"\$/\1/p"; }
