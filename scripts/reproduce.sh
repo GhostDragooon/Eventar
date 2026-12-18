@@ -32,9 +32,11 @@ TR="$OUT/trace.jsonl"; : > "$TR"; TRACE=(python -m evaluation.trace_opens "$TR")
 RAG_RERANKER=minilm RAG_RERANK_MIN_SCORE=2.85 "${RUN[@]}" "${TRACE[@]}" uvicorn rag_api.main:app --app-dir src --port 8100 >"$OUT/api_ingest.log" 2>&1 & API=$!
 for _ in $(seq 120); do curl -s -o /dev/null http://127.0.0.1:8100/ && break; sleep 1; done
 # registration needs a staff token: a throwaway staff user (removed after the ingest)
-RAG_STAFF_JWT="$("${RUN[@]}" python -m evaluation.live_check up "$OUT/fixture.json")" "${RUN[@]}" "${TRACE[@]}" evaluation.tools.ingest_corpus >"$OUT/ingest.log" 2>&1
-"${RUN[@]}" python -m evaluation.live_check down "$OUT/fixture.json"; kill "$API"; wait "$API" 2>/dev/null || true; API=
+export RAG_STAFF_JWT="$("${RUN[@]}" python -m evaluation.live_check up "$OUT/fixture.json")"
+"${RUN[@]}" "${TRACE[@]}" evaluation.tools.ingest_corpus >"$OUT/ingest.log" 2>&1
+kill "$API"; wait "$API" 2>/dev/null || true; API=
 "${RUN[@]}" "${TRACE[@]}" rag_api.worker.embed build --index 0b6e0003-0000-4000-8000-000000000000 >"$OUT/embed.log" 2>&1
+"${RUN[@]}" python -m evaluation.live_check down "$OUT/fixture.json"; unset RAG_STAFF_JWT
 for s in tune holdout; do "${RUN[@]}" python -m evaluation.live_check "$s" "$OUT" --trace "$TR" >"$OUT/$s.log" 2>&1; done
 "${RUN[@]}" "${TRACE[@]}" rag_api.forms.e2e --rules src/rag_api/forms/rules/hkcp_2026-2028_v1.json --source tests/data/hkcp_test_dossier_source.txt --out "$OUT/e2e" >"$OUT/e2e.log" 2>&1 || true
 # 4. results.json (deterministic) and run_log.json (not hashed)
