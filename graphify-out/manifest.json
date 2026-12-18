@@ -7360,8 +7360,8 @@
     "semantic_hash": ""
   },
   "docs/plans/PROJECT_STATE.md": {
-    "mtime": 1797424653.3402224,
-    "ast_hash": "34bcfa9ec599ec83b0849096e291703b",
+    "mtime": 1797575743.5167036,
+    "ast_hash": "86cd3a06f8a373bb073e7a22ea830a98",
     "semantic_hash": ""
   },
   "docs/plans/STAGES.md": {
@@ -11075,8 +11075,8 @@
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_public_repo.py": {
-    "mtime": 1797515140.7859502,
-    "ast_hash": "ce5036c11613add56bb8b36a5d25c31f",
+    "mtime": 1797576219.471033,
+    "ast_hash": "9bb8cc8f0fce1eee0810aef8acad6d81",
     "semantic_hash": ""
   },
   "services/rag_api/tests/test_snapshot.py": {
@@ -11160,8 +11160,8 @@
     "semantic_hash": ""
   },
   "docs/plans/handoff_20261218-rag-close.md": {
-    "mtime": 1797575681.561506,
-    "ast_hash": "682e04e89aba542ed7941bddfead39a4",
+    "mtime": 1797576305.619563,
+    "ast_hash": "687b368a6ef411f70c7690373bb3e2c1",
     "semantic_hash": ""
   },
   "docs/plans/rag/EVENT-RECORD-REVIEW-LOG.md": {

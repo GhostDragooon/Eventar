@@ -45,7 +45,7 @@
 - Pre-push: `test_public_repo.py` and a regex secret scan over the added lines of every pushed commit (see the report).
 
 ## Commits since the last push (`fed22e3a`)
-`8b8e78e8` submission fields · `8beae6e2` mapper and Hypothesis invariants · `e1278a27` event save audit · `c88ba0cd` submission in save RPCs · `1c953e3e` helper gate · `cf75b2a6` snapshot table · `1d790c06` snapshot service · `831b2c99` lineage audit read · `3ddd1263` post-publish details · `97545b3a` test fixtures. This handoff and the graph refresh follow.
+`8b8e78e8` submission fields · `8beae6e2` mapper and Hypothesis invariants · `e1278a27` event save audit · `c88ba0cd` submission in save RPCs · `1c953e3e` helper gate · `cf75b2a6` snapshot table · `1d790c06` snapshot service · `831b2c99` lineage audit read · `3ddd1263` post-publish details · `97545b3a` test fixtures. Then `1d96f219` (this handoff) and `31a8546f` (graph refresh), pushed 2026-12-18 as `origin/rag-build`; `d0cbcdef` (leak test, below) pushed after Ivan's go. The local tag `rag-closed-2026-12-18` is at `31a8546f`, not pushed.
 
 ## Known limits (one line each)
 1. A midnight-crossing agenda block is refused (HH:MM cannot express 24:00); the organiser splits the block.
@@ -76,5 +76,11 @@
 
 ## What the pilot needs from Ivan
 One single-day event, with its dossier: the event details (title, date and times, venue, organiser, agenda with speakers, contact, submitter, delivery mode, objectives, attachments answer) and the source documents. Single-day only: the wizard has no day selector (limit 2). Place the dossier under `services/rag_api/dossiers-private/<event>/` (git-ignored) and say which accrediting body. Claude runs it through the snapshot path and scores it against what you confirm.
+
+## Addendum: leak scan of the pushed graph output and handoff (2026-12-18)
+- Scanned every tracked `graphify-out/` file (2,412) and the handoff at `31a8546f` against the text of the 4 accreditor PDFs, the HKCP form and the Christmas and holdout dossiers.
+- Sample of 20 distinctive 8-word phrases (12 corpus, 4 Christmas, 4 holdout): **0 hits**. Full sweep of all 13,397 private 8-word sequences: **0 matches**. `FROZEN-CODE.txt` is excluded: it lists our own code paths and hashes, and its only matches were those path strings in `graphify-out/manifest.json`.
+- New test `test_no_tracked_graph_or_handoff_repeats_eight_words_of_a_private_source` in `services/rag_api/tests/test_public_repo.py` (`d0cbcdef`). It runs only where the private sources exist; CI skips it. Mutation: 12 corpus words planted in `GRAPH_REPORT.md` make it fail.
+- Open: `services/rag_api/tests/data/hkcp_test_dossier_source.txt` is tracked and passes the path rule. Ivan to confirm it is invented text.
 
 Closing: repo graph done (2026-12-18) · vault note done (/Users/ivan/Desktop/Eventar/20 — Roadmap/B9 RAG Close — Event Snapshots and Test Debt (2026-12-18).md) · vault graph done (2026-12-18)
