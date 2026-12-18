@@ -11,8 +11,7 @@ for rel, h in traced.items():
     if rel in private:
         if private[rel] != h: changed.append(rel)
     elif rel in tracked:
-        blob = subprocess.run(["git", "hash-object", rel], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-        # tracked file: compare content hash with HEAD's blob content
+        # tracked file: its content hash must equal HEAD's
         head = subprocess.run(["git", "show", f"HEAD:{rel}"], cwd=ROOT, capture_output=True).stdout
         if hashlib.sha256(head).hexdigest() != h: changed.append(rel)
     elif rel == f"scratch-demo/rag-store/{h}.pdf" and h in private.values():

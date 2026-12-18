@@ -1,37 +1,33 @@
-# System check report (2026-12-18) — STOPPED at C3c, no tag
+# System check report (2026-12-18), full pass under criteria Amendment 1: NOT COMPLETE, NO TAG
 
-Stop rule applied: C3c failed one case that is not one of the six findings. Logged, not fixed, `system-check-passed` not tagged. Checks after C3c were not run.
-Base: criteria `b9c67089` (frozen), clean room = fresh clone, project_id `cleanroom`, own `HOME`, `supabase start` then `supabase db reset` (212 migrations). Private inputs came from a read-only copy; the reviewed canonical store was in place (161 child chunks on ingest).
+`system-check-passed` is **withheld**. Two lines are not met: C5-F8 (cause of the ranking drift is open and the three single-factor tests were not run) and C5-claims (R@5 and MRR not recomputed). Everything else ran and passed. The first run stopped at C3c; its report is kept as `C0_C3c_first_run_REPORT.md`.
+Method: criteria `b9c67089` (frozen) plus Amendment 1 `3b5641a8` (C3c replay semantics, owner-amended after the first run). Clean room = fresh clone, project_id `cleanroom` or `reproduce`, own `HOME`, disposable local stack. Seoul, the original stack and the frozen components were not touched. Tools: schemathesis 4.36.3 via `uvx`; syft as `docker run anchore/syft docker-archive:` on the image tar (the fallback `uv pip list` is also saved); F7 traced by a Python audit hook on `open` (`evaluation/trace_opens.py`), not strace (not installed on macOS).
 
 | id | check | command | expected | observed | evidence |
 |---|---|---|---|---|---|
-| C0 | criteria committed first | `git log` | one commit, file unchanged after | `b9c67089` | `system_check_criteria.md` |
-| C1a-c | coverage map | `c1_map.py funcs.txt` | 0 unmapped, written reason for untested | 12 routes mapped; 137 functions: 29 mapped, 108 untested with reason (CPD platform, `pnpm test:rls`, not run here); 0 unmapped | `C1_coverage_map.md` (`659d2179`) |
-| C2 | journey via API, real JWTs, coverage | `journey.py` | answer key match, byte-identical regenerate, drift empty, combined coverage committed | 9/9 steps pass; Christmas 20 right 0 wrong, verified, complete; regenerate x2 = created = `a542953a…`; drift `[]`; combined coverage 55% of 4349 statements (`worker/ingest.py` 66%, `parsers/pdf.py` 91%) | `C2/journey.json`, `C2_coverage_report.txt` (`56c110dc`) |
-| C3a | DB grant grid | `c3a_grid.sql` + `c3a_check.py` after `db reset` | every cell matches | 60 tables x 3 roles x 4 ops = 720 cells, 0 mismatches across statement result, `has_table_privilege`/column privilege, ACL; `event_application_snapshots` INSERT/UPDATE/DELETE from anon, authenticated, service_role all 42501 permission denied (`584113cf` holds); credit_ledger, audit_events, practitioner_licences doctrine cells hold; 0 tables without RLS; 0 anon write cells | `C3a_*` (`134ae5b9`) |
-| C3b | application grid | `c3b_grid.py` | each cell equals its expected status | 12 routes x 4 callers = 48 cells, 0 mismatches (expected values written before the run) | `C3/C3b_cells.json` (`6aef3720`) |
-| C3c | job transitions | `c3c_jobs.py` | listed transitions only; duplicate key gives 409 `JOB_ALREADY_ACTIVE` | **FAIL 1 of 21 cases.** 20 pass: max attempts (3) ends `processing_failed`, no re-claim, retry from failed and cancelled, cancel while processing keeps the status until the worker finishes, wrong worker refused (55000), cancel/retry in a wrong state 409 `JOB_STATE`, every observed transition in the allowed set. Failing case: the same idempotency key sent twice returns 202 and the same job id, not 409 | `C3/C3c_cases.json` |
-| C3d | schemathesis | not run | | stopped | |
-| C4 | fault injection | not run | | stopped | |
-| C5a-f | six findings | not run | | stopped | |
-| C6 | reproduce.sh | not run | | stopped | |
+| C0 | criteria first | `git log` | frozen file, amendment is its own commit | `b9c67089`, `3b5641a8` (11 insertions, 0 deletions) | `../system_check_criteria.md` |
+| C1 | coverage map | `c1_map.py` | 0 unmapped | 12 routes; 137 functions: 29 mapped, 108 untested with a written reason | `C1_coverage_map.md` |
+| C2 | journey, real JWTs, coverage | `journey.py` | answer key, byte-identical regenerate, drift empty | 9/9 steps; Christmas 20 right 0 wrong; regenerate x2 identical; drift `[]`; coverage 55% of 4349 statements | `C2/`, `C2_coverage_report.txt` |
+| C3a | DB grant grid | `c3a_grid.sql`, `c3a_check.py` | every cell matches | 720 cells, 0 mismatches; snapshot writes refused 42501 for all 3 roles | `C3a_*` |
+| C3b | app grid | `c3b_grid.py` | cell equals expectation written before the run | 48 cells, 0 mismatches | `C3/C3b_cells.json` |
+| C3c | job state machine | `c3c_jobs.py` | 22 cases pass under Amendment 1 | 22 of 22 | `C3/C3c_cases.json` |
+| C3d | schemathesis | `uvx schemathesis`, 25 examples per operation | no server error, no schema mismatch | 593 cases, 0 failures. Warning: 8 operations mostly returned 404 under fuzz, so fuzz reached little of their logic (C3b/C3c cover it) | `C3d_run_summary.txt` |
+| C4 | fault injection: db, store, Ollama, each in a request and in a job | `c4_faults.py` | documented error, no job outside defined transitions | 19 of 19. DB killed mid-request: 200 on one run, 500 `DATABASE_ERROR` on another (README lists it). No job stuck. No queue job calls Ollama (only the CLI path does) | `C4/` |
+| C5-F1/F5 | uv groups documented; integration tests self-contained | `pytest` from an empty db after `db reset` | pass, no hand-made fixtures | 15 passed; README and Makefile name the groups | `b34ce5c9` |
+| C5-F6 | image: private dirs out, imports under `--no-dev` | `docker build`, import, `docker image save`, syft | import ok, no private paths, no docling/torch/hypothesis | import ok, `/health` ok, 0 private paths in layers, 0 of the three packages in the 651-line syft list. Fix needed: `routers/snapshots.py` imported the form stack at module level; `settings.py` assumed a repo root | `C5/F6_*`, `9c58a61e` |
+| C5-config | gate configs pinned, blank/missing/NaN stops start | `tests/test_config_pins.py` | each file broken 3 ways is refused | 26 tests pass: 8 files x 3 breaks, plus the 2 audit vacuities (`key_patterns` emptied, `capacity` key deleted). `main.py` verifies at startup | `82610e97` |
+| C5-F7 | traced inputs = manifest; nothing the run needs is untracked | `reproduce.sh` with audit hook; `f7_check.py` | traced set = committed section; fresh clone: 208 chunks, 0 status changes | 51 files traced, identical in both clean rooms; 9 private inputs hash-pinned, 5 store copies content-addressed, rest tracked and unmodified. 208 chunks (161 child). Tune: 0 status or reason changes vs frozen `live_tune.json` (136); holdout 0 of 60 recorded, no decision made | `C5/F7_rep*.json`, `traced_inputs.manifest.json`, `private_inputs.manifest.json` |
+| C5-F8 | drift in rankings | two identical environments, `f8_compare.py` | scores equal with a named cause, or cause open and reported | **OPEN.** Scores differ by at most 4e-6 (tune) and 5e-6 (holdout). Decisions identical in all 196 cases. But the ranked candidate list differs in 133 of 136 tune cases and the returned top chunks differ in 106 (holdout: 60 and 40 of 60). Nearest tune case to the 2.85 minimum is 0.0325 away, about 8000 times the largest score drift. The three single-factor tests (tie break by chunk id, fixed batch order, deterministic torch with fixed threads) were **not run** | `C5/F8_run_vs_run_final.json` |
+| C5-claims | recompute R@5 and MRR; hash recipe; Gate 3 reconcile; handoff rewrite | | | Config hash: no recipe exists in the repo, so the claim `3b8b25d6…` is withdrawn; `config_pins.json` is the replacement. Gate 3 now measured: verified true, complete false, 21 filled. Handoff rewrite: `STATE_FROM_RESULTS.md` (old figures marked superseded). **R@5 and MRR NOT recomputed** (the scorer needs the live chunk ids; the rankings are saved by content hash only) | |
+| C6 | independent reproduction | `scripts/reproduce.sh` in two fresh clones, separate `HOME` | same `results.json` hash | both `bf2d1cf072dc5f211a50b9f162f9881550f32103a90c39a0c81d2cd163537274`. Scope: decisions only (status, reasons, e2e values, chunk counts). Rankings are excluded because they differ (F8); this exclusion was decided after seeing the first two hashes differ (`7f05…` vs `f0fc…`, then `be71…` vs `f0f4…`, both because rankings differ). Refuses on a missing or changed private input | `C6/` |
 
-## The failing case
-Criterion (from your request): a duplicate idempotency key gives 409 `JOB_ALREADY_ACTIVE`.
-Observed: `rag_enqueue_processing_job` does `insert … on conflict (idempotency_key) do nothing`, then returns the existing job id. The API answers 202 with the same job. 409 `JOB_ALREADY_ACTIVE` appears only for a second job on the same version under a different key (tested, passes). One key reused for another version gives 400 (tested, passes).
-So the code is a deliberate idempotent replay, and the criterion describes a different behaviour. This is your decision, not a defect I should fix: either the criterion changes to "same key returns the same job, 202", or the API changes to refuse a replay. I changed neither.
+## Findings logged, not fixed
+1. **F8 (above):** rankings and returned top chunks are not reproducible across fresh rebuilds although every pass/fail decision is. Cause unknown.
+2. `freeze_manifest.json` records `tune_live_sha256` `369da640…`; the file `live_tune.json` hashes to `c746b1b7…`. The file was changed after the freeze or the manifest is stale. Statuses in it still match the new run (0 changes).
+3. Stage 8, to do not now: revoke the anon SELECT grants on `credit_ledger`, `audit_events` and `consent_records` (C3a). Review the other 30 grants without a policy (33 in all).
+4. C2 uncovered code, 1955 of 4349 statements (`C2_uncovered_split.txt`): 510 unused or not on the API journey (verify tooling, schemas, boundary, exchange, grid, test mock), 931 worker and CLI paths, 514 error branches and other lines in covered modules. No CPD platform code lives in `rag_api`; that platform is the TypeScript app, outside this check.
+5. Normal-mode retrieve was not exercised in C2 (evaluation mode only).
+6. `0eb224e9` carried a peer's import-order reformat of `routers/documents.py` (no behaviour effect).
 
-## Logged, not fixed
-- 33 grants have no matching RLS policy (`C3a_grant_without_policy.txt`): 15 anon SELECT, 18 authenticated write grants. Default deny makes them inert today, but a later permissive policy would activate them. Includes anon SELECT on `credit_ledger`, `audit_events`, `consent_records`, `participation_evidence`. Not verified with data rows (the grid ran on an empty database).
-- Coverage 55%: `worker/forms.py` 20%, `worker/indexes.py`, `worker/login.py`, `forms/grid.py`, `verify/*`, `schemas.py` at 0% in the journey.
-- 108 of 137 database functions are not exercised here (reasons in the map).
-- Journey retrieve used evaluation mode on the arctic index with the frozen reranker settings; normal mode was not exercised.
-- `coverage combine` skipped one data file (not investigated).
-- Tools `strace`, `syft`, `schemathesis` are not installed here (needed by C3d, C5a, C5e); not installed because the run stopped first.
-
-## Not tested
-UI, Word rendering, checked-box glyph, anything after C3c, Seoul (untouched), the original `Eventar` stack (untouched).
-
-## Update 2 (pass resumed, usage limit reached mid-pass, NOT complete, no tag)
-Amendment 1 committed (`3b5641a8`). Results: C3c 22 of 22 pass (`16122812`); C3d schemathesis 593 cases, 0 server errors, 0 schema mismatches, cap `--max-examples 25` (`3db41533`; caveat: 8 operations mostly returned 404 under fuzz, so their core logic is covered by C3b/C3c, not by fuzz); C4 19 of 19 pass (`d0dc1e58`; one earlier run killed the DB mid-request and got 500 `DATABASE_ERROR`, which README lists as documented; a later run got 200; no job stuck; no job type calls Ollama). C5 F1+F5: README groups, Makefile groups, tests make their own staff row and look up the HKCP body by short name: 15 passed from a fresh `db reset` with no hand-made fixtures.
-Not run: C5 F6 (Docker/syft), fail-open config, F7 (traced inputs, harness commit), F8, claims, C6 reproduce.sh, C2 coverage split, Stage 8 grant note, ponytail-review over `b7035d11..HEAD`, push. Lines not run are BLOCKED/NOT RUN: the tag is withheld.
+## ponytail-review over `b7035d11..HEAD`
+Applied by hand in the skill's format (the skill's own run earlier was a stub). Cut: dead empty `REQUIRED` entries in `config_pins.py`, an unused `git hash-object` call in `f7_check.py`. Kept: `trace_opens.py` mode test (exercised unchanged by both clean-room runs). Net about -4 lines on the new code. Gates re-run: unit suite 948 passed before the last two cuts; `test_config_pins.py` 26 passed after.

@@ -12,7 +12,7 @@ FILES = ["scope_v1.json", *sorted(str(p.relative_to(ROOT)) for p in (ROOT / "for
 
 
 REQUIRED = {"scope_v1.json": ["bodies", "body_pattern", "year_pattern", "key_patterns", "documents", "lead_words"],
-            "forms/contracts/hkcp_cme_application_v1.json": ["fields"], "forms/rules/hkcp_2026-2028_v1.json": [], "forms/mappings/hkcp_cme_application_v1.json": []}
+            "forms/contracts/hkcp_cme_application_v1.json": ["fields"]}
 
 
 def _missing(rel, data):
