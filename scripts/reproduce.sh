@@ -17,7 +17,7 @@ for rel, h in man.items():
 if bad: sys.exit("private inputs refused:\n  " + "\n  ".join(bad))
 print("private inputs ok:", len(man), "files")
 PY
-rsync -a "$EVENTAR_PRIVATE_INPUTS"/ "$ROOT"/ && chmod -R u+w "$ROOT/scratch-demo" "$SVC/forms-private" "$SVC/dossiers-private" "$SVC/evaluation/cases-private" 2>/dev/null || true
+rsync -rt --chmod=Du+rwx,Fu+rw "$EVENTAR_PRIVATE_INPUTS"/ "$ROOT"/  # writable copies: the source stays read-only
 # 2. disposable stack: project id and ports must be free
 sed -i.bak 's/^project_id = .*/project_id = "reproduce"/' supabase/config.toml; rm -f supabase/config.toml.bak
 ! lsof -nP -iTCP:54321 -sTCP:LISTEN >/dev/null 2>&1 || { echo "refusing: something already listens on 54321 (stop the other stack first)"; exit 2; }
