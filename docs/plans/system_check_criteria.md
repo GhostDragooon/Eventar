@@ -47,3 +47,9 @@ Added after the first C3c run. No line above this heading is edited or removed. 
 - Tools (clean room only, not in `pyproject.toml` or `uv.lock`): schemathesis via `uvx`; syft as a container (fallback `docker run <image> uv pip list`, the report says which); F7 tracing with a Python audit hook on file opens.
 - A check whose tool cannot run is `BLOCKED (tool missing)`; the pass continues and the tag is withheld.
 - Pass-wide change: a failing or blocked check does not stop the pass; every check runs so the report is complete. Any failing or blocked line withholds the tag.
+
+## Amendment 2 (2026-12-19, conditional)
+Owner amendment, set before the T1+T2 run. No line above this heading is edited or removed. Applies to C6 and C5-F8 only.
+- C6 and F8 pass if rankings are identical across clean rooms after treating chunks with identical text from the same document and page as one entry. Any difference involving chunks from different documents or pages fails.
+- Reason: identical text from the same source is the same evidence.
+- Conditional: if rankings are fully identical, the amendment is not used.
