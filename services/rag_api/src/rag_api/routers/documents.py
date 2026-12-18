@@ -11,11 +11,15 @@ from fastapi import APIRouter, Body, Depends, Header, Response
 from pydantic import BaseModel, field_validator
 
 from rag_api import store
-from rag_api.postgrest import PgError, send
 from rag_api.api import MAX_BODY_BYTES, ApiError, Caller, current_caller
+from rag_api.postgrest import PgError, send
 from rag_api.privileged.client import privileged_client
 from rag_api.user_scoped.client import user_client
-from rag_api.versions import CHUNK_VERSION, DOCX_PARSER_POLICY_VERSION, PARSER_POLICY_VERSION
+from rag_api.versions import (
+    CHUNK_VERSION,
+    DOCX_PARSER_POLICY_VERSION,
+    PARSER_POLICY_VERSION,
+)
 
 router = APIRouter()
 log = logging.getLogger("rag_api")

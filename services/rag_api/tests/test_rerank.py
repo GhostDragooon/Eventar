@@ -32,7 +32,7 @@ def test_reorder_sorts_the_head_by_score_keeps_ties_and_leaves_the_tail():
     assert out[0]["rank"] > out[1]["rank"] > out[2]["rank"] > 0.03 and out[3]["rank"] == 0.03
 
 
-@pytest.mark.parametrize("top, minimum, fails", [(5.0, 6.0, True), (6.0, 6.0, False), (-9.0, None, False), (None, 6.0, False)])
+@pytest.mark.parametrize("top, minimum, fails", [(5.0, 6.0, True), (6.0, 6.0, False), (-9.0, None, False), (None, 6.0, False), (float("nan"), 6.0, True)])
 def test_confidence_needs_the_calibrated_minimum_only_when_one_is_set(top, minimum, fails):
     if fails:
         with pytest.raises(gate.GateFail, match="LOW_CONFIDENCE"):

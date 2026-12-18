@@ -1,5 +1,6 @@
 """Environment, read once at import. Never reads .env.local."""
 
+import math
 import os
 from pathlib import Path
 from urllib.parse import urlparse
@@ -34,6 +35,8 @@ elif _url.hostname != "127.0.0.1":
 # logit; unset = no threshold. Both are read once at import, like every setting here.
 RAG_RERANKER = os.environ.get("RAG_RERANKER", "")
 RAG_RERANK_MIN_SCORE = float(os.environ["RAG_RERANK_MIN_SCORE"]) if os.environ.get("RAG_RERANK_MIN_SCORE") else None
+if RAG_RERANK_MIN_SCORE is not None and not math.isfinite(RAG_RERANK_MIN_SCORE):  # nan compares False with everything: the gate would never abstain
+    raise RuntimeError("RAG_RERANK_MIN_SCORE must be a finite number.")
 if RAG_RERANKER and RAG_RERANK_MIN_SCORE is None:
     raise RuntimeError("RAG_RERANKER is set but RAG_RERANK_MIN_SCORE is not. A reranker never runs without a confidence minimum.")
 

@@ -56,3 +56,9 @@ def test_reranker_without_a_minimum_refuses_to_start(load):
     with pytest.raises(RuntimeError, match="RAG_RERANKER is set but RAG_RERANK_MIN_SCORE is not"):
         load(**{**GOOD, "RAG_RERANKER": "minilm"})
     assert load(**{**GOOD, "RAG_RERANKER": "minilm", "RAG_RERANK_MIN_SCORE": "2.85"}).RAG_RERANK_MIN_SCORE == 2.85
+
+
+@pytest.mark.parametrize("bad", ["nan", "inf", "-inf"])
+def test_a_non_finite_reranker_minimum_refuses_to_start(load, bad):
+    with pytest.raises(RuntimeError, match="RAG_RERANK_MIN_SCORE must be a finite number"):
+        load(**{**GOOD, "RAG_RERANKER": "minilm", "RAG_RERANK_MIN_SCORE": bad})
