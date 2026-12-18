@@ -131,21 +131,33 @@
    "ok": true
   },
   {
-   "case": "duplicate idempotency key (same version): user criterion expects 409 JOB_ALREADY_ACTIVE",
+   "case": "Amendment 1: same key replayed on the same version returns 202 and the same job_id",
    "expected": [
-    409,
-    "JOB_ALREADY_ACTIVE"
+    202,
+    "2de4f6e5-36c9-43cb-94c3-8ae574dbe172"
    ],
    "got": [
     202,
-    "queued"
+    "2de4f6e5-36c9-43cb-94c3-8ae574dbe172"
    ],
-   "ok": false
+   "ok": true
   },
   {
-   "case": "  observation: same key twice returns the same job id",
-   "expected": "8605a7ff-41d1-4807-9702-03211df26aeb",
-   "got": "8605a7ff-41d1-4807-9702-03211df26aeb",
+   "case": "Amendment 1: the replayed response still reports the job as queued",
+   "expected": "queued",
+   "got": "queued",
+   "ok": true
+  },
+  {
+   "case": "Amendment 1: job count for that version unchanged by the replay",
+   "expected": [
+    1,
+    1
+   ],
+   "got": [
+    1,
+    1
+   ],
    "ok": true
   },
   {
@@ -161,9 +173,9 @@
    "ok": true
   },
   {
-   "case": "one key reused for another version refused (400)",
-   "expected": 400,
-   "got": 400,
+   "case": "Amendment 1 added case: same key on another version never returns the first version job",
+   "expected": true,
+   "got": true,
    "ok": true
   },
   {

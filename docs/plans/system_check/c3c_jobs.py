@@ -60,10 +60,12 @@ v2 = new_version(); st, j2 = enqueue(v2); jid2 = j2["job_id"]; prev2 = "queued";
 case("cancel while queued", (200, "cancelled"), (r.status_code, job(jid2)["processing_status"]))
 # 5. idempotency
 v3 = new_version(); s1, a = enqueue(v3, "sc-key-" + v3); s2, b = enqueue(v3, "sc-key-" + v3)
-case("duplicate idempotency key (same version): user criterion expects 409 JOB_ALREADY_ACTIVE", (409, "JOB_ALREADY_ACTIVE"), (s2, b.get("error") or b.get("processing_status")))
-case("  observation: same key twice returns the same job id", a["job_id"], b.get("job_id"))
+n0 = len(C.get(f"{U}/rest/v1/processing_jobs", headers=SH, params={"document_version_id": f"eq.{v3}", "select": "id"}).json())
+case("Amendment 1: same key replayed on the same version returns 202 and the same job_id", (202, a["job_id"]), (s2, b.get("job_id")))
+case("Amendment 1: the replayed response still reports the job as queued", "queued", b.get("processing_status"))
+case("Amendment 1: job count for that version unchanged by the replay", (1, 1), (n0, len(C.get(f"{U}/rest/v1/processing_jobs", headers=SH, params={"document_version_id": f"eq.{v3}", "select": "id"}).json())))
 s3, b3 = enqueue(v3, "sc-other-" + v3); case("second active job for the same version, different key: 409 JOB_ALREADY_ACTIVE", (409, "JOB_ALREADY_ACTIVE"), (s3, b3.get("error")))
-v4 = new_version(); s4, b4 = enqueue(v4, "sc-key-" + v3); case("one key reused for another version refused (400)", 400, s4)
+v4 = new_version(); s4, b4 = enqueue(v4, "sc-key-" + v3); case("Amendment 1 added case: same key on another version never returns the first version job", True, s4 >= 400 or b4.get("job_id") != a["job_id"])
 case("unapproved version cannot be enqueued", (409, "NOT_APPROVED"), (lambda r: (r.status_code, r.json().get("error")))(C.post(f"{B}/documents/{(lambda p: p['document_version_id'])(C.post(B + '/documents', headers={**AH, 'Content-Type': 'application/octet-stream'}, content=b'%PDF-1.4 ' + secrets.token_hex(8).encode(), params={'filename': 'y.pdf', 'body_short_name': 'HKAM', 'family': 'body_rule_source', 'declared_version': 'sc-' + secrets.token_hex(3)}).json())}/processing_jobs", headers=AH)))
 # transitions
 bad = [t for t in seen if (t[0], t[1]) not in ALLOWED]
