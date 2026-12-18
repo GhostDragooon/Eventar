@@ -1,0 +1,290 @@
+[
+ {
+  "route": "GET /health",
+  "caller": "none",
+  "expected": 200,
+  "got": 200
+ },
+ {
+  "route": "GET /health",
+  "caller": "plain",
+  "expected": 200,
+  "got": 200
+ },
+ {
+  "route": "GET /health",
+  "caller": "admin",
+  "expected": 200,
+  "got": 200
+ },
+ {
+  "route": "GET /health",
+  "caller": "staff",
+  "expected": 200,
+  "got": 200
+ },
+ {
+  "route": "GET /whoami",
+  "caller": "none",
+  "expected": 401,
+  "got": 401
+ },
+ {
+  "route": "GET /whoami",
+  "caller": "plain",
+  "expected": 403,
+  "got": 403
+ },
+ {
+  "route": "GET /whoami",
+  "caller": "admin",
+  "expected": 200,
+  "got": 200
+ },
+ {
+  "route": "GET /whoami",
+  "caller": "staff",
+  "expected": 200,
+  "got": 200
+ },
+ {
+  "route": "POST /documents",
+  "caller": "none",
+  "expected": 401,
+  "got": 401
+ },
+ {
+  "route": "POST /documents",
+  "caller": "plain",
+  "expected": 403,
+  "got": 403
+ },
+ {
+  "route": "POST /documents",
+  "caller": "admin",
+  "expected": 403,
+  "got": 403
+ },
+ {
+  "route": "POST /documents",
+  "caller": "staff",
+  "expected": 201,
+  "got": 201
+ },
+ {
+  "route": "POST /document_versions/{v}/approve",
+  "caller": "none",
+  "expected": 401,
+  "got": 401
+ },
+ {
+  "route": "POST /document_versions/{v}/approve",
+  "caller": "plain",
+  "expected": 403,
+  "got": 403
+ },
+ {
+  "route": "POST /document_versions/{v}/approve",
+  "caller": "admin",
+  "expected": 403,
+  "got": 403
+ },
+ {
+  "route": "POST /document_versions/{v}/approve",
+  "caller": "staff",
+  "expected": 200,
+  "got": 200
+ },
+ {
+  "route": "POST /documents/{v}/processing_jobs",
+  "caller": "none",
+  "expected": 401,
+  "got": 401
+ },
+ {
+  "route": "POST /documents/{v}/processing_jobs",
+  "caller": "plain",
+  "expected": 403,
+  "got": 403
+ },
+ {
+  "route": "POST /documents/{v}/processing_jobs",
+  "caller": "admin",
+  "expected": 403,
+  "got": 403
+ },
+ {
+  "route": "POST /documents/{v}/processing_jobs",
+  "caller": "staff",
+  "expected": 202,
+  "got": 202
+ },
+ {
+  "route": "GET /processing_jobs/{j}",
+  "caller": "none",
+  "expected": 401,
+  "got": 401
+ },
+ {
+  "route": "GET /processing_jobs/{j}",
+  "caller": "plain",
+  "expected": 403,
+  "got": 403
+ },
+ {
+  "route": "GET /processing_jobs/{j}",
+  "caller": "admin",
+  "expected": 404,
+  "got": 404
+ },
+ {
+  "route": "GET /processing_jobs/{j}",
+  "caller": "staff",
+  "expected": 200,
+  "got": 200
+ },
+ {
+  "route": "POST /processing_jobs/{j}/retry",
+  "caller": "none",
+  "expected": 401,
+  "got": 401
+ },
+ {
+  "route": "POST /processing_jobs/{j}/retry",
+  "caller": "plain",
+  "expected": 403,
+  "got": 403
+ },
+ {
+  "route": "POST /processing_jobs/{j}/retry",
+  "caller": "admin",
+  "expected": 403,
+  "got": 403
+ },
+ {
+  "route": "POST /processing_jobs/{j}/retry",
+  "caller": "staff",
+  "expected": 409,
+  "got": 409
+ },
+ {
+  "route": "POST /processing_jobs/{j}/cancel",
+  "caller": "none",
+  "expected": 401,
+  "got": 401
+ },
+ {
+  "route": "POST /processing_jobs/{j}/cancel",
+  "caller": "plain",
+  "expected": 403,
+  "got": 403
+ },
+ {
+  "route": "POST /processing_jobs/{j}/cancel",
+  "caller": "admin",
+  "expected": 403,
+  "got": 403
+ },
+ {
+  "route": "POST /processing_jobs/{j}/cancel",
+  "caller": "staff",
+  "expected": 200,
+  "got": 200
+ },
+ {
+  "route": "POST /retrieve",
+  "caller": "none",
+  "expected": 401,
+  "got": 401
+ },
+ {
+  "route": "POST /retrieve",
+  "caller": "plain",
+  "expected": 403,
+  "got": 403
+ },
+ {
+  "route": "POST /retrieve",
+  "caller": "admin",
+  "expected": 403,
+  "got": 403
+ },
+ {
+  "route": "POST /retrieve",
+  "caller": "staff",
+  "expected": 200,
+  "got": 200
+ },
+ {
+  "route": "POST /events/{e}/application-snapshots",
+  "caller": "none",
+  "expected": 401,
+  "got": 401
+ },
+ {
+  "route": "POST /events/{e}/application-snapshots",
+  "caller": "plain",
+  "expected": 403,
+  "got": 403
+ },
+ {
+  "route": "POST /events/{e}/application-snapshots",
+  "caller": "admin",
+  "expected": 200,
+  "got": 200
+ },
+ {
+  "route": "POST /events/{e}/application-snapshots",
+  "caller": "staff",
+  "expected": 200,
+  "got": 200
+ },
+ {
+  "route": "GET /application-snapshots/{s}/docx",
+  "caller": "none",
+  "expected": 401,
+  "got": 401
+ },
+ {
+  "route": "GET /application-snapshots/{s}/docx",
+  "caller": "plain",
+  "expected": 403,
+  "got": 403
+ },
+ {
+  "route": "GET /application-snapshots/{s}/docx",
+  "caller": "admin",
+  "expected": 200,
+  "got": 200
+ },
+ {
+  "route": "GET /application-snapshots/{s}/docx",
+  "caller": "staff",
+  "expected": 200,
+  "got": 200
+ },
+ {
+  "route": "GET /application-snapshots/{s}/drift",
+  "caller": "none",
+  "expected": 401,
+  "got": 401
+ },
+ {
+  "route": "GET /application-snapshots/{s}/drift",
+  "caller": "plain",
+  "expected": 403,
+  "got": 403
+ },
+ {
+  "route": "GET /application-snapshots/{s}/drift",
+  "caller": "admin",
+  "expected": 200,
+  "got": 200
+ },
+ {
+  "route": "GET /application-snapshots/{s}/drift",
+  "caller": "staff",
+  "expected": 200,
+  "got": 200
+ }
+]
