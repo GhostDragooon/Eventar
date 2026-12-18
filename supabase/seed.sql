@@ -42,6 +42,10 @@ grant  delete                  on public.practitioner_licences to service_role;
 --                            are the only writers; service_role keeps DELETE for erasure and teardown)
 revoke insert, update, delete on public.consent_records       from anon, authenticated, service_role;
 grant  delete                  on public.consent_records       to service_role;
+--   event_application_snapshots — 20261218040000_event_application_snapshots.sql (create_event_application_snapshot,
+--                            service_role execute only, is the sole writer; the table is SELECT only for authenticated and service_role)
+revoke all    on public.event_application_snapshots from anon, authenticated, service_role;
+grant  select on public.event_application_snapshots to authenticated, service_role;
 revoke delete                  on public.professional_profiles from anon, authenticated, service_role;
 grant  delete                  on public.professional_profiles to service_role;
 -- data_subject_requests: transition_dsr (audited) is the only way an app role changes a request.
