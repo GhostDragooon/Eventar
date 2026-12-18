@@ -78,6 +78,15 @@ def main(split: str, out: Path, trace: str | None):
                 rk = d.get("reranked_ranks", {})
                 results[c["case_id"]] = {"status": d["status"], "reasons": d["gate_reason_codes"], "ranking": sorted(rk, key=lambda k: (rk[k], k))}
                 scores[c["case_id"]] = {"scores": d.get("reranker_scores", {}), "top": [x.get("chunk_id") for x in d["results"]], "ms": round(ms), "versions": d["pipeline_versions"]}
+        # chunk ids are random per database: name a chunk by its content hash and ordinal, which a rebuild reproduces
+        rows = subprocess.run(PSQL + ["-F", "|", "-c", "select id, encode(content_sha256,'hex') || ':' || ordinal from chunks"], capture_output=True, text=True, check=True, env={**os.environ, "PGPASSWORD": "postgres"}).stdout.split()
+        name = dict(r.split("|") for r in rows)
+        for v in results.values():
+            if "ranking" in v:
+                v["ranking"] = [name[k] for k in v["ranking"]]
+        for v in scores.values():
+            v["scores"] = {name[k]: x for k, x in v["scores"].items()}
+            v["top"] = [name.get(k, k) for k in v["top"]]
         (out / f"{split}_results.json").write_text(json.dumps(results, sort_keys=True, indent=1))
         (out / f"{split}_scores.json").write_text(json.dumps(scores, sort_keys=True))
         print(split, len(results), "cases,", sum("error" in v for v in results.values()), "errors")
