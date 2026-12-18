@@ -40,9 +40,9 @@ kill "$API"; wait "$API" 2>/dev/null || true; API=
 for s in ${SPLITS:-tune holdout}; do "${RUN[@]}" "${TRACE[@]}" evaluation.live_check "$s" "$OUT" --trace "$TR" >"$OUT/$s.log" 2>&1; done
 "${RUN[@]}" "${TRACE[@]}" rag_api.forms.e2e --rules src/rag_api/forms/rules/hkcp_2026-2028_v1.json --source tests/data/hkcp_test_dossier_source.txt --out "$OUT/e2e" >"$OUT/e2e.log" 2>&1 || true
 # 4. results.json (deterministic) and run_log.json (not hashed)
-python3 - "$OUT" "$T0" "$ROOT" <<'PY'
+python3 - "$OUT" "$T0" "$ROOT" "$("${RUN[@]}" python -c 'import sys; print(sys.executable)')" <<'PY'
 import json, sys, time, pathlib, hashlib
-out, t0, root = pathlib.Path(sys.argv[1]), int(sys.argv[2]), pathlib.Path(sys.argv[3])
+out, t0, root, py = pathlib.Path(sys.argv[1]), int(sys.argv[2]), pathlib.Path(sys.argv[3]), sys.argv[4]  # py: the uv environment, the metrics script needs a current Python
 rep = json.loads((out / "e2e" / "report.json").read_text())
 dec = lambda d: {c: {"status": v.get("status"), "reasons": v.get("reasons"), "error": v.get("error")} for c, v in d.items()}
 tune = json.loads((out / "tune_results.json").read_text()); hold = json.loads((out / "holdout_results.json").read_text()) if (out / "holdout_results.json").exists() else {}  # SPLITS=tune leaves the holdout sealed
@@ -53,7 +53,7 @@ res = {"tune": dec(tune), "holdout": dec(hold),
 rk = {"tune": {c: v.get("ranking") for c, v in tune.items()}, "holdout": {c: v.get("ranking") for c, v in hold.items()}}
 (out / "rankings.json").write_text(json.dumps(rk, sort_keys=True))
 res["rankings"] = rk
-res["tune_metrics"] = json.loads(__import__("subprocess").run(["python3", str(root / "docs/plans/system_check/r5_mrr.py"), str(out / "rankings.json")], capture_output=True, text=True, check=True, env={"PATH": "/opt/homebrew/opt/libpq/bin:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin"}).stdout)
+res["tune_metrics"] = json.loads(__import__("subprocess").run([py, str(root / "docs/plans/system_check/r5_mrr.py"), str(out / "rankings.json")], capture_output=True, text=True, check=True, env={"PATH": "/opt/homebrew/opt/libpq/bin:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin"}).stdout)
 (out / "results.json").write_text(json.dumps(res, sort_keys=True, indent=1))
 traced = {}
 for line in (out / "trace.jsonl").read_text().splitlines(): traced.update(json.loads(line))
