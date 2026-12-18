@@ -1,0 +1,240 @@
+{
+ "cases": [
+  {
+   "case": "enqueue returns 202 queued",
+   "expected": [
+    202,
+    "queued"
+   ],
+   "got": [
+    202,
+    "queued"
+   ],
+   "ok": true
+  },
+  {
+   "case": "max attempts (3): last retriable failure ends processing_failed",
+   "expected": "processing_failed",
+   "got": "processing_failed",
+   "ok": true
+  },
+  {
+   "case": "max attempts: attempt_count equals maximum_attempts",
+   "expected": 3,
+   "got": 3,
+   "ok": true
+  },
+  {
+   "case": "max attempts: a failed job cannot be claimed",
+   "expected": null,
+   "got": null,
+   "ok": true
+  },
+  {
+   "case": "fail on an already failed job refused (SQLSTATE 55000)",
+   "expected": "55000",
+   "got": "55000",
+   "ok": true
+  },
+  {
+   "case": "retry from processing_failed via API",
+   "expected": [
+    200,
+    "queued",
+    6
+   ],
+   "got": [
+    200,
+    "queued",
+    6
+   ],
+   "ok": true
+  },
+  {
+   "case": "retry on a queued job refused",
+   "expected": [
+    409,
+    "JOB_STATE"
+   ],
+   "got": [
+    409,
+    "JOB_STATE"
+   ],
+   "ok": true
+  },
+  {
+   "case": "cancel while processing: accepted, status unchanged, flag set",
+   "expected": [
+    200,
+    "parsing",
+    true
+   ],
+   "got": [
+    200,
+    "parsing",
+    true
+   ],
+   "ok": true
+  },
+  {
+   "case": "finish by a different worker refused (SQLSTATE 55000)",
+   "expected": "55000",
+   "got": "55000",
+   "ok": true
+  },
+  {
+   "case": "worker finishes the cancelled job",
+   "expected": "cancelled",
+   "got": "cancelled",
+   "ok": true
+  },
+  {
+   "case": "cancel on a cancelled job refused",
+   "expected": [
+    409,
+    "JOB_STATE"
+   ],
+   "got": [
+    409,
+    "JOB_STATE"
+   ],
+   "ok": true
+  },
+  {
+   "case": "a cancelled job cannot be claimed",
+   "expected": null,
+   "got": null,
+   "ok": true
+  },
+  {
+   "case": "retry from cancelled via API",
+   "expected": [
+    200,
+    "queued"
+   ],
+   "got": [
+    200,
+    "queued"
+   ],
+   "ok": true
+  },
+  {
+   "case": "cancel while queued",
+   "expected": [
+    200,
+    "cancelled"
+   ],
+   "got": [
+    200,
+    "cancelled"
+   ],
+   "ok": true
+  },
+  {
+   "case": "duplicate idempotency key (same version): user criterion expects 409 JOB_ALREADY_ACTIVE",
+   "expected": [
+    409,
+    "JOB_ALREADY_ACTIVE"
+   ],
+   "got": [
+    202,
+    "queued"
+   ],
+   "ok": false
+  },
+  {
+   "case": "  observation: same key twice returns the same job id",
+   "expected": "8605a7ff-41d1-4807-9702-03211df26aeb",
+   "got": "8605a7ff-41d1-4807-9702-03211df26aeb",
+   "ok": true
+  },
+  {
+   "case": "second active job for the same version, different key: 409 JOB_ALREADY_ACTIVE",
+   "expected": [
+    409,
+    "JOB_ALREADY_ACTIVE"
+   ],
+   "got": [
+    409,
+    "JOB_ALREADY_ACTIVE"
+   ],
+   "ok": true
+  },
+  {
+   "case": "one key reused for another version refused (400)",
+   "expected": 400,
+   "got": 400,
+   "ok": true
+  },
+  {
+   "case": "unapproved version cannot be enqueued",
+   "expected": [
+    409,
+    "NOT_APPROVED"
+   ],
+   "got": [
+    409,
+    "NOT_APPROVED"
+   ],
+   "ok": true
+  },
+  {
+   "case": "every observed transition is in the allowed set",
+   "expected": [],
+   "got": [],
+   "ok": true
+  },
+  {
+   "case": "transitions observed (count)",
+   "expected": true,
+   "got": true,
+   "ok": true
+  }
+ ],
+ "transitions": [
+  [
+   "queued",
+   "parsing"
+  ],
+  [
+   "parsing",
+   "queued"
+  ],
+  [
+   "queued",
+   "parsing"
+  ],
+  [
+   "parsing",
+   "queued"
+  ],
+  [
+   "queued",
+   "parsing"
+  ],
+  [
+   "parsing",
+   "processing_failed"
+  ],
+  [
+   "processing_failed",
+   "queued"
+  ],
+  [
+   "queued",
+   "parsing"
+  ],
+  [
+   "parsing",
+   "cancelled"
+  ],
+  [
+   "cancelled",
+   "queued"
+  ],
+  [
+   "queued",
+   "cancelled"
+  ]
+ ]
+}
