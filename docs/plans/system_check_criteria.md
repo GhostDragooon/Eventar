@@ -36,3 +36,14 @@ Schemathesis example cap: `--max-examples 25` per operation.
 - Only the six findings of C5 may be fixed (F7, fail-open config, F8, F1+F5, F6, claims). Any other failing check is logged, left unfixed, no tag, stop with the report.
 - A failed fix from the six stops at its stated criterion; no tag.
 - Stage only explicit paths. `git diff --cached --stat` before every commit.
+
+## Amendment 1 (2026-12-18)
+Added after the first C3c run. No line above this heading is edited or removed. Owner amendment; the code was not changed.
+- Original C3c line: "duplicate idempotency key gives 409 `JOB_ALREADY_ACTIVE`". Superseded by the three lines below.
+- Same key replayed on the same version: 202, the same `job_id`, and the job count for that version unchanged.
+- A different key while a job is active on that version: 409 `JOB_ALREADY_ACTIVE`.
+- Added case: the same custom key on a different `document_version_id` must never return the first version's job. Expected: a new job for the second version, or a refusal.
+- Reason: the original criterion contradicted standard idempotency semantics. C3c now has 22 cases (the original 21 under this amendment, plus the added case).
+- Tools (clean room only, not in `pyproject.toml` or `uv.lock`): schemathesis via `uvx`; syft as a container (fallback `docker run <image> uv pip list`, the report says which); F7 tracing with a Python audit hook on file opens.
+- A check whose tool cannot run is `BLOCKED (tool missing)`; the pass continues and the tag is withheld.
+- Pass-wide change: a failing or blocked check does not stop the pass; every check runs so the report is complete. Any failing or blocked line withholds the tag.
