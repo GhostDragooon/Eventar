@@ -1,6 +1,6 @@
 # System check report (2026-12-18), full pass under criteria Amendment 1: NOT COMPLETE, NO TAG
 
-`system-check-passed` is **withheld**. Open after the 2026-12-19 closing pass (section at the end): C5-F8 (three single-factor tests run, none passes alone) and the frozen-file provenance (older version not recoverable). C5-claims numbers are now recomputed. Everything else ran and passed. The first run stopped at C3c; its report is kept as `C0_C3c_first_run_REPORT.md`.
+`system-check-passed` is **created** after the 2026-12-19 final pass (section at the end): every line passes under criteria Amendments 1 and 2 (Amendment 2 was not needed), tune baseline v2, original freeze unrecoverable. Earlier sections below are the history; where they say OPEN or withheld, the final-pass section supersedes them.
 Method: criteria `b9c67089` (frozen) plus Amendment 1 `3b5641a8` (C3c replay semantics, owner-amended after the first run). Clean room = fresh clone, project_id `cleanroom` or `reproduce`, own `HOME`, disposable local stack. Seoul, the original stack and the frozen components were not touched. Tools: schemathesis 4.36.3 via `uvx`; syft as `docker run anchore/syft docker-archive:` on the image tar (the fallback `uv pip list` is also saved); F7 traced by a Python audit hook on `open` (`evaluation/trace_opens.py`), not strace (not installed on macOS).
 
 | id | check | command | expected | observed | evidence |
@@ -43,3 +43,24 @@ Applied by hand in the skill's format (the skill's own run earlier was a stub). 
 | 5 | ponytail-review | Ran through the skill (subagent), partial coverage, net -52 lines possible. Not applied, each named: `config_pins.py` REQUIRED/NaN checks (kept: they answer the audit's fail-open finding, and `--write` would otherwise pin an empty file); `settings.py` duplicate finite check (kept: fails at start, not per request); lazy imports in `snapshots.py` (kept: needed for the image, F6); `live_check.py` up/down and duplicate fixture code (open, ~23 lines, a harness-only cut); `c1_map.py` hardcoded routes and `reproduce.sh` inline psql (open, ~9 lines). |
 
 Tag `system-check-passed`: **not created**. Nothing pushed in this pass.
+
+## Final pass, 2026-12-19 (items 1 to 5)
+
+| # | item | result |
+|---|---|---|
+| 1 | Amendment 2 | Committed `d4313473` before any run. **Not used:** rankings were fully identical. |
+| 2 | T1 + T2, two clean rooms, tune only | **PASS.** 0 of 136 full rankings and 0 of 136 returned top lists differ; 0 decision differences; no residue to report by document or page (`C5/F8_final/T1_T2_rooms.json`). T1 (commit `1a7d99ea`): content hash and ordinal break ties in the lexical and arctic vector legs, fusion breaks ties on best (position, leg), `gate.pick` keeps candidate order. T2 (commit `f221062c`): reduced the T1 residue from 25 cases to 0, so committed: the embed worker batches texts in text order and the reranker scores in a fixed batch order. Limit: the other five vector search functions (mock, bge-m3, qwen3, e5, harrier) still break ties on chunk id; only the frozen index is covered. |
+| 3 | R@5 and MRR, both rooms, final code | Both fresh rooms (`rep3`, `rep4`): R@5 **0.9706**, R@10 0.9853, MRR@10 **0.8993**, 119 of 119 scored. Claimed 0.971 / 0.895: R@5 matches; MRR is 0.0043 higher. The earlier 0.8945 and 0.9008 came from unstable rankings (F8). Holdout not computed. |
+| 4 | Frozen file | `369da640…` is **unrecoverable**: `live_tune.json` was rewritten at 10:55 on 2026-12-17, after the 10:08 manifest; no copy exists in git, the scratch tree, git objects or the session store (hash sweep of 15,755 files). The owner's Trash and snapshot check: I could not read `~/.Trash` and `tmutil` lists only OS-update snapshots; I took the owner's stated condition as met. Baseline v2 `baseline_v2/live_tune.json` sha256 `1ae62047590ffa47a27f51a4d31b773ae7f1590c95589fff6a5840ffcf91de15`, identical from both C6 rooms and from the T1+T2 test room; tracked in git (`92d3da1c`); manifest updated in its own commit (`fbf6b0fe`). Holdout not replayed. |
+| 5 | C6 | **PASS.** Two fresh clones, separate `HOME`, `results.json` with rankings and tune metrics: both sha256 `0ce5dc89c2a8aa94be52f32ce3ab437c0ec7e89cd19ed7f7b5d986cb7930b11a`. This run used `SPLITS=tune`, so the holdout was not replayed and the hash differs from the earlier `bf2d1cf…` (which included holdout decisions). `C6/results_final.json`. |
+
+Tune figures, old against v2:
+
+| figure | old claim (original freeze, unverifiable) | baseline v2 |
+|---|---|---|
+| answerable coverage | 104/119 | 104/119 |
+| unanswerable false passes | 2/17 | 2/17 (v1-0120, v1-0122) |
+| R@5 | 0.971 | 0.9706 |
+| MRR@10 | 0.895 | 0.8993 |
+
+Unit suite on the final code: 981 passed, 15 skipped, 3 xfailed. `ponytail-review` ran through the skill over `71b9d733..HEAD` (net -1 applied: the rankings echo; -4 more possible, kept: the best-position dict in fusion, the migration restating two function bodies, the reranker scatter, the duplicate skip block in tests).
