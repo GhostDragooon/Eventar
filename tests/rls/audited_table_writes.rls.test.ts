@@ -63,7 +63,7 @@ const PERMISSION_DENIED = '42501';
 
 describe.skipIf(!process.env.RLS_TESTS)('audited-table write guard (service_role systemic fix)', () => {
   // ---- PERMANENT append-only: credit_ledger + audit_events ----
-  for (const table of ['credit_ledger', 'audit_events'] as const) {
+  for (const table of ['credit_ledger', 'audit_events', 'event_application_snapshots'] as const) {
     describe(`${table} — permanent append-only`, () => {
       it('service_role is denied INSERT/UPDATE/DELETE with 42501 (BYPASSRLS: only the grant blocks it)', async () => {
         // Pre-check, so the post-check below actually means something: if a
