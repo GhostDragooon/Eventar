@@ -137,11 +137,11 @@ def _rpc(c, name, **p):
     return postgrest.send(c, "POST", f"/rest/v1/rpc/{name}", json=p)
 
 
-def build(c, staff, spec):
+def build(c, staff, spec, year=2031):
     from datetime import UTC, datetime, timedelta
 
     from rag_api import postgrest
-    base = datetime(2031, 3, 1, 0, 0, tzinfo=UTC)  # 08:00 HKT = 00:00 UTC
+    base = datetime(year, 3, 1, 0, 0, tzinfo=UTC)  # 08:00 HKT = 00:00 UTC
     at = lambda m: (base + timedelta(minutes=m)).isoformat()
     ev = postgrest.send(c, "POST", "/rest/v1/events", headers={"Prefer": "return=representation"}, json={
         "title": "Property fixture", "start_time": at(0), "end_time": at(WINDOW), "timezone": "Asia/Hong_Kong", "venue_name": "V", "venue_address": "1 Road",

@@ -8,7 +8,7 @@ from fastapi import Depends, FastAPI
 from rag_api import __version__, settings
 from rag_api.api import current_staff, install_handlers
 from rag_api.auth.membership import Staff
-from rag_api.routers import documents, retrieve
+from rag_api.routers import documents, retrieve, snapshots
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 log = logging.getLogger("rag_api")
@@ -30,6 +30,7 @@ app = FastAPI(
 install_handlers(app)
 app.include_router(documents.router)
 app.include_router(retrieve.router)
+app.include_router(snapshots.router)
 
 
 @app.get("/health")
