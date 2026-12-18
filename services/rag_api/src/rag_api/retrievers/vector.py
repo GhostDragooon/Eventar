@@ -8,6 +8,6 @@ LIMIT = 100
 
 
 def search(client: httpx.Client, function_name: str, embedding: list[float], families: list[str]) -> list[dict]:
-    """Candidates in the database's order (similarity desc, chunk id). function_name comes from the index row, never the request."""
+    """Candidates in the database's order (similarity desc, content hash, ordinal, chunk id; the frozen index only, see migration 20261218060000). function_name comes from the index row, never the request."""
     return send(client, "POST", f"/rest/v1/rpc/{function_name}",
                 json={"p_embedding": embedding, "p_families": families, "p_limit": LIMIT}) or []

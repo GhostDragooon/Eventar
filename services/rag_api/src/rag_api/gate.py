@@ -59,8 +59,8 @@ def check_candidates(candidates: list[dict], organisation_id) -> list[dict]:
 
 
 def pick(candidates: list[dict], mode: str) -> list[str]:
-    """Step 6, first half: the top eligible chunk ids by rank, then by chunk id."""
-    top = sorted(candidates, key=lambda c: (-c["rank"], str(c["chunk_id"])))[: RESULTS[mode]]
+    """Step 6, first half: the top eligible chunk ids by rank; equal ranks keep the candidates' order (sorted is stable)."""
+    top = sorted(candidates, key=lambda c: -c["rank"])[: RESULTS[mode]]
     return [str(c["chunk_id"]) for c in top]
 
 

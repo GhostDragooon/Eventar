@@ -17,6 +17,6 @@ def or_query(query: str) -> str:
 
 
 def search(client: httpx.Client, query: str, families: list[str]) -> list[dict]:
-    """Candidates in the database's order (rank desc, chunk id), each with its eligibility columns."""
+    """Candidates in the database's order (rank desc, content hash, ordinal, chunk id), each with its eligibility columns."""
     return send(client, "POST", "/rest/v1/rpc/rag_lexical_search",
                 json={"p_query": or_query(query), "p_families": families, "p_limit": LIMIT}) or []

@@ -80,10 +80,10 @@ def test_superseded_only():
         "NO_ELIGIBLE_SOURCE"
 
 
-def test_pick_orders_by_rank_then_chunk_id_and_caps_by_mode():
+def test_pick_orders_by_rank_then_candidate_order_and_caps_by_mode():
     a, b = sorted([str(uuid.uuid4()), str(uuid.uuid4())])
     cs = [cand(rank=0.1, cid=b), cand(rank=0.1, cid=a), cand(rank=0.9)] + [cand(rank=0.01) for _ in range(110)]
-    assert gate.pick(cs, "production")[:3] == [cs[2]["chunk_id"], a, b]
+    assert gate.pick(cs, "production")[:3] == [cs[2]["chunk_id"], b, a]  # equal ranks keep the candidates' order, not the random id
     assert len(gate.pick(cs, "production")) == 5 and len(gate.pick(cs, "evaluation")) == 100
 
 
