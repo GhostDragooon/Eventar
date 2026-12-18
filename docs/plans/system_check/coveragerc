@@ -1,0 +1,10 @@
+[run]
+parallel = True
+sigterm = True
+source_pkgs = rag_api
+omit =
+    */tests/*
+    */site-packages/*
+    */evaluation/*
+[report]
+show_missing = False

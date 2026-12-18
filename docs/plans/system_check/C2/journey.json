@@ -1,0 +1,79 @@
+[
+ {
+  "evidence": "GET /health",
+  "ok": true,
+  "step": "health"
+ },
+ {
+  "evidence": "GET /whoami as eventar_staff",
+  "ok": true,
+  "step": "whoami"
+ },
+ {
+  "evidence": [
+   "HKAM_CME_CPD_Guidelines_2026-28.pdf indexed 59",
+   "HKCP_CME_Application_Form.docx indexed 11",
+   "HKCP_CME_Operational_guidelines_2026-2028.pdf indexed 51",
+   "HKCP_Guidelines_on_CME_CPD_2026-2028.pdf indexed 33",
+   "MCHK_Guidelines_on_Credit_Point_System.pdf indexed 7"
+  ],
+  "ok": true,
+  "step": "register, approve, enqueue, ingest (corpus)"
+ },
+ {
+  "evidence": [
+   "Loading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 391/391 [00:00<00:00, 9215.87it/s]"
+  ],
+  "ok": true,
+  "step": "embed build (arctic index)"
+ },
+ {
+  "evidence": {
+   "http": 200,
+   "reasons": [],
+   "results": 100,
+   "status": "pass"
+  },
+  "ok": true,
+  "step": "query /retrieve"
+ },
+ {
+  "evidence": {
+   "bad": [],
+   "complete": true,
+   "file": "filled.docx",
+   "right": 20,
+   "verified": true,
+   "wrong": 0
+  },
+  "ok": true,
+  "step": "form fill (Christmas) equals answer key"
+ },
+ {
+  "evidence": {
+   "complete": false,
+   "http": 200,
+   "verified": true
+  },
+  "ok": true,
+  "step": "snapshot create"
+ },
+ {
+  "evidence": {
+   "created": "a542953ad3b69d3fd4a17a7d782d813f5daa03e300ea7c21038abea3c3a675f7",
+   "regen1": "a542953ad3b69d3fd4a17a7d782d813f5daa03e300ea7c21038abea3c3a675f7",
+   "regen2": "a542953ad3b69d3fd4a17a7d782d813f5daa03e300ea7c21038abea3c3a675f7",
+   "stored_output_sha256": "a542953ad3b69d3fd4a17a7d782d813f5daa03e300ea7c21038abea3c3a675f7"
+  },
+  "ok": true,
+  "step": "snapshot regenerate byte for byte"
+ },
+ {
+  "evidence": {
+   "changed": [],
+   "source_changed": false
+  },
+  "ok": true,
+  "step": "snapshot drift empty"
+ }
+]
