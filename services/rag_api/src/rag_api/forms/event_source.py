@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 from rag_api import postgrest
 from rag_api.forms.event_record import norm, problems
 from rag_api.forms.fill_docx import hours_text
+from rag_api.privileged.client import privileged_client
 
 NON_CME_KINDS = ("break", "transition")
 ENTERED = {"kind": "organiser_entered"}
@@ -21,7 +22,10 @@ fact = lambda v: {"value": v, "provenance": ENTERED}
 
 
 def read_rows(client, event_id: str) -> dict:
-    """The rows `derive` reads, through PostgREST with whatever role `client` holds. Raises PgError."""
+    """The rows `derive` reads, through PostgREST with whatever role `client` holds. Raises PgError.
+    The audit entries are the one exception: audit_events is readable by Eventar staff only, so a signed-in organiser reads none and every lineage entry would
+    wrongly say "no audit record". They are read with the service role, only for the subjects of rows `client` could already see, and only their
+    field names and ids reach the lineage."""
     get = lambda path, **params: postgrest.send(client, "GET", f"/rest/v1/{path}", params=params)
     event = get("events", id=f"eq.{event_id}", select="*", deleted_at="is.null")
     if not event:
@@ -31,7 +35,8 @@ def read_rows(client, event_id: str) -> dict:
     groups = get("event_accreditation_groups", event_id=f"eq.{event_id}",
                  select="*,event_accreditations(*,event_accreditation_occurrences(*))")
     subjects = [event_id] + [o["id"] for o in occurrences] + [g["id"] for g in groups] + [a["id"] for g in groups for a in g["event_accreditations"]]
-    audit = get("audit_events", subject_id=f"in.({','.join(subjects)})", select="id,chain_seq,event_type,subject_type,subject_id,payload", order="chain_seq")
+    with privileged_client() as svc:
+        audit = postgrest.send(svc, "GET", "/rest/v1/audit_events", params={"subject_id": f"in.({','.join(subjects)})", "select": "id,chain_seq,event_type,subject_type,subject_id,payload", "order": "chain_seq"})
     return {"event": event[0], "blocks": blocks, "occurrences": occurrences, "groups": groups, "audit": audit}
 
 

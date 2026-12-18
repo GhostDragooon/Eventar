@@ -234,3 +234,26 @@ def _check(spec):
         got = [k for k in (MAPPING["speakers"]["name"].format(n=n) for n in range(1, MAPPING["speakers"]["max"] + 1)) if k in dossier]
         want = {" ".join(spec["blocks"][i][3].split()).casefold() for i in ok if spec["blocks"][i][3]}
         assert len(got) == min(len(want), MAPPING["speakers"]["max"])
+
+
+def test_lineage_cites_the_audit_entry_even_when_the_caller_cannot_read_audit_events(monkeypatch):
+    """A signed-in organiser reads no audit_events (staff-only policy): the read must not go through their client, or every field would claim "no audit record"."""
+    from contextlib import contextmanager
+
+    seen = []
+
+    def send(client, method, path, **kw):
+        seen.append((client, path))
+        if "audit_events" in path:
+            return [] if client == "user" else [{"id": "a1", "chain_seq": 1, "event_type": "event_created", "subject_type": "event", "subject_id": "e", "payload": {"fields": ["title"]}}]
+        return [{"id": "e"}] if path.endswith("/events") else []
+
+    @contextmanager
+    def svc():
+        yield "service"
+
+    monkeypatch.setattr(event_source.postgrest, "send", send)
+    monkeypatch.setattr(event_source, "privileged_client", svc)
+    rows = event_source.read_rows("user", "e")
+    assert [a["id"] for a in rows["audit"]] == ["a1"]
+    assert all(c == "user" for c, p in seen if "audit_events" not in p)
