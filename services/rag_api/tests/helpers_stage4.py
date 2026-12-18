@@ -2,6 +2,7 @@
 
 from rag_api.postgrest import PgError, send
 from rag_api.privileged.client import privileged_client
+from rag_api.versions import CHUNK_VERSION
 
 MOCK_INDEX = "0b6e00f0-0000-4000-8000-000000000000"
 ORDER = ["draft", "building", "evaluating", "approved", "active"]
@@ -24,6 +25,19 @@ def mock_ready() -> str:
                 if error.code != "22023" or ORDER.index(status()) < ORDER.index(target):
                     raise
         return status()
+
+
+def mock_follows_chunker(psql) -> str:
+    """The mock index stands in for any embedding index, so it follows the chunker the ingest writes (hier-v2): the build counts the chunks of its own
+    chunk version only. Returns the previous value; the caller restores it. psql: the test module's superuser helper (the role cannot update this table).
+    ponytail: no lock, so two runs that overlap on one database can restore each other's value; do not overlap."""
+    old = psql(f"select chunk_version from public.embedding_indexes where id = '{MOCK_INDEX}'")
+    psql(f"update public.embedding_indexes set chunk_version = '{CHUNK_VERSION}' where id = '{MOCK_INDEX}'")
+    return old
+
+
+def mock_restore_chunker(psql, old: str) -> None:
+    psql(f"update public.embedding_indexes set chunk_version = '{old}' where id = '{MOCK_INDEX}'")
 
 
 def open_global() -> dict[str, str]:

@@ -11,7 +11,12 @@ import uuid
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from helpers_stage4 import MOCK_INDEX, mock_ready
+from helpers_stage4 import (
+    MOCK_INDEX,
+    mock_follows_chunker,
+    mock_ready,
+    mock_restore_chunker,
+)
 from test_retrieve_integration import (  # noqa: F401 - lexical_only is autouse
     approve_and_ingest,
     lexical_only,
@@ -37,7 +42,7 @@ REP = {"Prefer": "return=representation"}
 def ctx(tmp_path_factory):
     run = uuid.uuid4().hex[:8]
     created = {"orgs": [], "bodies": [], "docs": [], "staff": [], "users": []}
-    old_store = settings.RAG_STORE_DIR
+    old_store, old_chunker = settings.RAG_STORE_DIR, None
     settings.RAG_STORE_DIR = tmp_path_factory.mktemp(f"b9s4c-{run}")
     tokens, auth = {}, {}
     try:
@@ -67,10 +72,13 @@ def ctx(tmp_path_factory):
         ctx = {"run": run, "org": org, "bodies": {"A": body}, "auth": auth, "tokens": tokens,
                "client": TestClient(app), "created": created, "term": f"B9S4C{run}"}
         mock_ready()
+        old_chunker = mock_follows_chunker(psql)
         ctx["version"] = register(ctx, pdf(ctx["term"]), "v1")
         approve_and_ingest(ctx, ctx["version"])
         yield ctx
     finally:
+        if old_chunker is not None:
+            mock_restore_chunker(psql, old_chunker)
         teardown(created)
         shutil.rmtree(settings.RAG_STORE_DIR, ignore_errors=True)
         settings.RAG_STORE_DIR = old_store

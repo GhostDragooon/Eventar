@@ -11,7 +11,12 @@ import uuid
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from helpers_stage4 import MOCK_INDEX, mock_ready
+from helpers_stage4 import (
+    MOCK_INDEX,
+    mock_follows_chunker,
+    mock_ready,
+    mock_restore_chunker,
+)
 from test_retrieve_integration import approve_and_ingest, pdf, psql, register, teardown
 
 from rag_api import settings
@@ -30,7 +35,7 @@ REP = {"Prefer": "return=representation"}
 def ctx(tmp_path_factory):
     run = uuid.uuid4().hex[:8]
     created = {"orgs": [], "bodies": [], "docs": [], "staff": [], "users": []}
-    old_store = settings.RAG_STORE_DIR
+    old_store, old_chunker = settings.RAG_STORE_DIR, None
     settings.RAG_STORE_DIR = tmp_path_factory.mktemp(f"b9s4b-{run}")
     try:
         with privileged_client() as c:
@@ -57,12 +62,15 @@ def ctx(tmp_path_factory):
         ctx = {"run": run, "bodies": {"A": body}, "auth": {"A": {"Authorization": f"Bearer {token}"}},
                "client": TestClient(app), "created": created, "token": token}
         mock_ready()
+        old_chunker = mock_follows_chunker(psql)
         ctx["v1"] = register(ctx, pdf(f"B9S4B{run}one"), "v1")
         approve_and_ingest(ctx, ctx["v1"])
         ctx["v2"] = register(ctx, pdf(f"B9S4B{run}two"), "v2")
         approve_and_ingest(ctx, ctx["v2"])
         yield ctx
     finally:
+        if old_chunker is not None:
+            mock_restore_chunker(psql, old_chunker)
         teardown(created)
         shutil.rmtree(settings.RAG_STORE_DIR, ignore_errors=True)
         settings.RAG_STORE_DIR = old_store
