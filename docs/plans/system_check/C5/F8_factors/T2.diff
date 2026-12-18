@@ -1,0 +1,34 @@
+diff --git a/services/rag_api/src/rag_api/rerankers/local.py b/services/rag_api/src/rag_api/rerankers/local.py
+index c412a2a2..9fe1adc1 100644
+--- a/services/rag_api/src/rag_api/rerankers/local.py
++++ b/services/rag_api/src/rag_api/rerankers/local.py
+@@ -27,10 +27,12 @@ class LocalReranker:
+             raise RerankerError
+ 
+     def score(self, query: str, texts: list[str]) -> list[float]:
+-        out: list[float] = []
+-        for i in range(0, len(texts), BATCH):
+-            batch = texts[i:i + BATCH]
+-            enc = self.tokenizer([query] * len(batch), batch, truncation=True, max_length=MAX_LENGTH, padding=True, return_tensors="pt")
++        order = sorted(range(len(texts)), key=lambda i: texts[i])  # a fixed batch order: the same text always sits in the same batch slot
++        out = [0.0] * len(texts)
++        for i in range(0, len(order), BATCH):
++            idx = order[i:i + BATCH]
++            enc = self.tokenizer([query] * len(idx), [texts[j] for j in idx], truncation=True, max_length=MAX_LENGTH, padding=True, return_tensors="pt")
+             with torch.no_grad():
+-                out += self.model(**enc).logits[:, 0].tolist()
++                for j, s in zip(idx, self.model(**enc).logits[:, 0].tolist()):
++                    out[j] = s
+         return out
+diff --git a/services/rag_api/src/rag_api/worker/embed.py b/services/rag_api/src/rag_api/worker/embed.py
+index 382de506..b0e35a09 100644
+--- a/services/rag_api/src/rag_api/worker/embed.py
++++ b/services/rag_api/src/rag_api/worker/embed.py
+@@ -154,6 +154,7 @@ def cmd_build(args, db: Db) -> None:
+     if status == "draft":
+         db.set_status(index["id"], "building")
+         status = "building"
++    todo.sort(key=lambda c: c["text_for_embedding"])  # a fixed batch order: a rebuild batches the same texts together, whatever the random chunk ids
+     for i in range(0, len(todo), INSERT_BATCH):
+         batch = todo[i:i + INSERT_BATCH]
+         vectors = embedder.embed_documents([c["text_for_embedding"] for c in batch])

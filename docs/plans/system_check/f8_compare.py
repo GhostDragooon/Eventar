@@ -5,7 +5,7 @@ from pathlib import Path
 
 A, B = Path(sys.argv[1]), Path(sys.argv[2]); thr = float(sys.argv[3]) if len(sys.argv) > 3 else 2.85
 res = {}
-for split in ("tune", "holdout"):
+for split in [s for s in ("tune", "holdout") if all((d / f"{s}_scores.json").exists() for d in (A, B))]:  # a tune-only run has no holdout files
     a, b = (json.loads((d / f"{split}_scores.json").read_text()) for d in (A, B)); ra, rb = (json.loads((d / f"{split}_results.json").read_text()) for d in (A, B))
     rows = {}
     for c in ra:

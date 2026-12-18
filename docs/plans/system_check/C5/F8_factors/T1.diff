@@ -1,0 +1,39 @@
+diff --git a/services/rag_api/src/rag_api/gate.py b/services/rag_api/src/rag_api/gate.py
+index b4550c6f..b2e4fdfe 100644
+--- a/services/rag_api/src/rag_api/gate.py
++++ b/services/rag_api/src/rag_api/gate.py
+@@ -59,8 +59,8 @@ def check_candidates(candidates: list[dict], organisation_id) -> list[dict]:
+ 
+ 
+ def pick(candidates: list[dict], mode: str) -> list[str]:
+-    """Step 6, first half: the top eligible chunk ids by rank, then by chunk id."""
+-    top = sorted(candidates, key=lambda c: (-c["rank"], str(c["chunk_id"])))[: RESULTS[mode]]
++    """Step 6, first half: the top eligible chunk ids by rank; equal ranks keep the candidates' order (sorted is stable)."""
++    top = sorted(candidates, key=lambda c: -c["rank"])[: RESULTS[mode]]
+     return [str(c["chunk_id"]) for c in top]
+ 
+ 
+diff --git a/services/rag_api/src/rag_api/retrievers/fusion.py b/services/rag_api/src/rag_api/retrievers/fusion.py
+index 234088c3..40cbceea 100644
+--- a/services/rag_api/src/rag_api/retrievers/fusion.py
++++ b/services/rag_api/src/rag_api/retrievers/fusion.py
+@@ -5,14 +5,16 @@ KEEP = 100
+ 
+ 
+ def rrf(legs: list[list[dict]], k: int = K, keep: int = KEEP) -> list[dict]:
+-    """Score = sum over the legs holding a chunk of 1 / (k + 1-based rank). Sort by score desc, then chunk id asc.
++    """Score = sum over the legs holding a chunk of 1 / (k + 1-based rank). Sort by score desc, then best (position, leg) asc.
+     Each fused candidate keeps the columns of the first leg that holds it; `rank` becomes the fused score."""
+     score: dict[str, float] = {}
+     first: dict[str, dict] = {}
+-    for leg in legs:
++    best: dict[str, tuple[int, int]] = {}  # (position, leg) of the best place a chunk holds: unique per chunk, so a score tie never reaches the random chunk id
++    for li, leg in enumerate(legs):
+         for position, c in enumerate(leg, 1):
+             cid = str(c["chunk_id"])
+             score[cid] = score.get(cid, 0.0) + 1 / (k + position)
+             first.setdefault(cid, c)
+-    order = sorted(score, key=lambda cid: (-score[cid], cid))[:keep]
++            best[cid] = min(best.get(cid, (position, li)), (position, li))
++    order = sorted(score, key=lambda cid: (-score[cid], best[cid]))[:keep]
+     return [{**first[cid], "rank": score[cid]} for cid in order]

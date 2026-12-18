@@ -1,0 +1,3 @@
+T1 cases 136 | full ranking differs 25 | head20 set differs 1 | head20 order differs 0 | api top differs 19 | max score drift 0.00e+00 | room1 decisions vs frozen live_tune changed 0
+T2 cases 136 | full ranking differs 133 | head20 set differs 104 | head20 order differs 3 | api top differs 106 | max score drift 3.10e-06 | room1 decisions vs frozen live_tune changed 0
+T3 cases 136 | full ranking differs 133 | head20 set differs 114 | head20 order differs 0 | api top differs 106 | max score drift 3.81e-06 | room1 decisions vs frozen live_tune changed 0

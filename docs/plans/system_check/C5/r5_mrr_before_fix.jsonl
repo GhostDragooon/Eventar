@@ -1,0 +1,2 @@
+{"rankings": "rep1/out/rankings.json", "tune_answerable": 119, "scored": 119, "lost": [], "r5": 0.9706, "r10": 0.9853, "mrr10": 0.8945}
+{"rankings": "rep2/out/rankings.json", "tune_answerable": 119, "scored": 119, "lost": [], "r5": 0.9706, "r10": 0.9853, "mrr10": 0.9008}
