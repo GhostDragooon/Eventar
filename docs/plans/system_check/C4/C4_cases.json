@@ -1,0 +1,159 @@
+[
+ {
+  "case": "DB down, request: GET /whoami -> 503 with a coded error, no 500",
+  "expected": [
+   503,
+   true
+  ],
+  "got": [
+   503,
+   true
+  ],
+  "ok": true
+ },
+ {
+  "case": "DB down, request: POST /retrieve -> 503 with a coded error, no 500",
+  "expected": [
+   503,
+   true
+  ],
+  "got": [
+   503,
+   true
+  ],
+  "ok": true
+ },
+ {
+  "case": "DB down, request: POST /documents -> 503 with a coded error, no 500",
+  "expected": [
+   503,
+   true
+  ],
+  "got": [
+   503,
+   true
+  ],
+  "ok": true
+ },
+ {
+  "case": "DB mid-request: the request was still in flight when the database was killed (fault injected, kill after 0.15s)",
+  "expected": true,
+  "got": true,
+  "ok": true
+ },
+ {
+  "case": "DB stopped mid-request: retrieve answers with a coded 4xx/5xx refusal or a finished 200, answers 200 or a README-documented code (AUTH_UNAVAILABLE, DB_UNAVAILABLE, DATABASE_ERROR)",
+  "expected": true,
+  "got": [
+   200,
+   null
+  ],
+  "ok": true
+ },
+ {
+  "case": "DB job: the worker was still running when the database was killed (fault injected)",
+  "expected": true,
+  "got": true,
+  "ok": true
+ },
+ {
+  "case": "DB job: worker exits (does not hang) with a coded outcome",
+  "expected": true,
+  "got": [
+   0,
+   "{\"job_id\": \"ac0be9ba-e8a5-4188-a38b-f642ee4f370a\", \"status\": \"fail_unrecorded\", "
+  ],
+  "ok": true
+ },
+ {
+  "case": "DB job: after restart the job is in a defined recoverable state (queued, or failed)",
+  "expected": true,
+  "got": [
+   "parsing||1",
+   "queued|LEASE_EXPIRED|1"
+  ],
+  "ok": true
+ },
+ {
+  "case": "DB job: a second worker run finishes it indexed",
+  "expected": "indexed",
+  "got": "indexed",
+  "ok": true
+ },
+ {
+  "case": "store missing, request: POST /documents -> 5xx coded error",
+  "expected": true,
+  "got": [
+   500,
+   "STORE_ERROR"
+  ],
+  "ok": true
+ },
+ {
+  "case": "store missing, job: worker records a coded failure, the job is in a defined state, not left parsing",
+  "expected": true,
+  "got": "processing_failed|SOURCE_MISSING|1",
+  "ok": true
+ },
+ {
+  "case": "store job: after the store returns, the job completes indexed",
+  "expected": "indexed",
+  "got": "indexed",
+  "ok": true
+ },
+ {
+  "case": "Ollama stopped (confirmed down)",
+  "expected": false,
+  "got": false,
+  "ok": true
+ },
+ {
+  "case": "Ollama down, request: API retrieve is unaffected (200)",
+  "expected": 200,
+  "got": 200,
+  "ok": true
+ },
+ {
+  "case": "Ollama down, CLI request: e2e exits non-zero and writes no filled.docx",
+  "expected": true,
+  "got": [
+   1,
+   []
+  ],
+  "ok": true
+ },
+ {
+  "case": "Ollama killed mid-request: the CLI e2e was still running (fault injected, after 3s)",
+  "expected": true,
+  "got": true,
+  "ok": true
+ },
+ {
+  "case": "Ollama killed mid-request (CLI e2e): exits non-zero and writes no filled.docx",
+  "expected": true,
+  "got": [
+   1,
+   false
+  ],
+  "ok": true
+ },
+ {
+  "case": "Ollama during a job: no job type calls Ollama (grep src for 11434 finds interpret.py only)",
+  "expected": true,
+  "got": "src/rag_api/forms/interpret.py",
+  "ok": true
+ },
+ {
+  "case": "all jobs in the status enum, 0 stuck in flight without a live lease",
+  "expected": true,
+  "got": [
+   [
+    "indexed|7",
+    "cancelled|3",
+    "queued|4"
+   ],
+   "0"
+  ],
+  "ok": true
+ }
+]
