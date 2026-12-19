@@ -14,6 +14,8 @@
  "scratch-demo/rag-corpus/HKCP_Guidelines_on_CME_CPD_2026-2028.pdf": "1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c",
  "scratch-demo/rag-corpus/MCHK_Guidelines_on_Credit_Point_System.pdf": "090ab2060da6397497c32ad0431238bbe9c3d484f034d334e147db20f1417e87",
  "scratch-demo/rag-eval-v1/cases_v1_frozen.jsonl": "43e8f2865db332e34309d389e3fdc0dac0ffbc659e0217c95b4d96a2e5ae70bf",
+ "scratch-demo/rag-eval-v1/contract_hkcp_v1.json": "357983a4880d0d08b146c71091a2d9dc5672bc2eb9f03e647725d3a7def0a962",
+ "scratch-demo/rag-eval-v1/dossier_test_v1.json": "2dd74694701510749a30df054beb385faf588a57d56b8e0dc4b6d00b3920879d",
  "scratch-demo/rag-eval-v1/freeze_manifest.json": "ec3bfcaa11cb638b1305ab272024db956621e1a2ff85897063ac393adf86289e",
  "scratch-demo/rag-store/canonical/00919b631591ae81cc116cda0116bf0be83018bf3066afabb3f7c64b2ee25ae0.json": "3ddacbbdb2a0539e0acdd653cb635d70e6269928d870a987632a44f0c9e5a2df",
  "scratch-demo/rag-store/canonical/1c0d7dbc5874f2e0adf652723bbde88f8035dca58a562fb84bfbdbd4253d045c.json": "3e3cf37b7da3ab66c7d8d3cfaa46cf160a58570b9c019a19284e0bdc60021fdc",
