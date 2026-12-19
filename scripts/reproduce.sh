@@ -36,6 +36,9 @@ export RAG_STAFF_JWT="$("${RUN[@]}" python -m evaluation.live_check up "$OUT/fix
 "${RUN[@]}" "${TRACE[@]}" evaluation.tools.ingest_corpus >"$OUT/ingest.log" 2>&1
 kill "$API"; wait "$API" 2>/dev/null || true; API=
 "${RUN[@]}" "${TRACE[@]}" rag_api.worker.embed build --index 0b6e0003-0000-4000-8000-000000000000 >"$OUT/embed.log" 2>&1
+# ALL_INDEXES=1: build the other five indexes and record every vector search function's tune ranking (item 3; needs the cached models)
+[ -z "${ALL_INDEXES:-}" ] || { for i in 00f0 0001 0002 0004 0005; do "${RUN[@]}" python -m rag_api.worker.embed build --index "0b6e$i-0000-4000-8000-000000000000" >"$OUT/embed_$i.log" 2>&1; done
+  "${RUN[@]}" python "$ROOT/docs/plans/system_check/rank_all.py" "$OUT/vector_rankings.json" >"$OUT/rank_all.log" 2>&1; }
 "${RUN[@]}" python -m evaluation.live_check down "$OUT/fixture.json"; unset RAG_STAFF_JWT
 for s in ${SPLITS:-tune holdout}; do "${RUN[@]}" "${TRACE[@]}" evaluation.live_check "$s" "$OUT" --trace "$TR" >"$OUT/$s.log" 2>&1; done
 "${RUN[@]}" "${TRACE[@]}" rag_api.forms.e2e --rules src/rag_api/forms/rules/hkcp_2026-2028_v1.json --source tests/data/hkcp_test_dossier_source.txt --out "$OUT/e2e" >"$OUT/e2e.log" 2>&1 || true
@@ -61,3 +64,5 @@ for line in (out / "trace.jsonl").read_text().splitlines(): traced.update(json.l
 (out / "run_log.json").write_text(json.dumps({"seconds": int(time.time()) - t0, "finished": time.strftime("%Y-%m-%dT%H:%M:%S")}, indent=1))
 print("results.json sha256", hashlib.sha256((out / "results.json").read_bytes()).hexdigest())
 PY
+# SUITE=1: the whole test suite against this disposable stack (the integration tests skip without it). Last, so its rows cannot change a ranking.
+[ -z "${SUITE:-}" ] || { cd "$SVC"; "${RUN[@]}" python -m pytest tests -q -rs -p no:cacheprovider >"$OUT/suite.log" 2>&1 || true; grep -E "^SKIPPED|^FAILED|^ERROR| passed| failed" "$OUT/suite.log" | tail -n 30; }
