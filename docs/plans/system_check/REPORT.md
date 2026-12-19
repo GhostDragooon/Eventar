@@ -64,3 +64,25 @@ Tune figures, old against v2:
 | MRR@10 | 0.895 | 0.8993 |
 
 Unit suite on the final code: 981 passed, 15 skipped, 3 xfailed. `ponytail-review` ran through the skill over `71b9d733..HEAD` (net -1 applied: the rankings echo; -4 more possible, kept: the best-position dict in fusion, the migration restating two function bodies, the reranker scatter, the duplicate skip block in tests).
+
+## Close pass, 2026-12-19 (`rag-closed`)
+
+**1. Owner confirmation.** The owner was asked to run `find ~/.Trash -type f -size +100k -exec shasum -a 256 {} + | grep ^369da640` and answered **"No match"**. The frozen file is 762 KB, above the size filter. Claude cannot read `~/.Trash`, so this rests on the owner's answer. `369da640…` stays unrecoverable; baseline v2 stands.
+
+**2. The 15 skips** (placeholder keys, no stack). All 15 are **old**: each file and its skip marker exist at the pre-check commit `b7035d11`, and no diff line adds one.
+
+| file | skips | reason |
+|---|---|---|
+| `test_ingest_integration.py` | 4 | needs the local Supabase stack |
+| `test_forms_integration.py` | 2 | needs the local stack |
+| `test_two_org_isolation.py` | 1 | needs the local stack |
+| `test_event_source.py` | 3 | needs the local stack |
+| `test_snapshot.py` | 5 | needs the local stack and the private HKCP form |
+
+In the first clean-room suite run, 2 other tests skipped (`test_fill_docx.py`, `test_schemas.py`): the private form contract and test dossier were not among the private inputs. Both are now pinned there (`39d2ca31`). The second room, with the two files copied into its untracked `scratch-demo` before the suite step: **1013 passed, 0 skipped, 3 xfailed**. The first room: 1011 passed, 2 skipped, 3 xfailed. Every skip is named in the README.
+
+**3. Tie break (G1).** Migration `20261219000000` (`1cdd7902`) applies the T1 tie break to the other five vector search functions. Two clean rooms: all 136 tune query rankings identical for each of the **six** functions (0 differ). Tune results are **byte identical** to baseline v2 in both rooms (sha256 `1ae62047…`). Limits: the mock, qwen3 and e5 indexes are still pinned to `hier-v1` and hold no chunks on this corpus, so `rank_all.py` filled those three tables with their own model's vectors on the disposable database; whether any query hit an exact tie was not measured. The first attempt stopped on that empty index (holdout not yet run) and was rerun after `a9cb5678`.
+
+**4. Holdout (G2), replayed once on the final code.** Unanswerable false passes **0 of 9**, answerable coverage **40 of 51**. Earlier figures: 0 of 9 and 40 of 51. No decision, threshold or fix is based on it.
+
+`ponytail-review` ran over `fffde4f6..HEAD`: net 0 applied; -2 possible and kept (`rank_all.py` posts the RPC itself; it is the script that produced the evidence).
